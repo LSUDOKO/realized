@@ -162,5 +162,10 @@ async function buildFakes(): Promise<Runtime> {
   vibed.onWebhook((rawBody, headers) =>
     handleVibedWebhook(deps, rawBody, new Headers(headers)),
   );
-  return { deps, fakes: { vibed, market, chain, clock, sandbox, flush } };
+  const fakes: Fakes = { vibed, market, chain, clock, sandbox, flush };
+  if (process.env.REALIZED_DEMO_SEED === "1") {
+    const { seedDemo } = await import("./dev");
+    await seedDemo(deps, fakes);
+  }
+  return { deps, fakes };
 }

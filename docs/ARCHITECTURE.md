@@ -126,11 +126,12 @@ When `TOKEN_MINT` is set, wallets holding at least `TOKEN_MIN_HOLD` unlock more 
 
 ```
 src/app/            pages and route handlers
+src/ui/             shared page parts: the wallet, the header, the receipt slip
 src/domain/         pure logic: money, cost basis, attribution, sweep and card state machines, rules
 src/ports/          interfaces
 src/adapters/       real adapters and fakes
 src/server/         use cases that join domain and ports
 migrations/         numbered .sql files
 tests/              behaviour tests, one folder per domain area
-e2e/                Playwright, on the fakes
+e2e/                Playwright page tests on the fakes (`npm run e2e`)
 ```

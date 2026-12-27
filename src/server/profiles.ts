@@ -256,6 +256,29 @@ export async function getSharedReceipt(
   };
 }
 
+/** The newest shared receipts, for the landing page. */
+export async function latestSharedReceipts(
+  deps: Pick<Deps, "db">,
+  limit = 3,
+): Promise<(ReceiptView & { trader: string | null })[]> {
+  const rows = await deps.db.query<
+    ReceiptRow & { handle: string | null; is_public: boolean }
+  >(
+    `SELECT r.id, r.slug, r.transaction_id, r.user_id, r.category, r.show_merchant, r.shared,
+       t.amount, t.refunded, t.spent_profit, t.merchant, t.occurred_at, u.handle, u.is_public
+     FROM receipts r
+     JOIN card_transactions t ON t.id = r.transaction_id
+     JOIN users u ON u.id = r.user_id
+     WHERE r.shared ORDER BY r.shared_at DESC, r.id DESC LIMIT $1`,
+    [limit],
+  );
+  const views = await toViews(deps.db, rows, false);
+  return views.map((view, index) => ({
+    ...view,
+    trader: rows[index].is_public ? rows[index].handle : null,
+  }));
+}
+
 /* ---------- profiles ---------- */
 
 export type PublicRule = RuleShape & {
