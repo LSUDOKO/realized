@@ -3,6 +3,7 @@ import { FakeClock } from "@/adapters/clock";
 import { loadMigrations } from "@/adapters/db/load-migrations";
 import { migrate } from "@/adapters/db/migrate";
 import { createPgliteDb, type PgliteDb } from "@/adapters/db/pglite";
+import { FakeNotifier } from "@/adapters/notifier/telegram";
 import { createVibedCards } from "@/adapters/vibed/cards-http";
 import { FakeVibed } from "@/adapters/vibed/fake-server";
 import { FakeTerminal } from "@/adapters/vibed/fake-terminal";
@@ -34,6 +35,7 @@ export async function freshDb(): Promise<PgliteDb> {
 export type World = Deps & {
   clock: FakeClock;
   chain: FakeChain;
+  notifier: FakeNotifier;
   vibed: FakeVibed;
   market: FakeTerminal;
   sandbox: ReturnType<typeof createVibedCards>;
@@ -54,6 +56,7 @@ export async function world(config: Partial<Config> = {}): Promise<World> {
     db,
     clock,
     chain,
+    notifier: new FakeNotifier(),
     vibed,
     market,
     cards,

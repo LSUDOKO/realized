@@ -183,6 +183,19 @@ export async function startSweep(
     amount: input.amount,
   });
   const token = await deps.terminal.token(input.mint as string);
+  if (input.ruleId) {
+    const rules = await deps.db.query(
+      "SELECT id FROM rules WHERE id = $1 AND user_id = $2 AND mint = $3",
+      [input.ruleId, session.userId, input.mint],
+    );
+    if (rules.length === 0) {
+      throw new HttpError(
+        404,
+        "unknown_rule",
+        "We have no exit rule with that id for this token.",
+      );
+    }
+  }
   const id = newSweepId();
   const now = deps.clock.now();
   await deps.db.query(
@@ -237,7 +250,15 @@ export async function sellSweep(
     signedTransaction: input.signedTransaction,
     sweepId: row.id,
   });
-  return { settlement, sweep: view(await ownSweep(deps.db, session, row.id)) };
+  const after = await ownSweep(deps.db, session, row.id);
+  if (after.state === "sold" && after.rule_id) {
+    // The rule did its job: the trader sold the share it named.
+    await deps.db.query(
+      "UPDATE rules SET state = 'done', updated_at = $1 WHERE id = $2 AND state IN ('active', 'fired')",
+      [deps.clock.now(), after.rule_id],
+    );
+  }
+  return { settlement, sweep: view(after) };
 }
 
 type CardRow = {

@@ -16,5 +16,6 @@ export const POST = route(async (request) => {
     wallet: body.wallet,
     mint: body.mint,
     amount: body.amount,
+    ruleId: typeof body.ruleId === "string" ? body.ruleId : null,
   });
 });
