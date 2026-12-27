@@ -1,3 +1,4 @@
+import { DAY } from "@/adapters/clock";
 import type { Usd } from "@/domain/money";
 import {
   describeTrigger,
@@ -9,7 +10,7 @@ import type { Session } from "./auth";
 import type { Deps } from "./deps";
 import { gateFor } from "./gate";
 import { badRequest, HttpError } from "./http";
-import { standing } from "./leaderboard";
+import { standing, weekName, weekStart } from "./leaderboard";
 import { createRule, type RuleView } from "./rules";
 
 const HANDLE = /^[a-z0-9_]{3,20}$/;
@@ -53,7 +54,7 @@ async function userById(db: Db, id: string): Promise<UserRow> {
   return rows[0];
 }
 
-async function publicUser(db: Db, handle: unknown): Promise<UserRow> {
+export async function publicUser(db: Db, handle: unknown): Promise<UserRow> {
   const rows =
     typeof handle === "string"
       ? await db.query<UserRow>(
@@ -256,6 +257,22 @@ export async function getSharedReceipt(
   };
 }
 
+/** What a trader shared, newest first. Times are optional bounds. */
+export async function sharedReceipts(
+  db: Db,
+  userId: string,
+  since = 0,
+  until: number | null = null,
+): Promise<ReceiptView[]> {
+  const rows = await db.query<ReceiptRow>(
+    `${RECEIPTS} WHERE r.user_id = $1 AND r.shared AND t.occurred_at >= $2
+       AND ($3::bigint IS NULL OR t.occurred_at < $3::bigint)
+     ORDER BY t.occurred_at DESC, r.id DESC LIMIT 50`,
+    [userId, since, until],
+  );
+  return toViews(db, rows, false);
+}
+
 /** The newest shared receipts, for the landing page. */
 export async function latestSharedReceipts(
   deps: Pick<Deps, "db">,
@@ -322,23 +339,22 @@ export async function getProfile(
   handle: unknown,
 ) {
   const user = await publicUser(deps.db, handle);
+  const monday = weekStart(deps.clock.now());
   const [all, week] = await Promise.all([
     standing(deps, user.id, "all"),
     standing(deps, user.id, "week"),
   ]);
-  const shared = await deps.db.query<ReceiptRow>(
-    `${RECEIPTS} WHERE r.user_id = $1 AND r.shared ORDER BY t.occurred_at DESC, r.id DESC LIMIT 50`,
-    [user.id],
-  );
   return {
     handle: user.handle as string,
     joinedAt: Number(user.created_at),
     holder: (await gateFor(deps, user.wallet)).holder,
     scoreAll: all.score,
     scoreWeek: week.score,
+    week: weekName(monday),
+    lastWeek: weekName(monday - 7 * DAY),
     rank: all.rank,
     rankWeek: week.rank,
-    receipts: await toViews(deps.db, shared, false),
+    receipts: await sharedReceipts(deps.db, user.id),
     rules: await publicRules(deps.db, user.id),
   };
 }

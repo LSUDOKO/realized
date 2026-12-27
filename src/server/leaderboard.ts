@@ -24,6 +24,10 @@ export function weekStart(now: number): number {
   return (day - ((day + 3) % 7)) * DAY;
 }
 
+/** A week as it is written in a link: its Monday, like 2026-12-21. */
+export const weekName = (monday: number) =>
+  new Date(monday).toISOString().slice(0, 10);
+
 type ScoreRow = {
   user_id: string;
   wallet: string;
@@ -33,11 +37,12 @@ type ScoreRow = {
   purchases: string;
 };
 
-/** Every trader with a score above zero since `since`, best first. */
+/** Every trader with a score above zero from `since` up to `until`, best first. */
 export async function scores(
   db: Db,
   since: number,
   limit = 100,
+  until: number | null = null,
 ): Promise<ScoreRow[]> {
   return db.query<ScoreRow>(
     `SELECT u.id AS user_id, u.wallet, u.handle, u.is_public,
@@ -47,12 +52,13 @@ export async function scores(
      JOIN cards c ON c.id = t.card_id
      JOIN users u ON u.id = c.user_id
      WHERE t.kind = 'purchase' AND t.occurred_at >= $1
+       AND ($3::bigint IS NULL OR t.occurred_at < $3::bigint)
      GROUP BY u.id, u.wallet, u.handle, u.is_public
      HAVING SUM(t.spent_profit) > 0
      ORDER BY SUM(t.spent_profit) DESC,
               MIN(t.occurred_at) FILTER (WHERE t.spent_profit > 0), u.id
      LIMIT $2`,
-    [since, limit],
+    [since, limit, until],
   );
 }
 
