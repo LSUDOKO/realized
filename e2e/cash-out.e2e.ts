@@ -99,9 +99,7 @@ test.describe("positions and cash-out", () => {
     await shoot(page, info, "19-cash-out-loaded");
   });
 
-  test("keeps the USDC, cancels an unsigned sale, and explains an expired payment", async ({
-    page,
-  }) => {
+  test("keeps the USDC, and explains an expired payment", async ({ page }) => {
     await page.goto("/");
     await connect(page);
     await fund(page);
