@@ -60,6 +60,7 @@ Settle each one with a real response before trusting it, and write the answer he
 8. Whether `GET /pricing` has `topup_min_usd` and `first_topup_min_usd` at the top level. The guess is yes. The parser falls back to the documented 9 and 10.
 9. Whether a purchase has the same id in the `card.transaction` event and in `GET /cards/{id}/transactions`. Until that is known, a purchase becomes a receipt only through its webhook. Reading the list too would count it twice if the ids differ.
 10. How often and for how long Vibed sends a webhook again after an error.
+11. Whether `transaction` from `/terminal/build` is base64 with the trader's signature first. The guess is yes. `src/domain/transaction.ts` reads that signature to follow a trade whose answer is lost. If the guess is wrong, a trade is recorded only after `/terminal/submit` answers. Check it with the first real trade: the row in `submissions` must have the signature the explorer shows.
 
 The guesses live in two files: `src/adapters/vibed/wire.ts` reads them and `src/adapters/vibed/fake-server.ts` writes them.
 

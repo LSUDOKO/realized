@@ -20,7 +20,7 @@ As of [date], read from the production database:
 | Profit spent | [amount] USD |
 | Public receipts | [number] |
 
-Every shared receipt and every trader's week is a page and a picture made to be posted, with "Make your own" on it. On a phone without a wallet, the page opens inside Phantom or Solflare.
+Every shared receipt and every public trader's week is a page and a picture made to be posted, with "Make your own" on it. On a phone without a wallet, the app offers to open in Phantom or Solflare.
 
 ## 2. Product quality
 
