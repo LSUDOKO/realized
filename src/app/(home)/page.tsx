@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { fmtUsd } from "@/domain/format";
@@ -7,6 +8,21 @@ import { getDeps } from "@/server/runtime";
 import { ConnectButton } from "@/ui/header";
 import { Line, Rule, Sheet } from "@/ui/kit";
 import { ReceiptSlip } from "@/ui/receipt";
+
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  return {
+    // Read now, not at build: see the receipt page.
+    metadataBase: new URL((await getDeps()).config.appUrl),
+    openGraph: {
+      title: "Realized: paper gains don't count",
+      description:
+        "A Solana trading app where profit counts only once it is spent with a virtual card.",
+      type: "website",
+    },
+    twitter: { card: "summary_large_image" },
+  };
+}
 
 /** How the score is counted, printed the way the product prints everything. */
 function HowItCounts() {
