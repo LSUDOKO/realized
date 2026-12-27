@@ -7,6 +7,7 @@ import {
 import type { Db } from "@/ports/db";
 import type { Session } from "./auth";
 import type { Deps } from "./deps";
+import { gateFor } from "./gate";
 import { badRequest, HttpError } from "./http";
 import { standing } from "./leaderboard";
 import { createRule, type RuleView } from "./rules";
@@ -294,7 +295,7 @@ async function publicRules(db: Db, userId: string): Promise<PublicRule[]> {
 }
 
 export async function getProfile(
-  deps: Pick<Deps, "db" | "clock">,
+  deps: Pick<Deps, "db" | "clock" | "chain" | "config">,
   handle: unknown,
 ) {
   const user = await publicUser(deps.db, handle);
@@ -309,6 +310,7 @@ export async function getProfile(
   return {
     handle: user.handle as string,
     joinedAt: Number(user.created_at),
+    holder: (await gateFor(deps, user.wallet)).holder,
     scoreAll: all.score,
     scoreWeek: week.score,
     rank: all.rank,
@@ -346,6 +348,7 @@ export async function myProfile(deps: Deps, session: Session) {
     profitOnCard: BigInt(onCard.total) as Usd,
     rank: all.rank,
     rankWeek: week.rank,
+    gate: await gateFor(deps, user.wallet),
   };
 }
 
@@ -407,7 +410,11 @@ export async function copyExits(
   session: Session,
   handle: unknown,
   limit?: (activeRules: number) => Promise<void>,
-): Promise<{ copied: RuleView[]; skipped: number }> {
+): Promise<{
+  copied: RuleView[];
+  skipped: number;
+  limitReached?: boolean;
+}> {
   const leader = await publicUser(deps.db, handle);
   if (leader.id === session.userId) {
     throw badRequest("own_profile", "These are already your rules.");
@@ -453,6 +460,14 @@ export async function copyExits(
       ) {
         skipped += 1;
         continue;
+      }
+      // Over the free limit: keep what was copied and stop.
+      if (
+        error instanceof HttpError &&
+        error.code === "rule_limit" &&
+        copied.length > 0
+      ) {
+        return { copied, skipped, limitReached: true };
       }
       throw error;
     }

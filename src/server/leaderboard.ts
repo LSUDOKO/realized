@@ -2,6 +2,7 @@ import { DAY } from "@/adapters/clock";
 import type { Usd } from "@/domain/money";
 import type { Db } from "@/ports/db";
 import type { Deps } from "./deps";
+import { gateFor } from "./gate";
 
 export type Period = "week" | "all";
 
@@ -12,6 +13,8 @@ export type LeaderboardRow = {
   handle: string | null;
   score: Usd;
   purchases: number;
+  /** Holds the project token. Checked for the top rows only. */
+  holder: boolean;
 };
 
 /** Monday 00:00 UTC of the week a time falls in. */
@@ -23,6 +26,7 @@ export function weekStart(now: number): number {
 
 type ScoreRow = {
   user_id: string;
+  wallet: string;
   handle: string | null;
   is_public: boolean;
   score: string;
@@ -36,14 +40,14 @@ export async function scores(
   limit = 100,
 ): Promise<ScoreRow[]> {
   return db.query<ScoreRow>(
-    `SELECT u.id AS user_id, u.handle, u.is_public,
+    `SELECT u.id AS user_id, u.wallet, u.handle, u.is_public,
             SUM(t.spent_profit) AS score,
             COUNT(*) FILTER (WHERE t.spent_profit > 0) AS purchases
      FROM card_transactions t
      JOIN cards c ON c.id = t.card_id
      JOIN users u ON u.id = c.user_id
      WHERE t.kind = 'purchase' AND t.occurred_at >= $1
-     GROUP BY u.id, u.handle, u.is_public
+     GROUP BY u.id, u.wallet, u.handle, u.is_public
      HAVING SUM(t.spent_profit) > 0
      ORDER BY SUM(t.spent_profit) DESC,
               MIN(t.occurred_at) FILTER (WHERE t.spent_profit > 0), u.id
@@ -52,12 +56,22 @@ export async function scores(
   );
 }
 
+/** One chain read per row, so the mark is looked up for the top rows only. */
+const HOLDER_ROWS = 25;
+
 export async function leaderboard(
-  deps: Pick<Deps, "db" | "clock">,
+  deps: Pick<Deps, "db" | "clock" | "chain" | "config">,
   period: Period,
 ): Promise<{ period: Period; since: number; rows: LeaderboardRow[] }> {
   const since = period === "week" ? weekStart(deps.clock.now()) : 0;
   const rows = await scores(deps.db, since);
+  const holders = await Promise.all(
+    rows.map(async (row, index) =>
+      deps.config.tokenMint && index < HOLDER_ROWS
+        ? (await gateFor(deps, row.wallet)).holder
+        : false,
+    ),
+  );
   return {
     period,
     since,
@@ -69,6 +83,7 @@ export async function leaderboard(
         handle: shown,
         score: BigInt(row.score) as Usd,
         purchases: Number(row.purchases),
+        holder: holders[index],
       };
     }),
   };
