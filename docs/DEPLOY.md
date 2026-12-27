@@ -2,6 +2,8 @@
 
 Realized runs as one Cloudflare Worker with a Postgres database on Neon. [vinext](https://github.com/cloudflare/vinext) builds the Next.js app for Workers. You need Node 22 or newer, a Cloudflare account and the keys from [OWNER.md](OWNER.md).
 
+Use the **Workers Paid** plan. The free plan stops a request after 10 ms of processor time and 50 outside calls. Each database query is one outside call, so the check that runs every minute would soon pass that.
+
 ## First deploy
 
 **1. Install.**

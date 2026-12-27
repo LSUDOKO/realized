@@ -27,6 +27,7 @@ In order. Each line names what the app needs back.
 
 ## Costs to expect
 
+- Cloudflare's Workers Paid plan. The free plan is too small for the check that runs every minute. See [its price](https://developers.cloudflare.com/workers/platform/pricing/).
 - A standard virtual card costs 20.10 USD and needs a first load of at least 10 USD. An online card costs 10.05 USD and loads from 5 USD. Loads cost 3% on top.
 - The Vibed launchpad charges a launch fee in USDC for a new token.
 - Each trade needs a little SOL in the wallet for the network fee.

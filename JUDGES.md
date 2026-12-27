@@ -15,8 +15,8 @@ As of [date], read from the production database:
 |---|---|
 | Traders who signed in | [number] |
 | Trades settled on chain | [number] |
-| Cash-outs that reached a card | [number] |
-| Card purchases | [number] |
+| Cash-outs that reached a virtual card | [number] |
+| Virtual card purchases | [number] |
 | Profit spent | [amount] USD |
 | Public receipts | [number] |
 
@@ -25,7 +25,7 @@ Every public receipt is a page and a picture made to be posted. That is how a ne
 ## 2. Product quality
 
 - **One path, no dead ends.** Buy, set an exit, sell, load, spend, share. If you close the browser halfway through a cash-out, it is there when you come back.
-- **Honest states.** A trade is shown as done when the chain confirms it. A card is shown as loaded when Vibed says so.
+- **Honest states.** A trade is shown as done when the chain confirms it. A virtual card is shown as loaded when Vibed says so.
 - **Works on a phone and with a keyboard.** The page tests run at both sizes and check accessibility with axe.
 - **The number can be checked.** 300 random histories of loads, purchases and refunds are tested to never create profit. The same events applied twice change nothing.
 - **Your data stays yours.** Card details are never stored or logged, and a test plants fake ones and searches every table and log line. Shop names on receipts are hidden until you show them.
@@ -36,14 +36,14 @@ Realized uses both APIs, and neither could be taken out.
 
 | Vibed | What Realized does with it |
 |---|---|
-| Terminal: tokens, search, candles | The trade pages. Liquidity also decides whether a profit counts |
-| Terminal: quote, build, submit | Every buy and every sell, signed by the trader's wallet |
-| Cards: payments | Orders the first virtual card and tops it up, straight from the sale |
-| Cards: card, freeze, details, codes, wallet link | The card page. Sensitive parts go to the owner and nowhere else |
-| Cards: transactions and webhooks | Each purchase, refund and decline becomes a receipt or a correction |
-| Signed webhooks | Verified, stored once, then applied in one database transaction. If one gets lost, a check every minute catches up |
+| Terminal API: tokens, search, candles | The trade pages. Liquidity also decides whether a profit counts |
+| Terminal API: quote, build, submit | Every buy and every sell, signed by the trader's wallet |
+| Cards API: payments | Orders the first virtual card and tops it up, straight from the sale |
+| Cards API: card, freeze, details, codes, wallet link | The virtual card page. Sensitive parts go to the owner and nowhere else |
+| Cards API: transactions and webhooks | Each purchase, refund and decline becomes a receipt or a correction |
+| Signed webhooks | Verified, stored once, then applied in one database transaction. A check every minute also catches payments and new virtual cards whose webhook got lost |
 
-The join between the two is the product: a card purchase knows which trade paid for it.
+The join between the two is the product: a virtual card purchase knows which trade paid for it.
 
 ## 4. Its use of Solana
 
@@ -72,4 +72,5 @@ The idea comes from research on how people treat money. Recent gains feel like "
 
 - Tokens bought outside Realized have no known cost, so their profit counts as zero.
 - Exit rules alert you. They don't sell for you, because that would mean holding a key.
+- A purchase becomes a receipt when Vibed's webhook arrives. If that webhook never arrives, there is no receipt.
 - [anything the first real users ran into]
