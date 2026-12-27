@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Route } from "@playwright/test";
 import {
   buy,
   connect,
@@ -129,5 +129,61 @@ test.describe("positions and cash-out", () => {
     await expect(
       page.getByText(/so it expired\. No money moved\./),
     ).toBeVisible();
+  });
+
+  test("a lost answer is not called a sale that failed", async ({ page }) => {
+    await page.goto("/");
+    await connect(page);
+    await fund(page);
+    await buy(page, "WIF", "100");
+    await page.goto("/cash-out");
+    await page.getByRole("button", { name: "50%" }).click();
+    // The answer to the signed sale never arrives.
+    const lost = (route: Route) => route.abort();
+    await page.route("**/sell", lost);
+    await page.getByRole("button", { name: "Sell and go to step 2" }).click();
+    await expect(page.getByText(/it may have gone through/)).toBeVisible();
+    await expect(page.getByText(/Nothing was sold/)).toHaveCount(0);
+
+    await page.unroute("**/sell", lost);
+    await page.getByRole("button", { name: "Cancel this cash-out" }).click();
+    await expect(
+      page.getByText(/cancelled before the sale. Nothing was sold/),
+    ).toBeVisible();
+    await page.goto("/positions");
+    await expect(
+      page.getByRole("link", { name: "Cash out WIF" }),
+    ).toBeVisible();
+  });
+
+  test("a sale on its way can't be signed a second time", async ({ page }) => {
+    await page.goto("/");
+    await connect(page);
+    await fund(page);
+    await buy(page, "WIF", "100");
+    await page.goto("/cash-out");
+    await page.getByRole("button", { name: "50%" }).click();
+    // A real network takes a few seconds. The demo one answers at once.
+    await page.route("**/api/sweeps/*", async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      Object.assign(body.sweep, {
+        state: "quoted",
+        selling: true,
+        soldProceeds: null,
+      });
+      await route.fulfill({ response, json: { ...body, quote: null } });
+    });
+    await page.getByRole("button", { name: "Sell and go to step 2" }).click();
+    await expect(
+      page.getByText(
+        "The sale was sent. Waiting for the network to confirm it.",
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Sign the sale" }),
+    ).toHaveCount(0);
+    await page.unrouteAll();
+    await expect(page.getByText("Sold for")).toBeVisible();
   });
 });

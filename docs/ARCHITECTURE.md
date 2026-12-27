@@ -79,6 +79,8 @@ This section is the single definition of profit and spend. Change it here first,
 
 **Leaderboard.** A trader's score is the sum of `spent_profit` over their purchases, for the week and for all time. The week starts on Monday at 00:00 UTC and a purchase belongs to the week it happened in. A refund lowers the score of the week of its purchase. Ties go to the trader whose first counted purchase is older. A trader with a private profile is ranked without a name.
 
+**A sent trade.** Once the wallet has signed and the trade was sent, only a refusal means it did not happen. If the answer is late or lost, Realized follows the signature inside the signed transaction until the network confirms it or three minutes pass. A cash-out can't be signed again or cancelled in that time.
+
 **Receipt.** A purchase is "paid by" the token of the sweep behind the largest draw. The gain shown is that sweep's sell price over its average cost. It is rounded down to two decimals.
 
 ## Sweep states

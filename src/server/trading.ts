@@ -16,10 +16,15 @@ import {
   ZERO_USD,
 } from "@/domain/money";
 import { USDC } from "@/domain/tokens";
+import { signatureOf } from "@/domain/transaction";
 import { changeFor } from "@/ports/chain";
 import type { Db } from "@/ports/db";
 import { VibedError } from "@/ports/vibed-cards";
-import type { TerminalToken, TradeRequest } from "@/ports/vibed-terminal";
+import type {
+  SubmitInput,
+  TerminalToken,
+  TradeRequest,
+} from "@/ports/vibed-terminal";
 import { TIMEFRAMES, type Timeframe } from "@/ports/vibed-terminal";
 import { requireWallet, type Session } from "./auth";
 import type { Deps } from "./deps";
@@ -187,6 +192,25 @@ export async function buildTrade(
 }
 
 /** Sends a signed trade to Vibed, remembers its signature, and settles it. */
+/**
+ * Sends a signed trade and returns its signature. A refusal means it was not
+ * sent. Anything else that goes wrong may have come after it was, so the trade
+ * is followed by the signature the wallet put in it.
+ */
+async function send(
+  deps: Pick<Deps, "terminal">,
+  input: SubmitInput,
+): Promise<string> {
+  try {
+    return (await deps.terminal.submit(input)).signature;
+  } catch (error) {
+    const refused = error instanceof VibedError && error.status < 500;
+    const signature = refused ? null : signatureOf(input.signedTransaction);
+    if (signature) return signature;
+    return viaTerminal(() => Promise.reject(error));
+  }
+}
+
 export async function submitTrade(
   deps: Deps,
   session: Session,
@@ -208,14 +232,12 @@ export async function submitTrade(
   }
   const { fingerprint, signedTransaction } = input;
   const token = await knownToken(deps, input.mint);
-  const { signature } = await viaTerminal(() =>
-    deps.terminal.submit({
-      wallet: session.wallet,
-      mint: token.mint,
-      signedTransaction,
-      fingerprint,
-    }),
-  );
+  const signature = await send(deps, {
+    wallet: session.wallet,
+    mint: token.mint,
+    signedTransaction,
+    fingerprint,
+  });
   const now = deps.clock.now();
   await deps.db.query(
     `INSERT INTO submissions
@@ -483,6 +505,12 @@ export async function settleSubmission(
             sold_proceeds: usdc,
             realized_profit: realizedProfit,
           }),
+        );
+        // The rule did its job: the trader sold the share it named.
+        await tx.query(
+          `UPDATE rules SET state = 'done', updated_at = $1
+           WHERE id = (SELECT rule_id FROM sweeps WHERE id = $2) AND state IN ('active', 'fired')`,
+          [now, sweepId],
         );
       }
     }

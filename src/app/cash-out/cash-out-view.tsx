@@ -7,7 +7,7 @@ import { fmtDate, fmtTokens, fmtUsd } from "@/domain/format";
 import { parseTokenDecimal, parseUsd, type Usd } from "@/domain/money";
 import { paymentCost } from "@/domain/pricing";
 import { unitsToText } from "@/ui/amount";
-import { api, messageOf } from "@/ui/api";
+import { api, mayHaveHappened, messageOf } from "@/ui/api";
 import { Btn, BtnLink, cx, Line, Note, Sheet } from "@/ui/kit";
 import { NeedWallet } from "@/ui/need-wallet";
 import { Qr } from "@/ui/qr";
@@ -308,6 +308,7 @@ async function signAndSell(
     say("Waiting for your signature");
     const signedTransaction = await signTransaction(built.transaction);
     say("Sending the sale");
+    sent = true;
     const { settlement } = await api<{ settlement: Settlement }>(
       `/api/sweeps/${sweepId}/sell`,
       {
@@ -315,14 +316,13 @@ async function signAndSell(
         signedTransaction,
       },
     );
-    sent = true;
     if (settlement.status === "failed") {
       return `The sale failed on the network (${settlement.error}). Nothing was sold.`;
     }
     return null;
   } catch (cause) {
-    return sent
-      ? `${messageOf(cause)} The sale was sent. This page shows its state.`
+    return sent && mayHaveHappened(cause)
+      ? "We lost the answer after sending the sale, so it may have gone through. Check your positions before you sell again."
       : `${messageOf(cause)} Nothing was sold.`;
   }
 }
@@ -761,10 +761,14 @@ function SweepSteps({
                 {fmtUsd(sweep.realizedProfit, { sign: true })} USD
               </Line>
             </>
+          ) : sweep.selling ? (
+            <output className="block text-sm">
+              The sale was sent. Waiting for the network to confirm it.
+            </output>
           ) : sweep.state === "quoted" ? (
             <>
               <p className="text-sm">
-                The sale has not been signed yet. Nothing was sold.
+                We have no signed sale for this cash-out yet.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Btn
