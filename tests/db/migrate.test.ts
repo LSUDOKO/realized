@@ -5,6 +5,7 @@ import { createPgliteDb, type PgliteDb } from "@/adapters/db/pglite";
 
 const TABLES = [
   "attributions",
+  "auth_nonces",
   "card_transactions",
   "cards",
   "loads",
