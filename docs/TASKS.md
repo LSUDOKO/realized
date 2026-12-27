@@ -9,7 +9,7 @@ Cloud tasks need no key and no login. They run on the fakes. Owner tasks are in 
 - [x] **1. Scaffold.** Next.js app, Biome, Vitest, CI, and the webhook signature check with tests.
   Check: `npm run check` passes on a fresh clone.
 
-- [ ] **2. Money and ids.** `Usd` and `TokenAmount` as branded bigints in `src/domain/money.ts`: parse Vibed decimals, parse and print base-unit strings, add, subtract, multiply by a ratio with a stated rounding rule. Branded ids for user, card, sweep, load.
+- [x] **2. Money and ids.** `Usd` and `TokenAmount` as branded bigints in `src/domain/money.ts`: parse Vibed decimals, parse and print base-unit strings, add, subtract, multiply by a ratio with a stated rounding rule. Branded ids for user, card, sweep, load.
   Check: tests cover `20.1`, `105.72`, `0.1 + 0.2`, a negative refund, and a round trip of every case.
 
 - [ ] **3. Database.** `Db` port, PGlite fake, Neon adapter, numbered `.sql` migrations for every table in the architecture, and a migration runner. Ask in the pull request before adding an ORM.
