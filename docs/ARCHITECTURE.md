@@ -120,7 +120,7 @@ Realized loads a card only through a payment, so a load is created on `payment.c
 
 ## Token gate
 
-When `TOKEN_MINT` is set, wallets holding at least `TOKEN_MIN_HOLD` unlock more than two exit rules and a holder mark on their profile. When it is unset, everyone has everything.
+When `TOKEN_MINT` is set, wallets holding at least `TOKEN_MIN_HOLD` unlock more than two exit rules and a holder mark on their profile. When it is unset, everyone has everything. The balance is read from the chain when it is needed and is not stored. If the chain can't be read, the trader is treated as not holding. Rules that are cancelled or done don't count towards the two.
 
 ## Folders
 

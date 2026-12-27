@@ -55,7 +55,7 @@ Cloud tasks need no key and no login. They run on the fakes. Owner tasks are in 
 - [x] **15. Leaderboard, profiles, copy exits.** Weekly and all-time scores, public profile with shared receipts and rule shapes, copy a trader's rule shapes onto your positions. Eligibility by liquidity.
   Check: tests for ordering, a private profile that stays hidden, an ineligible token that scores zero, and a copy that carries no amounts.
 
-- [ ] **16. Token gate.** Read the `TOKEN_MINT` balance through `Chain` and apply the gate from the architecture.
+- [x] **16. Token gate.** Read the `TOKEN_MINT` balance through `Chain` and apply the gate from the architecture.
   Check: tests with the variable unset, below the threshold and above it.
 
 ## Phase D: product
