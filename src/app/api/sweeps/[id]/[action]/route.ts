@@ -8,12 +8,14 @@ import {
   sellSweep,
 } from "@/server/cashout";
 import { HttpError, readJson, route } from "@/server/http";
+import { limitUser } from "@/server/limits";
 import { getDeps } from "@/server/runtime";
 
 export const POST = route<RouteContext<"/api/sweeps/[id]/[action]">>(
   async (request, context) => {
     const deps = await getDeps();
     const session = requireSession(deps, request);
+    await limitUser(deps, session, "money");
     const { id, action } = await context.params;
     const body = await readJson(request);
     switch (action) {

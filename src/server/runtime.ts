@@ -3,7 +3,7 @@ import type { OffsetClock } from "@/adapters/clock";
 import type { FakeVibed } from "@/adapters/vibed/fake-server";
 import type { FakeTerminal } from "@/adapters/vibed/fake-terminal";
 import type { VibedCards, VibedSandbox } from "@/ports/vibed-cards";
-import { readConfig } from "./config";
+import { checkProduction, readConfig } from "./config";
 import type { Deps } from "./deps";
 import { handleVibedWebhook } from "./webhook";
 
@@ -29,7 +29,12 @@ type Runtime = { deps: Deps; fakes: Fakes | null };
 const holder = globalThis as { __realized?: Promise<Runtime> };
 
 export function getRuntime(): Promise<Runtime> {
-  holder.__realized ??= build();
+  // A failed start is not kept, or one slow dependency would break the
+  // process until it restarts.
+  holder.__realized ??= build().catch((error) => {
+    holder.__realized = undefined;
+    throw error;
+  });
   return holder.__realized;
 }
 
@@ -78,12 +83,9 @@ async function buildReal(): Promise<Runtime> {
     import("@/adapters/clock"),
   ]);
   const config = readConfig(process.env);
-  for (const name of [
-    "VIBED_WEBHOOK_SECRET",
-    "SESSION_SECRET",
-    "CRON_SECRET",
-  ]) {
-    required(name);
+  const problems = checkProduction(config);
+  if (problems.length > 0) {
+    throw new Error(`${problems.join(" ")} See .env.example.`);
   }
   return {
     fakes: null,

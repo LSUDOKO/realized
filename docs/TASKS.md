@@ -75,7 +75,7 @@ Read [DESIGN.md](DESIGN.md) and `.claude/skills/frontend-design/SKILL.md` before
 - [x] **23. End to end.** One Playwright test on the fakes: sign in, buy, price rises, rule fires, cash out, card activates, purchase arrives, receipt is shared, leaderboard shows it.
   Check: it passes three times in a row.
 
-- [ ] **24. Hardening.** Follow `.claude/skills/security-and-hardening/SKILL.md`: input parsing at every route, rate limits on sign-in and money routes, security headers, no secret or card detail in any log, a review of every place a wallet address is trusted.
+- [x] **24. Hardening.** Follow `.claude/skills/security-and-hardening/SKILL.md`: input parsing at every route, rate limits on sign-in and money routes, security headers, no secret or card detail in any log, a review of every place a wallet address is trusted.
   Check: a test per fix, and a list of what was checked in the pull request.
 
 - [ ] **25. Deploy config.** Follow `.claude/skills/nextjs-on-cloudflare/SKILL.md` and choose the approach it recommends for this app. Add the config, a cron trigger every minute for the tick, and `docs/DEPLOY.md` with the exact commands for the owner. Do not deploy.

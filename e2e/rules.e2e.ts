@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   buy,
   connect,
@@ -6,6 +6,7 @@ import {
   expectAccessible,
   fund,
   shoot,
+  test,
 } from "./helpers";
 
 test.describe("exit rules", () => {

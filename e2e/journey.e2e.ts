@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { buy, connect, doublePrice, fund } from "./helpers";
+import { expect } from "@playwright/test";
+import { buy, connect, doublePrice, fund, test } from "./helpers";
 
 /** The whole product in one sitting, from an empty wallet to the leaderboard. */
 test("from sign-in to the leaderboard", async ({ page, browser }, info) => {

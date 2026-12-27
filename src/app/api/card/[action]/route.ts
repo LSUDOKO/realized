@@ -7,6 +7,7 @@ import {
   unfreezeCard,
 } from "@/server/cards";
 import { HttpError, json, route } from "@/server/http";
+import { limitUser } from "@/server/limits";
 import { getDeps } from "@/server/runtime";
 
 // Card details must never sit in a cache between Vibed and the owner.
@@ -16,6 +17,7 @@ export const POST = route<RouteContext<"/api/card/[action]">>(
   async (request, context) => {
     const deps = await getDeps();
     const session = requireSession(deps, request);
+    await limitUser(deps, session, "money");
     const { action } = await context.params;
     switch (action) {
       case "reveal":

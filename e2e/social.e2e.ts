@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { buy, connect, expectAccessible, fund, shoot } from "./helpers";
+import { expect } from "@playwright/test";
+import { buy, connect, expectAccessible, fund, shoot, test } from "./helpers";
 
 test.describe("leaderboard, profiles and settings", () => {
   test("ranks traders by profit spent and opens a public profile", async ({

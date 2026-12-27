@@ -10,6 +10,7 @@ const TABLES = [
   "cards",
   "loads",
   "positions",
+  "rate_limits",
   "receipts",
   "rules",
   "schema_migrations",

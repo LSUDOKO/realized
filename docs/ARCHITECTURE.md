@@ -52,6 +52,7 @@ Every outside system sits behind an interface in `src/ports/`. Each has a real a
 | `webhook_events` | Every event id we accepted, so each is applied once |
 | `submissions` | Every signed trade Vibed accepted, `pending` until the chain confirms it |
 | `auth_nonces` | One row per sign-in attempt: the nonce, its wallet and when it was used |
+| `rate_limits` | How often one client or trader called in the current window. The key is a keyed hash or a user id, never an address. The tick deletes rows after a day |
 
 Merchant names are private. A receipt shows a category and an amount unless the trader chooses to show the merchant. Card numbers, CVVs, wallet links and codes are never stored or logged.
 
@@ -117,6 +118,14 @@ Sign-In With Solana: the server issues a one-time nonce, the wallet signs the me
 `POST /api/webhooks/vibed` reads the raw body, checks `X-Vibed-Signature` in constant time, rejects test events in production, inserts the event id into `webhook_events`, and only then applies it. An event id seen before returns `200` and does nothing. The id and the changes commit in one transaction, so an event that fails to apply is stored nowhere and Vibed's retry applies it.
 
 Realized loads a card only through a payment, so a load is created on `payment.completed` and nowhere else. `topup.completed` is stored and changes nothing. `card.otp` is acknowledged and its code is stored nowhere. An event for a card or payment that is not ours returns `200`.
+
+## Limits and safe answers
+
+- Sign-in: 20 requests in 15 minutes for one address. Market reads: 120 a minute for one address. Trades, cash-outs, rules and card actions: 60 a minute for one trader. Telegram tests: 5 in 15 minutes for one trader. `RATE_LIMIT_SCALE` multiplies all of them.
+- The address is Cloudflare's `CF-Connecting-IP`. Behind anything else, every visitor shares one count.
+- A request body stops at 64 KB. No API answer is cached.
+- Logs carry the names and codes of errors. Text from Vibed, a parser or the database is dropped or masked, because it can repeat a card number or a key.
+- A real server refuses to start with a missing or short secret, or an `NEXT_PUBLIC_APP_URL` that is not https.
 
 ## Token gate
 

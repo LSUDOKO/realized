@@ -38,6 +38,8 @@ export default defineConfig({
       // A Monday, so a test that moves the clock a day stays inside the week.
       REALIZED_FAKE_NOW: "2026-12-21T12:00:00Z",
       NEXT_PUBLIC_APP_URL: URL,
+      // Every test signs in from the same address.
+      RATE_LIMIT_SCALE: "1000",
     },
   },
 });
