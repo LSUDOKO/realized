@@ -62,3 +62,13 @@ test("every answer carries the security headers", async ({ request }) => {
     expect(headers["x-powered-by"], path).toBeUndefined();
   }
 });
+
+test("a wrong link leads somewhere", async ({ page }, info) => {
+  const answer = await page.goto("/no/such/page");
+  expect(answer?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { name: "There is no page here." }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  await shoot(page, info, "30-not-found");
+});

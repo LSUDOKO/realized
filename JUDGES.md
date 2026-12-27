@@ -20,11 +20,11 @@ As of [date], read from the production database:
 | Profit spent | [amount] USD |
 | Public receipts | [number] |
 
-Every public receipt is a page and a picture made to be posted. That is how a new trader hears about Realized.
+Every shared receipt and every trader's week is a page and a picture made to be posted, with "Make your own" on it. On a phone without a wallet, the page opens inside Phantom or Solflare.
 
 ## 2. Product quality
 
-- **One path, no dead ends.** Buy, set an exit, sell, load, spend, share. If you close the browser halfway through a cash-out, it is there when you come back.
+- **One path, no dead ends.** Buy, set an exit from a template, sell, load, spend, share. If you close the browser halfway through a cash-out, it is there when you come back.
 - **Honest states.** A trade is shown as done when the chain confirms it. A virtual card is shown as loaded when Vibed says so.
 - **Works on a phone and with a keyboard.** The page tests run at both sizes and check accessibility with axe.
 - **The number can be checked.** 300 random histories of loads, purchases and refunds are tested to never create profit. The same events applied twice change nothing.
