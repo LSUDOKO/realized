@@ -152,6 +152,65 @@ describe("a trade whose answer is late or lost", () => {
     expect((await refreshSweep(w, session, sweep.id)).state).toBe("sold");
   });
 
+  it("is on record before it is sent, so a closed browser loses nothing", async () => {
+    const started = await start();
+    let reached = () => {};
+    let reply = (_: { signature: string; recorded: boolean }) => {};
+    const submitting = new Promise<void>((resolve) => {
+      reached = resolve;
+    });
+    w.terminal = {
+      ...w.terminal,
+      submit: () => {
+        reached();
+        return new Promise((resolve) => {
+          reply = resolve;
+        });
+      },
+    };
+    const selling = sell(started.sweep.id);
+    await submitting;
+    const { id } = started.sweep;
+    const sent = { status: 409, code: "sale_sent" };
+    expect((await refreshSweep(w, session, id)).selling).toBe(true);
+    await expect(rebuildSweepSell(w, session, id)).rejects.toMatchObject(sent);
+    await expect(abandonSweep(w, session, id)).rejects.toMatchObject(sent);
+    reply({ signature: SIGNATURE, recorded: true });
+    expect((await selling).settlement.status).toBe("pending");
+  });
+
+  it("follows the signature the terminal names, if it is another one", async () => {
+    const started = await start();
+    w.terminal = {
+      ...w.terminal,
+      submit: async () => ({ signature: "other", recorded: true }),
+    };
+    const { settlement } = await sell(started.sweep.id);
+    expect(settlement).toEqual({ status: "pending", signature: "other" });
+    expect(
+      await w.db.query(
+        "SELECT signature FROM submissions WHERE state = 'pending'",
+      ),
+    ).toEqual([{ signature: "other" }]);
+  });
+
+  it("keeps an earlier record when the same sale is sent twice and refused", async () => {
+    const started = await start();
+    answer(new TypeError("fetch failed"));
+    await sell(started.sweep.id);
+    answer(new VibedError(409, "DUPLICATE", "Already submitted"));
+    await expect(
+      submitTrade(w, session, {
+        mint: WIF.mint,
+        fingerprint: "fp",
+        signedTransaction: SIGNED,
+      }),
+    ).rejects.toMatchObject({ code: "terminal_refused" });
+    expect((await refreshSweep(w, session, started.sweep.id)).selling).toBe(
+      true,
+    );
+  });
+
   it("is let go when it never reached the network", async () => {
     const started = await start();
     answer(new TypeError("fetch failed"));

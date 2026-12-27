@@ -193,22 +193,38 @@ export async function buildTrade(
 
 /** Sends a signed trade to Vibed, remembers its signature, and settles it. */
 /**
- * Sends a signed trade and returns its signature. A refusal means it was not
- * sent. Anything else that goes wrong may have come after it was, so the trade
- * is followed by the signature the wallet put in it.
+ * Sends a signed trade and returns the signature to follow. The trade is on
+ * record before it leaves, by the signature the wallet put in it, so a request
+ * that dies halfway loses nothing. Only a refusal means it was not sent.
  */
 async function send(
-  deps: Pick<Deps, "terminal">,
+  deps: Pick<Deps, "db" | "terminal">,
   input: SubmitInput,
+  record: (signature: string) => Promise<boolean>,
 ): Promise<string> {
+  const own = signatureOf(input.signedTransaction);
+  const recorded = own !== null && (await record(own));
+  const forget = async () => {
+    if (!recorded) return;
+    await deps.db.query(
+      "DELETE FROM submissions WHERE signature = $1 AND state = 'pending'",
+      [own],
+    );
+  };
+  let signature: string;
   try {
-    return (await deps.terminal.submit(input)).signature;
+    signature = (await deps.terminal.submit(input)).signature;
   } catch (error) {
     const refused = error instanceof VibedError && error.status < 500;
-    const signature = refused ? null : signatureOf(input.signedTransaction);
-    if (signature) return signature;
+    if (own && !refused) return own;
+    await forget();
     return viaTerminal(() => Promise.reject(error));
   }
+  if (signature !== own) {
+    await record(signature);
+    await forget();
+  }
+  return signature;
 }
 
 export async function submitTrade(
@@ -232,28 +248,35 @@ export async function submitTrade(
   }
   const { fingerprint, signedTransaction } = input;
   const token = await knownToken(deps, input.mint);
-  const signature = await send(deps, {
-    wallet: session.wallet,
-    mint: token.mint,
-    signedTransaction,
-    fingerprint,
-  });
-  const now = deps.clock.now();
-  await deps.db.query(
-    `INSERT INTO submissions
-       (signature, user_id, wallet, mint, symbol, decimals, sweep_id, state, created_at, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8, $8)
-     ON CONFLICT (signature) DO NOTHING`,
-    [
-      signature,
-      session.userId,
-      session.wallet,
-      token.mint,
-      token.symbol,
-      token.decimals,
-      input.sweepId ?? null,
-      now,
-    ],
+  const record = async (signature: string) => {
+    const now = deps.clock.now();
+    const created = await deps.db.query(
+      `INSERT INTO submissions
+         (signature, user_id, wallet, mint, symbol, decimals, sweep_id, state, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8, $8)
+       ON CONFLICT (signature) DO NOTHING RETURNING signature`,
+      [
+        signature,
+        session.userId,
+        session.wallet,
+        token.mint,
+        token.symbol,
+        token.decimals,
+        input.sweepId ?? null,
+        now,
+      ],
+    );
+    return created.length > 0;
+  };
+  const signature = await send(
+    deps,
+    {
+      wallet: session.wallet,
+      mint: token.mint,
+      signedTransaction,
+      fingerprint,
+    },
+    record,
   );
   return settleSubmission(deps, signature);
 }

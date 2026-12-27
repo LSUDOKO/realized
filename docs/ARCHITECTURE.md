@@ -50,7 +50,7 @@ Every outside system sits behind an interface in `src/ports/`. Each has a real a
 | `receipts` | A purchase's public slug, what it may show, whether it is shared |
 | `rules` | Position, trigger, share to sell, state |
 | `webhook_events` | Every event id we accepted, so each is applied once |
-| `submissions` | Every signed trade Vibed accepted or may have accepted, `pending` until the chain confirms it |
+| `submissions` | Every signed trade, stored `pending` before it is sent, until the chain confirms it. A trade Vibed refuses is removed |
 | `auth_nonces` | One row per sign-in attempt: the nonce, its wallet and when it was used |
 | `rate_limits` | How often one client or trader called in the current window. The key is a keyed hash or a user id, never an address. The tick deletes rows after a day |
 
@@ -79,7 +79,7 @@ This section is the single definition of profit and spend. Change it here first,
 
 **Leaderboard.** A trader's score is the sum of `spent_profit` over their purchases, for the week and for all time. The week starts on Monday at 00:00 UTC and a purchase belongs to the week it happened in. A refund lowers the score of the week of its purchase. Ties go to the trader whose first counted purchase is older. A trader with a private profile is ranked without a name.
 
-**A sent trade.** Once the wallet has signed and the trade was sent, only a refusal means it did not happen. If the answer is late or lost, Realized follows the signature inside the signed transaction until the network confirms it or three minutes pass. A cash-out can't be signed again or cancelled in that time.
+**A sent trade.** Once the wallet has signed and the trade was sent, only a refusal means it did not happen. It is on record before it leaves. If the answer is late or lost, Realized follows the signature inside the signed transaction until the network confirms it or three minutes pass. A cash-out can't be signed again or cancelled in that time.
 
 **Weekly recap.** The leaderboard's numbers for one trader and one finished or running week. Its tokens come only from receipts the trader shared.
 
