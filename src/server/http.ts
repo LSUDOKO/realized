@@ -1,3 +1,5 @@
+import { describeError } from "./log";
+
 /** An error a route turns into a JSON answer. The message is shown to the user. */
 export class HttpError extends Error {
   constructor(
@@ -21,8 +23,8 @@ export function checkOrigin(request: Request): void {
   if (request.method === "GET" || request.method === "HEAD") return;
   const origin = request.headers.get("origin");
   if (!origin) return;
-  const host =
-    request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  // X-Forwarded-Host is whatever the client wrote, so it proves nothing.
+  const host = request.headers.get("host");
   let originHost: string | null = null;
   try {
     originHost = new URL(origin).host;
@@ -38,12 +40,35 @@ export function checkOrigin(request: Request): void {
   }
 }
 
+/** Far above any request we accept: a signed transaction is under 2 KB. */
+export const MAX_BODY_BYTES = 64 * 1024;
+
+/** The body as text, cut off as soon as it passes the cap. */
+export async function readText(request: Request): Promise<string> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      throw new HttpError(413, "too_large", "The request is too large.");
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
 export async function readJson(
   request: Request,
 ): Promise<Record<string, unknown>> {
+  const text = await readText(request);
   let body: unknown;
   try {
-    body = JSON.parse(await request.text());
+    body = JSON.parse(text);
   } catch {
     throw badRequest("bad_json", "The request body is not JSON.");
   }
@@ -53,14 +78,21 @@ export async function readJson(
   return body as Record<string, unknown>;
 }
 
-/** JSON with every bigint as a string: money never passes through a float. */
+/**
+ * JSON with every bigint as a string: money never passes through a float.
+ * Nothing is cached: answers can hold balances and card details.
+ */
 export function json(body: unknown, init?: ResponseInit): Response {
   const text = JSON.stringify(body, (_key, value) =>
     typeof value === "bigint" ? value.toString() : value,
   );
   return new Response(text, {
     ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+      ...init?.headers,
+    },
   });
 }
 
@@ -75,18 +107,15 @@ export function route<C = unknown>(handler: Handler<C>) {
       return result instanceof Response ? result : json(result);
     } catch (error) {
       if (error instanceof HttpError) {
-        return Response.json(
+        return json(
           { error: error.code, message: error.message },
           { status: error.status },
         );
       }
-      // Only the error's name and message: never a request body or a card.
-      const detail =
-        error instanceof Error ? `${error.name}: ${error.message}` : "unknown";
       console.error(
-        `[route] ${request.method} ${new URL(request.url).pathname} failed: ${detail}`,
+        `[route] ${request.method} ${new URL(request.url).pathname} failed: ${describeError(error)}`,
       );
-      return Response.json(
+      return json(
         { error: "server_error", message: "Something went wrong on our side." },
         { status: 500 },
       );

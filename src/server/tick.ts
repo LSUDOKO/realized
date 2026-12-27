@@ -3,6 +3,8 @@ import { syncCard } from "./cards";
 import { closeStaleSweeps, syncSweepPayment } from "./cashout";
 import type { Deps } from "./deps";
 import { HttpError } from "./http";
+import { deleteOldLimits } from "./limits";
+import { describeError } from "./log";
 import { checkRules } from "./rules";
 import { settleSubmission } from "./trading";
 
@@ -37,9 +39,7 @@ export async function runTick(deps: Deps): Promise<TickResult> {
       await run();
     } catch (error) {
       result.errors.push(name);
-      const detail =
-        error instanceof Error ? `${error.name}: ${error.message}` : "unknown";
-      console.error(`[tick] ${name} failed: ${detail}`);
+      console.error(`[tick] ${name} failed: ${describeError(error)}`);
     }
   }
 
@@ -55,11 +55,9 @@ export async function runTick(deps: Deps): Promise<TickResult> {
         await run(row);
       } catch (error) {
         failed = true;
-        const detail =
-          error instanceof Error
-            ? `${error.name}: ${error.message}`
-            : "unknown";
-        console.error(`[tick] ${name} failed for one row: ${detail}`);
+        console.error(
+          `[tick] ${name} failed for one row: ${describeError(error)}`,
+        );
       }
     }
     if (failed) result.errors.push(name);
@@ -105,6 +103,10 @@ export async function runTick(deps: Deps): Promise<TickResult> {
 
   await step("sweeps", async () => {
     result.closed = await closeStaleSweeps(deps);
+  });
+
+  await step("limits", async () => {
+    await deleteOldLimits(deps);
   });
 
   await step("rules", async () => {

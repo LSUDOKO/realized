@@ -158,7 +158,7 @@ export function parsePayment(value: unknown): Payment {
   const json = asObject(value, "payment");
   const status = str(json, "status") as PaymentStatus;
   if (!PAYMENT_STATUSES.includes(status)) {
-    throw new WireError(`Unknown payment status "${status}"`);
+    throw new WireError("Unknown payment status");
   }
   return {
     id: str(json, "id"),
