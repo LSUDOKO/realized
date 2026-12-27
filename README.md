@@ -1,28 +1,86 @@
 # Realized
 
-Paper gains don't count. Realized is a Solana trading app where profit counts only once it is spent.
+**Paper gains don't count.** Realized is a Solana trading app where profit counts only once it is spent.
 
-A trader sells part of a winning position, the USDC is loaded onto a virtual card, and each card purchase becomes a receipt that names the trade that paid for it. The leaderboard ranks traders by profit they actually spent.
+You sell part of a winning position. The USDC loads a virtual card. Each purchase with the card prints a receipt that names the trade that paid for it. The leaderboard ranks traders by the profit they spent, not by what their screen says.
 
-Built for the [Vibed Hackathon](https://vibed.cards/hackathon) on Vibed's Terminal API and Cards API.
+![A shared receipt from the demo: transport, 30.00 spent, paid by $WIF at 1.97x, 14.78 of profit spent](docs/screenshots/21-share-image.png)
 
-**Status:** planned and scaffolded. Nothing is live yet. The task list is in [docs/TASKS.md](docs/TASKS.md).
+Built for the [Vibed Hackathon](https://vibed.cards/hackathon) on Vibed's Terminal API and Cards API. Judges can start with [JUDGES.md](JUDGES.md).
+
+**Status:** every feature runs on built-in fakes of Vibed, Solana and Telegram. Nothing is live yet. [docs/OWNER.md](docs/OWNER.md) lists the steps that need keys and real money.
 
 ## Run it
 
+You need Node 22 or newer. No key, no account and no wallet.
+
 ```bash
 npm ci
-npm run dev      # http://localhost:3000
-npm run check    # lint, types, tests, production build
+cp .env.example .env.local
+npm run dev
 ```
 
-## Read next
+Open http://localhost:3000. Everything lives in memory, so a restart starts over.
 
-- [PLAN.md](PLAN.md): the idea, the scope and the risks
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how it is built and how the number is computed
-- [docs/VIBED.md](docs/VIBED.md): notes on the Vibed APIs
-- [docs/CLOUD.md](docs/CLOUD.md): building it in Claude Code on the web
-- [docs/OWNER.md](docs/OWNER.md): the steps that need keys, logins or real money
-- [AGENTS.md](AGENTS.md): rules for coding agents
+### Try the whole path in two minutes
+
+1. Press **Connect demo wallet**.
+2. Press **Open demo desk**, then **Add 1,000 USDC**. Close the desk.
+3. Open **Trade**, pick **WIF** and buy for 200.
+4. On the same page, press **Double it**. The demo price doubles.
+5. Open **Cash out**, press **50%**, then **Sell and go to step 2**.
+6. Enter `+14155550100` and an amount to load of 100. Press **Create the payment**, then **Pay from the demo wallet**.
+7. Open **Card**. Open the demo desk and press **Clock +1 minute** to switch the card on.
+8. Under the card, enter a shop and 40, and press **Buy**.
+9. Open **Receipts**. The receipt shows how much of the 40 was profit and which trade paid for it.
+
+To have the app watch the price for you, save an exit rule under **Rules** before step 4. When it fires, you still sign the sale yourself.
+
+## How the number is computed
+
+The leaderboard shows one number: **profit you spent**. Code computes it from three facts that a trader can't type in.
+
+| Step | Fact | Example |
+|---|---|---|
+| Buy | What the chain says you paid | You buy a token for 100.00 |
+| Sell | What the chain says you got, minus the average cost of the tokens sold | You sell all of it for 200.00: 100.00 is profit |
+| Load | How much of the sale reached the card, and which part of it was profit | You load 80.00: half of every dollar is profit, so 40.00 |
+| Spend | What Vibed says you bought | You spend 30.00: **15.00 counts** |
+
+- Money leaves the card oldest load first. Every load remembers its own share of profit.
+- A refund takes its profit back out.
+- A loss counts as zero.
+- Tokens bought elsewhere have no known cost, so they add zero.
+- A token needs at least 50,000 USD of liquidity when you sell it. Nobody can score with a pool they control.
+- Rounding never adds profit. Amounts are whole millionths of a dollar, never floating point.
+
+The full rules are in ["The number"](docs/ARCHITECTURE.md#the-number). `tests/domain/readme.test.ts` runs the example above.
+
+## What Realized never does
+
+- It never holds your keys or your funds. Your wallet signs every trade and every transfer.
+- It never stores or logs a card number, CVV, expiry or code. They pass through to the card's owner.
+- It never sells by itself. An exit rule tells you the moment has come.
+- It gives no investment advice.
+
+## Check it
+
+```bash
+npm run check    # lint, types, tests, production build
+npm run e2e      # page tests in a real browser, desktop and phone (once: npx playwright install chromium)
+```
+
+## Where things are
+
+| Read | For |
+|---|---|
+| [JUDGES.md](JUDGES.md) | How the project meets each judging point |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it is built |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Putting it online with Cloudflare Workers and Neon |
+| [docs/VIBED.md](docs/VIBED.md) | Notes on the Vibed APIs, and what we could not confirm |
+| [docs/DESIGN.md](docs/DESIGN.md) | How the pages look and why |
+| [PLAN.md](PLAN.md) | The idea, the scope and the risks |
+| [docs/TASKS.md](docs/TASKS.md), [docs/OWNER.md](docs/OWNER.md) | What was built, and what is left for the owner |
+| [AGENTS.md](AGENTS.md) | Rules for coding agents |
 
 The skills in `.claude/skills/` are copies of other people's work. Their licences are in `.claude/licenses/`.

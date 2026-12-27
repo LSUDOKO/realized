@@ -81,7 +81,7 @@ Read [DESIGN.md](DESIGN.md) and `.claude/skills/frontend-design/SKILL.md` before
 - [x] **25. Deploy config.** Follow `.claude/skills/nextjs-on-cloudflare/SKILL.md` and choose the approach it recommends for this app. Add the config, a cron trigger every minute for the tick, and `docs/DEPLOY.md` with the exact commands for the owner. Do not deploy.
   Check: the production build passes locally and `docs/DEPLOY.md` lists every variable from `.env.example`.
 
-- [ ] **26. README and judges' page.** README with what it is, how to run it on the fakes, and how the number is computed. `JUDGES.md` mapping each judging point to where it is met, with `[brackets]` for numbers the owner must fill in.
+- [x] **26. README and judges' page.** README with what it is, how to run it on the fakes, and how the number is computed. `JUDGES.md` mapping each judging point to where it is met, with `[brackets]` for numbers the owner must fill in.
   Check: a fresh clone runs from the README alone.
 
 Stop after task 26. List what is done, what is not, and what you need from the owner.
