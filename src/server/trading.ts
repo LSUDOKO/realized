@@ -20,6 +20,7 @@ import { changeFor } from "@/ports/chain";
 import type { Db } from "@/ports/db";
 import { VibedError } from "@/ports/vibed-cards";
 import type { TerminalToken, TradeRequest } from "@/ports/vibed-terminal";
+import { TIMEFRAMES, type Timeframe } from "@/ports/vibed-terminal";
 import { requireWallet, type Session } from "./auth";
 import type { Deps } from "./deps";
 import { badRequest, HttpError } from "./http";
@@ -566,4 +567,19 @@ export async function portfolio(deps: Deps, session: Session) {
     positions: views,
     trades: trades.map(toTrade),
   };
+}
+
+/** Price candles for a token the terminal lists. */
+export async function tokenCandles(
+  deps: Pick<Deps, "terminal">,
+  mint: unknown,
+  timeframe: unknown,
+) {
+  if (!TIMEFRAMES.includes(timeframe as Timeframe)) {
+    throw badRequest("bad_timeframe", "That timeframe is not offered.");
+  }
+  const token = await knownToken(deps, mint);
+  return viaTerminal(() =>
+    deps.terminal.candles(token.mint, timeframe as Timeframe),
+  );
 }

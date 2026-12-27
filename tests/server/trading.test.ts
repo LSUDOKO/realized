@@ -11,6 +11,7 @@ import {
   settleSubmission,
   submitTrade,
   type TradeInput,
+  tokenCandles,
 } from "@/server/trading";
 import { addUser, one, WALLET, type World, world } from "./helpers";
 
@@ -277,5 +278,17 @@ describe("trading", () => {
       unrealized: parseUsd("189.312"),
     });
     expect(view.trades).toHaveLength(1);
+  });
+
+  it("returns candles, and answers 404 for a token the terminal does not know", async () => {
+    const candles = await tokenCandles(w, WIF.mint, "5m");
+    expect(candles.length).toBeGreaterThan(0);
+    await expect(
+      tokenCandles(w, "NotAToken1111111111111111111111111111111111", "5m"),
+    ).rejects.toMatchObject({ status: 404, code: "unknown_token" });
+    await expect(tokenCandles(w, WIF.mint, "7m")).rejects.toMatchObject({
+      status: 400,
+      code: "bad_timeframe",
+    });
   });
 });

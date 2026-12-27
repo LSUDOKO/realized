@@ -289,21 +289,31 @@ export async function cashOutQuote(
   const first = card === null;
   const cardType: CardType = card?.type ?? "standard";
   const pricing = await viaVibed(() => deps.cards.pricing());
-  const prices = pricing[cardType];
   const proceeds = BigInt(row.sold_proceeds ?? 0) as Usd;
   const held = await deps.chain.tokenBalance(session.wallet, USDC.mint);
   const budget = (held < proceeds ? held : proceeds) as Usd;
-  const most = maxLoad(prices, budget, first);
+  const option = (type: CardType) => {
+    const prices = pricing[type];
+    const most = maxLoad(prices, budget, first);
+    return {
+      minLoad: first ? prices.firstTopupMin : prices.topupMin,
+      /** Null when the proceeds can't cover the smallest load and its fees. */
+      maxLoad: most,
+      maxCost: most === null ? null : paymentCost(prices, most, first),
+      prices,
+    };
+  };
+  // A first load orders the card, so the trader can still choose which one.
+  const types: CardType[] = first ? ["standard", "online"] : [cardType];
+  const options: Partial<Record<CardType, ReturnType<typeof option>>> = {};
+  for (const type of types) options[type] = option(type);
   return {
     first,
     cardType,
     proceeds,
     realizedProfit: BigInt(row.realized_profit ?? 0) as Usd,
-    minLoad: first ? prices.firstTopupMin : prices.topupMin,
-    /** Null when the proceeds can't cover the smallest load and its fees. */
-    maxLoad: most,
-    maxCost: most === null ? null : paymentCost(prices, most, first),
-    prices,
+    ...option(cardType),
+    options,
   };
 }
 

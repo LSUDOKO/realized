@@ -1,0 +1,19 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { PageTitle } from "@/ui/kit";
+import { CashOutView } from "./cash-out-view";
+
+export const metadata: Metadata = { title: "Cash out" };
+
+export default function CashOutPage() {
+  return (
+    <main>
+      <PageTitle lead="Two steps. Sell a token for USDC, then load your virtual card with it. Your wallet signs both.">
+        Cash out
+      </PageTitle>
+      <Suspense fallback={<p className="text-faded">Loading.</p>}>
+        <CashOutView />
+      </Suspense>
+    </main>
+  );
+}

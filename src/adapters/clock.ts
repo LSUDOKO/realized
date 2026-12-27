@@ -31,6 +31,18 @@ export const DAY = 24 * HOUR;
 export class OffsetClock implements Clock {
   private offset = 0;
 
+  /** `startAt` is an ISO date to start from, for a demo or test that needs a known day. */
+  constructor(startAt?: string) {
+    if (!startAt) return;
+    const start = Date.parse(startAt);
+    if (Number.isNaN(start)) {
+      throw new Error(
+        "REALIZED_FAKE_NOW must be a date like 2026-12-21T12:00:00Z.",
+      );
+    }
+    this.offset = start - Date.now();
+  }
+
   now(): number {
     return Date.now() + this.offset;
   }

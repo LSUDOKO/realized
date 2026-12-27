@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-const PORT = 3100;
+const PORT = 3200;
 const URL = `http://localhost:${PORT}`;
 
 /**
@@ -30,10 +30,13 @@ export default defineConfig({
     command: `npm run build && npm run start -- -p ${PORT}`,
     url: `${URL}/api/config`,
     timeout: 240_000,
-    reuseExistingServer: !process.env.CI,
+    // Always a fresh server: the tests move the demo clock.
+    reuseExistingServer: false,
     env: {
       REALIZED_FAKES: "1",
       REALIZED_DEMO_SEED: "1",
+      // A Monday, so a test that moves the clock a day stays inside the week.
+      REALIZED_FAKE_NOW: "2026-12-21T12:00:00Z",
       NEXT_PUBLIC_APP_URL: URL,
     },
   },
