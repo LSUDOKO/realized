@@ -55,6 +55,10 @@ function PositionSheet({ position }: { position: Position }) {
         <BtnLink href={`/trade/${position.mint}`} tone="quiet">
           Trade<span className="sr-only"> {position.symbol}</span>
         </BtnLink>
+        <BtnLink href={`/rules?mint=${position.mint}`} tone="quiet">
+          Set an exit rule
+          <span className="sr-only"> for {position.symbol}</span>
+        </BtnLink>
       </div>
     </Sheet>
   );
