@@ -8,7 +8,7 @@ import { parseTokenDecimal, parseUsd } from "@/domain/money";
 import { api, messageOf } from "@/ui/api";
 import { CandleChart } from "@/ui/chart";
 import { ConnectButton } from "@/ui/header";
-import { Btn, cx, Line, Note, Rule, Sheet } from "@/ui/kit";
+import { Btn, BtnLink, cx, Line, Note, Rule, Sheet } from "@/ui/kit";
 import { refreshAll } from "@/ui/refresh";
 import type { Candle, Portfolio, Quote, Settlement, Token } from "@/ui/types";
 import { useLoad } from "@/ui/use-load";
@@ -44,7 +44,7 @@ function TradePanel({ token }: { token: Token & { decimals: number } }) {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [working, setWorking] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useState<{ side: Side; text: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
   const portfolio = useLoad(wallet ? `portfolio:${wallet}` : null, () =>
@@ -122,11 +122,10 @@ function TradePanel({ token }: { token: Token & { decimals: number } }) {
       if (result.status === "settled") {
         const { trade: fill } = result;
         const tokens = `${fmtTokens(fill.tokenAmount, fill.decimals)} ${fill.symbol}`;
-        setDone(
-          fill.side === "buy"
-            ? `Bought ${tokens} for ${fmtUsd(fill.usdcAmount)} USDC.`
-            : `Sold ${tokens} for ${fmtUsd(fill.usdcAmount)} USDC.`,
-        );
+        setDone({
+          side: fill.side,
+          text: `${fill.side === "buy" ? "Bought" : "Sold"} ${tokens} for ${fmtUsd(fill.usdcAmount)} USDC.`,
+        });
         setText("");
       } else if (result.status === "failed") {
         setFailed(
@@ -280,7 +279,16 @@ function TradePanel({ token }: { token: Token & { decimals: number } }) {
         <ConnectButton tone="red" />
       )}
       <div className="mt-3 space-y-2">
-        {done ? <Note>{done}</Note> : null}
+        {done ? <Note>{done.text}</Note> : null}
+        {done?.side === "buy" ? (
+          <BtnLink
+            tone="quiet"
+            className="w-full"
+            href={`/rules?mint=${encodeURIComponent(token.mint)}`}
+          >
+            Decide your exit now
+          </BtnLink>
+        ) : null}
         {failed ? <Note tone="error">{failed}</Note> : null}
       </div>
     </Sheet>
