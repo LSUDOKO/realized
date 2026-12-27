@@ -24,10 +24,10 @@ export function readConfig(env: Env): Config {
   return {
     production: env.NODE_ENV === "production" && !fakes,
     fakes,
-    webhookSecret: env.VIBED_WEBHOOK_SECRET ?? (fakes ? "whsec_fake" : ""),
+    webhookSecret: env.VIBED_WEBHOOK_SECRET || (fakes ? "whsec_fake" : ""),
     sessionSecret:
-      env.SESSION_SECRET ?? (fakes ? "fake-session-secret-for-local-use" : ""),
-    cronSecret: env.CRON_SECRET ?? (fakes ? "fake-cron-secret" : ""),
+      env.SESSION_SECRET || (fakes ? "fake-session-secret-for-local-use" : ""),
+    cronSecret: env.CRON_SECRET || (fakes ? "fake-cron-secret" : ""),
     tokenMint: env.TOKEN_MINT || null,
     tokenMinHold: /^\d+$/.test(env.TOKEN_MIN_HOLD ?? "")
       ? BigInt(env.TOKEN_MIN_HOLD as string)
