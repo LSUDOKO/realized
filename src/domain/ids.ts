@@ -1,5 +1,5 @@
 declare const brand: unique symbol;
-type Id<B extends string> = string & { readonly [brand]: B };
+export type Id<B extends string> = string & { readonly [brand]: B };
 
 export type UserId = Id<"UserId">;
 export type CardId = Id<"CardId">;
