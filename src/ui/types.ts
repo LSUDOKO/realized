@@ -148,3 +148,40 @@ export type Rule = {
   triggerPrice: string | null;
   sellAmount: string;
 };
+
+export type Card = {
+  id: string;
+  state: "ordering" | "activating" | "active" | "frozen" | "failed";
+  type: "standard" | "online";
+  last4: string | null;
+  balance: string | null;
+  createdAt: number;
+};
+
+/** Held in page memory only while its owner looks at it. Never stored. */
+export type CardDetails =
+  | {
+      kind: "inline";
+      number: string;
+      cvv: string;
+      expiry: string;
+      billingAddress: string | null;
+    }
+  | { kind: "url"; detailsUrl: string };
+
+export type CardCode = {
+  code: string;
+  kind: string;
+  receivedAt: number | null;
+};
+
+export type CardTransaction = {
+  id: string;
+  description: string | null;
+  amount: string;
+  status: string;
+  declined: boolean;
+  declineReason: string | null;
+  date: number | null;
+  spentProfit: string | null;
+};

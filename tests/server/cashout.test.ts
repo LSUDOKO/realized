@@ -4,7 +4,13 @@ import { FAKE_TOKENS, fakeSign } from "@/adapters/vibed/fake-terminal";
 import { parseTokenDecimal, parseUsd } from "@/domain/money";
 import { USDC } from "@/domain/tokens";
 import type { Session } from "@/server/auth";
-import { freezeCard, myCard, revealCard, unfreezeCard } from "@/server/cards";
+import {
+  cardTransactions,
+  freezeCard,
+  myCard,
+  revealCard,
+  unfreezeCard,
+} from "@/server/cards";
 import {
   abandonSweep,
   cashOutQuote,
@@ -168,6 +174,29 @@ describe("cash-out", () => {
       amount: parseUsd(50).toString(),
       spent_profit: "24646290",
     });
+
+    // The card's own list, read live from Vibed: newest first, declines included.
+    await w.sandbox.simulateTransaction(vibedCardId, {
+      amount: parseUsd(900),
+      merchant: "BIG TICKET",
+      outcome: "declined",
+    });
+    await w.deliver();
+    const list = await cardTransactions(w, session);
+    expect(list.stale).toBe(false);
+    expect(list.transactions).toHaveLength(2);
+    expect(list.transactions[0]).toMatchObject({
+      description: "BIG TICKET",
+      amount: -parseUsd(900),
+      declined: true,
+    });
+    expect(list.transactions[1]).toMatchObject({
+      description: "CORNER MARKET",
+      amount: -parseUsd(50),
+      declined: false,
+      spentProfit: 24646290n,
+    });
+    expect(list.transactions[0].spentProfit).toBeNull();
   });
 
   it("reaches loaded by polling when no webhook arrives", async () => {
