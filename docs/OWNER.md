@@ -11,7 +11,7 @@ In order. Each line names what the app needs back.
 2. **Vibed developer account** at https://vibed.cards/developers. Create a test key → `VIBED_API_KEY` (`vbd_test_…`). Set the webhook URL once the app is deployed → `VIBED_WEBHOOK_SECRET`.
 3. **Terminal key.** In the partner terminal panel, create the Realized terminal: name, logo, fee → `VIBED_TERMINAL_KEY` (`pk_term_…`).
 4. **Record the unknowns** in [VIBED.md](VIBED.md#unknowns): with the test key, issue a sandbox card, load it, and call `POST /sandbox/cards/{id}/transactions` with the webhook pointed at the app. Save one real `card.transaction` body and one refund to `tests/fixtures/vibed/`.
-5. **Database.** A Neon Postgres project → `DATABASE_URL`. Run the migrations.
+5. **Database.** A Neon Postgres project → `DATABASE_URL`. `docs/DEPLOY.md` has the command that creates the tables.
 6. **Solana RPC.** Any mainnet RPC with a key → `SOLANA_RPC_URL`. Then record real responses over the hand-written ones in `tests/fixtures/solana/`: one `getTransaction` for a confirmed swap, one for a failed transaction, and one `getTokenAccountsByOwner`. Run `npm test` after.
 7. **Telegram.** Two bots from BotFather. Paste the first token into the Vibed partner panel for the branded card bot. Keep the second for alerts → `TELEGRAM_BOT_TOKEN`.
 8. **Token.** Launch one on the Vibed launchpad or bring an existing one → `TOKEN_MINT`, `TOKEN_MIN_HOLD`.
@@ -19,7 +19,7 @@ In order. Each line names what the app needs back.
 
 ## After task 26
 
-10. **Deploy** with `docs/DEPLOY.md`. Check the webhook with the dashboard's "Send test event" button.
+10. **Deploy** with [DEPLOY.md](DEPLOY.md). Check the webhook with the dashboard's "Send test event" button.
 11. **Go live.** Swap to a `vbd_live_…` key, set our fee in the dashboard, and make one real trade, one real cash-out and one real purchase yourself. Fix what breaks before inviting anyone.
 12. **Real users.** See the launch list in [IDEAS.md](IDEAS.md#getting-real-users).
 13. **Fill the brackets** in `JUDGES.md` with real counts: users, trades, cash-outs, purchases.

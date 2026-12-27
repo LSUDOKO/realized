@@ -115,7 +115,7 @@ Sign-In With Solana: the server issues a one-time nonce, the wallet signs the me
 
 ## Webhooks
 
-`POST /api/webhooks/vibed` reads the raw body, checks `X-Vibed-Signature` in constant time, rejects test events in production, inserts the event id into `webhook_events`, and only then applies it. An event id seen before returns `200` and does nothing. The id and the changes commit in one transaction, so an event that fails to apply is stored nowhere and Vibed's retry applies it.
+`POST /api/webhooks/vibed` reads the raw body, checks `X-Vibed-Signature` in constant time, rejects test events unless the Vibed key is a `vbd_test_` key, inserts the event id into `webhook_events`, and only then applies it. An event id seen before returns `200` and does nothing. The id and the changes commit in one transaction, so an event that fails to apply is stored nowhere and Vibed's retry applies it.
 
 Realized loads a card only through a payment, so a load is created on `payment.completed` and nowhere else. `topup.completed` is stored and changes nothing. `card.otp` is acknowledged and its code is stored nowhere. An event for a card or payment that is not ours returns `200`.
 
@@ -130,6 +130,10 @@ Realized loads a card only through a payment, so a load is created on `payment.c
 ## Token gate
 
 When `TOKEN_MINT` is set, wallets holding at least `TOKEN_MIN_HOLD` unlock more than two exit rules and a holder mark on their profile. When it is unset, everyone has everything. The balance is read from the chain when it is needed and is not stored. If the chain can't be read, the trader is treated as not holding. Rules that are cancelled or done don't count towards the two.
+
+## Where it runs
+
+One Cloudflare Worker, built with vinext, and Postgres on Neon. Development, the page tests and the demo on the fakes use Next.js on Node. A single query is one HTTPS request. A transaction opens its own connection, because a Worker can't share one between requests. [DEPLOY.md](DEPLOY.md) has the steps.
 
 ## Folders
 

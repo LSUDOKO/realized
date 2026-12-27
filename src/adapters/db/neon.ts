@@ -1,4 +1,4 @@
-import { Pool } from "@neondatabase/serverless";
+import { Client, neon } from "@neondatabase/serverless";
 import type { Db, Row } from "@/ports/db";
 import { toParams } from "./params";
 
@@ -16,13 +16,19 @@ function wrap(target: Queryable, transaction: Db["transaction"]): Db {
   };
 }
 
-export type NeonDb = Db & { close(): Promise<void> };
-
-/** Postgres on Neon over WebSockets, which allows real transactions. */
-export function createNeonDb(connectionString: string): NeonDb {
-  const pool = new Pool({ connectionString });
-  const db = wrap(pool, async (fn) => {
-    const client = await pool.connect();
+/**
+ * Postgres on Neon. One query is one HTTPS request. A transaction opens its
+ * own WebSocket and closes it at the end. Nothing is kept between requests:
+ * a Cloudflare Worker may not use a socket another request opened.
+ */
+export function createNeonDb(connectionString: string): Db {
+  const http = neon(connectionString, { fullResults: true });
+  return wrap(http, async (fn) => {
+    const client = new Client(connectionString);
+    // Without a listener a dropped socket would end the process. The query
+    // that was waiting on it still rejects.
+    client.on("error", () => {});
+    await client.connect();
     const inner: Db = wrap(client, (nested) => nested(inner));
     try {
       await client.query("BEGIN");
@@ -30,11 +36,11 @@ export function createNeonDb(connectionString: string): NeonDb {
       await client.query("COMMIT");
       return result;
     } catch (error) {
-      await client.query("ROLLBACK");
+      // The first error is the one worth reading. Closing also rolls back.
+      await client.query("ROLLBACK").catch(() => {});
       throw error;
     } finally {
-      client.release();
+      await client.end();
     }
   });
-  return { ...db, close: () => pool.end() };
 }
