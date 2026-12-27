@@ -12,7 +12,7 @@ Cloud tasks need no key and no login. They run on the fakes. Owner tasks are in 
 - [x] **2. Money and ids.** `Usd` and `TokenAmount` as branded bigints in `src/domain/money.ts`: parse Vibed decimals, parse and print base-unit strings, add, subtract, multiply by a ratio with a stated rounding rule. Branded ids for user, card, sweep, load.
   Check: tests cover `20.1`, `105.72`, `0.1 + 0.2`, a negative refund, and a round trip of every case.
 
-- [ ] **3. Database.** `Db` port, PGlite fake, Neon adapter, numbered `.sql` migrations for every table in the architecture, and a migration runner. Ask in the pull request before adding an ORM.
+- [x] **3. Database.** `Db` port, PGlite fake, Neon adapter, numbered `.sql` migrations for every table in the architecture, and a migration runner. Ask in the pull request before adding an ORM.
   Check: a test applies all migrations to a fresh PGlite twice and the second run changes nothing.
 
 - [ ] **4. Vibed Cards port and fake.** `VibedCards` with every card, payment and pricing route we use, typed from `docs/vibed/openapi.json`. The fake copies the sandbox: balance, activation wait on the `Clock` port, payment states, idempotency keys, the sandbox-only routes, and signed webhook delivery to a handler.
