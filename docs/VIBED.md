@@ -1,6 +1,6 @@
 # Vibed notes
 
-The contract is [vibed/openapi.json](vibed/openapi.json) (version 2.1.0, copied 27 December 2026). [vibed/cards-api.md](vibed/cards-api.md) is the reference page as text. The live versions are https://vibed.cards/openapi.json and https://vibed.cards/developers/docs, and they win if they differ. Network access permitting, re-fetch both before task 2 and commit any change.
+The contract is [vibed/openapi.json](vibed/openapi.json) (version 2.1.0, copied 27 December 2026). [vibed/cards-api.md](vibed/cards-api.md) is the reference page as text. The live versions are https://vibed.cards/openapi.json and https://vibed.cards/developers/docs, and they win if they differ. Network access permitting, re-fetch both before task 2 and commit any change. The cloud session of 27 December could not: `vibed.cards` was not on its allowed hosts.
 
 This file holds only what is easy to get wrong.
 
@@ -55,5 +55,10 @@ Settle each one with a real response before trusting it, and write the answer he
 3. Whether the sandbox has any terminal support. The guess is no: terminal calls are live.
 4. Rate limits on any route.
 5. Whether `payment.completed` data carries the amount that reached the card. The guess is `amount_usd`.
+6. Whether a load made through a payment also sends `topup.completed`. The guess is no: only `payment.completed`.
+7. The JSON shape of an error body. The guess is `{ "error": "CODE", "message": "…" }`. The adapter also reads `{ "error": { "code", "message" } }`.
+8. Whether `GET /pricing` has `topup_min_usd` and `first_topup_min_usd` at the top level. The guess is yes. The parser falls back to the documented 9 and 10.
+
+The guesses live in two files: `src/adapters/vibed/wire.ts` reads them and `src/adapters/vibed/fake-server.ts` writes them.
 
 The owner gets the keys. See [OWNER.md](OWNER.md).
