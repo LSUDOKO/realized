@@ -1,4 +1,5 @@
 import { badRequest, route } from "@/server/http";
+import { limitClient } from "@/server/limits";
 import { getDeps } from "@/server/runtime";
 
 export const GET = route(async (request) => {
@@ -7,5 +8,6 @@ export const GET = route(async (request) => {
     throw badRequest("bad_query", "Search for 2 to 64 characters.");
   }
   const deps = await getDeps();
+  await limitClient(deps, request, "market");
   return { tokens: await deps.terminal.search(query) };
 });

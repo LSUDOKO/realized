@@ -15,6 +15,8 @@ export type Config = {
   /** A sell counts for the leaderboard only above this pool liquidity. */
   minLiquidity: Usd;
   appUrl: string;
+  /** Multiplies every rate limit. The page tests share one address, so they raise it. */
+  rateLimitScale: number;
 };
 
 type Env = Record<string, string | undefined>;
@@ -34,5 +36,25 @@ export function readConfig(env: Env): Config {
       : 0n,
     minLiquidity: parseUsd(env.MIN_LIQUIDITY_USD || "50000"),
     appUrl: env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+    rateLimitScale: Number(env.RATE_LIMIT_SCALE) || 1,
   };
+}
+
+/** What would make a real server unsafe. Names the variable, never its value. */
+export function checkProduction(
+  config: Pick<
+    Config,
+    "appUrl" | "sessionSecret" | "cronSecret" | "webhookSecret"
+  >,
+): string[] {
+  const problems: string[] = [];
+  // Over http the session cookie loses Secure, and wallets would sign for localhost.
+  if (!config.appUrl.startsWith("https://"))
+    problems.push("NEXT_PUBLIC_APP_URL must be an https address.");
+  if (config.sessionSecret.length < 32)
+    problems.push("SESSION_SECRET must have at least 32 characters.");
+  if (config.cronSecret.length < 32)
+    problems.push("CRON_SECRET must have at least 32 characters.");
+  if (!config.webhookSecret) problems.push("VIBED_WEBHOOK_SECRET is not set.");
+  return problems;
 }

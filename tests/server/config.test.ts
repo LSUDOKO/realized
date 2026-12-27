@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { readConfig } from "@/server/config";
+import { checkProduction, readConfig } from "@/server/config";
 
 /** What the app sees after `cp .env.example .env.local`. */
 function exampleEnv(): Record<string, string> {
@@ -26,5 +26,30 @@ describe("readConfig", () => {
     expect(config.sessionSecret).toBe("");
     expect(config.webhookSecret).toBe("");
     expect(config.cronSecret).toBe("");
+  });
+});
+
+describe("checkProduction", () => {
+  const good = {
+    appUrl: "https://realized.example",
+    sessionSecret: "a".repeat(64),
+    cronSecret: "b".repeat(64),
+    webhookSecret: "whsec_x",
+  };
+  it("accepts a full setup", () => {
+    expect(checkProduction(good)).toEqual([]);
+  });
+  it("names what is missing or weak, never its value", () => {
+    const problems = checkProduction({
+      ...good,
+      appUrl: "http://localhost:3000",
+      sessionSecret: "short-secret",
+      cronSecret: "",
+    });
+    expect(problems).toHaveLength(3);
+    expect(problems.join(" ")).toMatch(
+      /NEXT_PUBLIC_APP_URL.*SESSION_SECRET.*CRON_SECRET/,
+    );
+    expect(problems.join(" ")).not.toContain("short-secret");
   });
 });
