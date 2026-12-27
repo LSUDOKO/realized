@@ -43,7 +43,7 @@ Cloud tasks need no key and no login. They run on the fakes. Owner tasks are in 
 - [x] **11. Sign-in.** Sign-In With Solana: nonce, signature check, HTTP-only session cookie, sign-out. A guard for routes that need a session and a matching wallet.
   Check: tests for a good signature, a reused nonce, an expired nonce, and a wallet that does not match the session.
 
-- [ ] **12. Trading use cases.** Quote, build and submit through `VibedTerminal`, read the fill through `Chain`, write `trades`, update `positions`.
+- [x] **12. Trading use cases.** Quote, build and submit through `VibedTerminal`, read the fill through `Chain`, write `trades`, update `positions`.
   Check: a test where the fill differs from the quote and the stored trade matches the fill.
 
 - [ ] **13. Cash-out use cases.** Start a sweep, sell, create the Vibed payment (card for the first, top-up after), record the transfer, finish on `payment.completed`, activate the card. Resume from any state.
