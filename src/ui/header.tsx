@@ -9,12 +9,13 @@ import { Btn, cx, Note } from "./kit";
 import { NAV } from "./nav";
 import { refreshAll } from "./refresh";
 import { useWallet } from "./wallet";
+import { WalletChoice } from "./wallet-choice";
 
 export function ConnectButton({ tone = "ink" }: { tone?: "ink" | "red" }) {
   const { ready, config, wallet, busy, connect } = useWallet();
   if (!ready || wallet) return null;
   return (
-    <Btn tone={tone} onClick={connect} disabled={busy}>
+    <Btn tone={tone} onClick={() => connect()} disabled={busy}>
       {busy
         ? "Waiting for the wallet"
         : config?.fakes
@@ -199,6 +200,7 @@ export function Header() {
           </div>
         </div>
       </header>
+      <WalletChoice />
       {error ? (
         <div className="mx-auto w-full max-w-6xl px-4 pt-3">
           <Note tone="error">{error} No money moved.</Note>
