@@ -19,7 +19,8 @@ test.describe("landing page", () => {
 
     const board = page.getByRole("region", { name: "Top of the leaderboard" });
     await expect(board.getByRole("listitem").first()).toContainText("@mira");
-    await expect(board.getByText("Private trader")).toBeVisible();
+    // Other tests add private traders to the board, so there may be more than one.
+    await expect(board.getByText("Private trader").first()).toBeVisible();
 
     await expectAccessible(page);
     await shoot(page, info, "17-landing");

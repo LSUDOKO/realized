@@ -185,3 +185,38 @@ export type CardTransaction = {
   date: number | null;
   spentProfit: string | null;
 };
+
+export type Receipt = {
+  id: string;
+  slug: string;
+  category: string;
+  amount: string;
+  refunded: string;
+  spentProfit: string;
+  merchant: string | null;
+  paidBy: { symbol: string; mint: string; multiple: number | null } | null;
+  shared: boolean;
+  showMerchant: boolean;
+  occurredAt: number;
+};
+
+export type Gate = {
+  enabled: boolean;
+  holder: boolean;
+  unlocked: boolean;
+  ruleLimit: number | null;
+};
+
+export type Me = {
+  wallet: string;
+  handle: string | null;
+  isPublic: boolean;
+  telegramChatId: string | null;
+  realizedProfit: string;
+  spentProfit: string;
+  spentProfitWeek: string;
+  profitOnCard: string;
+  rank: number | null;
+  rankWeek: number | null;
+  gate: Gate;
+};

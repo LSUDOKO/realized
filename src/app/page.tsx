@@ -58,7 +58,7 @@ async function LatestReceipts() {
     <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {receipts.map((receipt) => (
         <li key={receipt.slug}>
-          <ReceiptSlip receipt={receipt} link={false} />
+          <ReceiptSlip receipt={receipt} />
         </li>
       ))}
     </ul>
