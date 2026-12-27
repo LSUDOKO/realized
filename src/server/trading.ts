@@ -32,9 +32,9 @@ import { transitionSweep, tryTransition } from "./transitions";
  */
 
 export type TradeInput = {
-  wallet: unknown;
-  mint: unknown;
-  side: unknown;
+  wallet?: unknown;
+  mint?: unknown;
+  side?: unknown;
   /** Buys: micro-dollars of USDC to spend, as a string. */
   usd?: unknown;
   /** Sells: base units of the token, as a string. */
