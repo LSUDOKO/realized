@@ -26,7 +26,7 @@ Cloud tasks need no key and no login. They run on the fakes. Owner tasks are in 
 
 ## Phase B: the number
 
-- [ ] **7. Cost basis.** Pure functions in `src/domain/cost-basis.ts` for the rules in "The number": buy, clamp to balance, sell, realized profit, unknown cost.
+- [x] **7. Cost basis.** Pure functions in `src/domain/cost-basis.ts` for the rules in "The number": buy, clamp to balance, sell, realized profit, unknown cost.
   Check: table-driven tests, including a sell larger than the known quantity, a loss, and tokens that left the wallet.
 
 - [ ] **8. Attribution.** Pure functions for loads, purchases oldest-first, refunds, declines, spent profit, and the "paid by" choice.
