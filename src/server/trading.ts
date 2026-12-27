@@ -382,6 +382,20 @@ export async function settleSubmission(
     );
     if (locked[0]?.state !== "pending") return null;
 
+    // FOR UPDATE locks nothing while there is no row. Two first buys settling
+    // together would both start from zero and one would lose its cost.
+    await tx.query(
+      `INSERT INTO positions (wallet, mint, user_id, symbol, decimals, known_qty, known_cost, updated_at)
+       VALUES ($1, $2, $3, $4, $5, 0, 0, $6) ON CONFLICT (wallet, mint) DO NOTHING`,
+      [
+        wallet,
+        mint,
+        submission.user_id,
+        submission.symbol,
+        submission.decimals,
+        now,
+      ],
+    );
     const held = await tx.query<{ known_qty: string; known_cost: string }>(
       "SELECT known_qty, known_cost FROM positions WHERE wallet = $1 AND mint = $2 FOR UPDATE",
       [wallet, mint],
