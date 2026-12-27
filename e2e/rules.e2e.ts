@@ -71,4 +71,59 @@ test.describe("exit rules", () => {
         .getByText("Cancelled"),
     ).toBeVisible();
   });
+
+  test("goes from a buy to a template, and can keep watching after it fires", async ({
+    page,
+  }) => {
+    const tick = async () => {
+      await page.getByRole("button", { name: "Open demo desk" }).click();
+      await page.getByRole("button", { name: "Run the tick" }).click();
+      await expect(page.getByText("The tick ran")).toBeVisible();
+      await page.getByRole("button", { name: "Close demo desk" }).click();
+    };
+    await page.goto("/");
+    await connect(page);
+    await fund(page);
+    await buy(page, "JUP", "100");
+
+    await page.getByRole("link", { name: "Decide your exit now" }).click();
+    const template = page.getByRole("button", { name: /^A quarter early/ });
+    await template.click();
+    await expect(template).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByLabel("Multiple, like 2 for 2x")).toHaveValue("1.5");
+    await page.getByRole("button", { name: "Save the rule" }).click();
+    await expect(page.getByText(/^Saved: sell 25% of your JUP/)).toBeVisible();
+
+    await page.goto("/trade");
+    await page.getByRole("link", { name: /^JUP/ }).click();
+    await doublePrice(page);
+    await tick();
+    await page.goto("/rules");
+    const rule = page.getByRole("listitem").filter({ hasText: "Sell 25%" });
+    await rule.getByRole("button", { name: "Not now, keep watching" }).click();
+    await expect(rule.getByText("Watching the price")).toBeVisible();
+  });
+
+  test("a rule on a set price fires at that price", async ({ page }) => {
+    await page.goto("/");
+    await connect(page);
+    await fund(page);
+    await buy(page, "JUP", "100");
+    await page.getByRole("link", { name: "Decide your exit now" }).click();
+    await page.getByLabel("The price reaches a set price").check();
+    // Far below today's price, so the next look at it is enough.
+    await page.getByLabel("Price, in USD").fill("0.000001");
+    await page.getByLabel("Share to sell, in percent").fill("10");
+    await page.getByRole("button", { name: "Save the rule" }).click();
+    await expect(page.getByText(/^Saved: sell 10% of your JUP/)).toBeVisible();
+    await page.getByRole("button", { name: "Open demo desk" }).click();
+    await page.getByRole("button", { name: "Run the tick" }).click();
+    await expect(page.getByText("The tick ran")).toBeVisible();
+    await expect(
+      page
+        .getByRole("listitem")
+        .filter({ hasText: "Sell 10%" })
+        .getByText("Fired. Waiting for you to sell"),
+    ).toBeVisible();
+  });
 });

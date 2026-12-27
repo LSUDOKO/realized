@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { fmtDate, fmtPrice, fmtShare, fmtTokens } from "@/domain/format";
 import { parseDecimal, parsePrice } from "@/domain/money";
 import { api, messageOf } from "@/ui/api";
-import { Btn, BtnLink, Rule as Divider, Line, Note, Sheet } from "@/ui/kit";
+import { Btn, BtnLink, cx, Rule as Divider, Line, Note, Sheet } from "@/ui/kit";
 import { NeedWallet } from "@/ui/need-wallet";
 import { refreshAll } from "@/ui/refresh";
 import type { Me, Portfolio, Rule } from "@/ui/types";
@@ -17,6 +17,28 @@ const STATE: Record<Rule["state"], string> = {
   done: "Done. You sold",
   cancelled: "Cancelled",
 };
+
+/** Starting points. Each fills in the form, and the trader saves it. */
+const TEMPLATES = [
+  {
+    name: "My money back",
+    says: "Sell half at 2x. That brings in what you paid, before fees.",
+    multiple: "2",
+    share: "50",
+  },
+  {
+    name: "A quarter early",
+    says: "Sell a quarter at 1.5x and keep the rest.",
+    multiple: "1.5",
+    share: "25",
+  },
+  {
+    name: "All of it",
+    says: "Sell everything at 3x.",
+    multiple: "3",
+    share: "100",
+  },
+] as const;
 
 function RuleSheet({ rule }: { rule: Rule }) {
   const [problem, setProblem] = useState<string | null>(null);
@@ -173,6 +195,41 @@ function NewRule({ wallet }: { wallet: string }) {
           </option>
         ))}
       </select>
+
+      <fieldset className="mt-4">
+        <legend className="mb-1 text-sm font-semibold">
+          Start from a template
+        </legend>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {TEMPLATES.map((template) => {
+            const chosen =
+              kind === "multiple" &&
+              value === template.multiple &&
+              share === template.share;
+            return (
+              <button
+                key={template.name}
+                type="button"
+                aria-pressed={chosen}
+                onClick={() => {
+                  setKind("multiple");
+                  setValue(template.multiple);
+                  setShare(template.share);
+                }}
+                className={cx(
+                  "border p-3 text-left text-xs hover:bg-ink/5",
+                  chosen ? "border-ink outline outline-ink" : "border-ink/60",
+                )}
+              >
+                <span className="mb-1 block text-sm font-semibold">
+                  {template.name}
+                </span>
+                {template.says}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
 
       <fieldset className="mt-4">
         <legend className="mb-1 text-sm font-semibold">Fire when</legend>
