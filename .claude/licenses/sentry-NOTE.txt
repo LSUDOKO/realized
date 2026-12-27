@@ -1,0 +1,1 @@
+Trimmed copies: only the Bun, Node, browser and React SDK pages are kept. Links to other SDKs lead nowhere on purpose. Full set: https://docs.sentry.io

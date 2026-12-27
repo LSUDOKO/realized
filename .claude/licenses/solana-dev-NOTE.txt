@@ -1,0 +1,1 @@
+The solana-dev skill is published by the Solana Foundation and marked "license: MIT" in its SKILL.md. The copy it came from had no separate licence file.

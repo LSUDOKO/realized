@@ -1,0 +1,87 @@
+# Tasks
+
+Take the first unticked **cloud** task. One task, one pull request. Each task is done when its **Check** passes and the output is in the pull request.
+
+Cloud tasks need no key and no login. They run on the fakes. Owner tasks are in [OWNER.md](OWNER.md).
+
+## Phase A: foundations
+
+- [x] **1. Scaffold.** Next.js app, Biome, Vitest, CI, and the webhook signature check with tests.
+  Check: `npm run check` passes on a fresh clone.
+
+- [ ] **2. Money and ids.** `Usd` and `TokenAmount` as branded bigints in `src/domain/money.ts`: parse Vibed decimals, parse and print base-unit strings, add, subtract, multiply by a ratio with a stated rounding rule. Branded ids for user, card, sweep, load.
+  Check: tests cover `20.1`, `105.72`, `0.1 + 0.2`, a negative refund, and a round trip of every case.
+
+- [ ] **3. Database.** `Db` port, PGlite fake, Neon adapter, numbered `.sql` migrations for every table in the architecture, and a migration runner. Ask in the pull request before adding an ORM.
+  Check: a test applies all migrations to a fresh PGlite twice and the second run changes nothing.
+
+- [ ] **4. Vibed Cards port and fake.** `VibedCards` with every card, payment and pricing route we use, typed from `docs/vibed/openapi.json`. The fake copies the sandbox: balance, activation wait on the `Clock` port, payment states, idempotency keys, the sandbox-only routes, and signed webhook delivery to a handler.
+  Check: one contract test file runs against the fake, and against the real sandbox when `VIBED_API_KEY` starts with `vbd_test_`. It skips the real run, and says so, when the key is absent.
+
+- [ ] **5. Vibed Terminal port and fake.** `VibedTerminal`: config, tokens, search, one token, candles, quote, build, submit. The fake has a token list whose prices and liquidity a test can set, and `build` returns a transaction the fake `Chain` can "confirm".
+  Check: a test buys then sells through the fake and reads the fill from `Chain`.
+
+- [ ] **6. Chain port.** Token balances for a wallet and the token balance changes of a confirmed signature, over JSON-RPC with `fetch`. Fake with scripted balances.
+  Check: tests on recorded RPC responses in `tests/fixtures/`, including a failed transaction and one not yet confirmed.
+
+## Phase B: the number
+
+- [ ] **7. Cost basis.** Pure functions in `src/domain/cost-basis.ts` for the rules in "The number": buy, clamp to balance, sell, realized profit, unknown cost.
+  Check: table-driven tests, including a sell larger than the known quantity, a loss, and tokens that left the wallet.
+
+- [ ] **8. Attribution.** Pure functions for loads, purchases oldest-first, refunds, declines, spent profit, and the "paid by" choice.
+  Check: table-driven tests, plus a property test that spent profit never exceeds realized profit and never goes below zero.
+
+- [ ] **9. Sweep and card state machines.** Transitions as data, each guarded by the current state. Illegal transitions are type errors where possible and rejected at runtime otherwise.
+  Check: every legal transition has a test, and replaying any event twice gives the same state.
+
+## Phase C: server
+
+- [ ] **10. Webhook route.** `POST /api/webhooks/vibed`: raw body, signature, test-event rejection in production, store once, then apply to cards, sweeps, loads, transactions and attributions.
+  Check: tests send each event type signed by the fake, send one twice, send one with a bad signature, and send a test event in production mode.
+
+- [ ] **11. Sign-in.** Sign-In With Solana: nonce, signature check, HTTP-only session cookie, sign-out. A guard for routes that need a session and a matching wallet.
+  Check: tests for a good signature, a reused nonce, an expired nonce, and a wallet that does not match the session.
+
+- [ ] **12. Trading use cases.** Quote, build and submit through `VibedTerminal`, read the fill through `Chain`, write `trades`, update `positions`.
+  Check: a test where the fill differs from the quote and the stored trade matches the fill.
+
+- [ ] **13. Cash-out use cases.** Start a sweep, sell, create the Vibed payment (card for the first, top-up after), record the transfer, finish on `payment.completed`, activate the card. Resume from any state.
+  Check: a test walks the whole path on the fakes, and one test per failure: abandoned after the sell, expired, underpaid, card cancelled.
+
+- [ ] **14. Exit rules and the tick.** Create, list, cancel. `/api/cron/tick` behind `CRON_SECRET`: fire rules once, poll open payments and activating cards. `Notifier` port with the Telegram adapter and fake.
+  Check: tests move the fake price across a trigger twice and see one alert, and call the tick without the secret.
+
+- [ ] **15. Leaderboard, profiles, copy exits.** Weekly and all-time scores, public profile with shared receipts and rule shapes, copy a trader's rule shapes onto your positions. Eligibility by liquidity.
+  Check: tests for ordering, a private profile that stays hidden, an ineligible token that scores zero, and a copy that carries no amounts.
+
+- [ ] **16. Token gate.** Read the `TOKEN_MINT` balance through `Chain` and apply the gate from the architecture.
+  Check: tests with the variable unset, below the threshold and above it.
+
+## Phase D: product
+
+Read [DESIGN.md](DESIGN.md) and `.claude/skills/frontend-design/SKILL.md` before any page. Every page works on the fakes with `REALIZED_FAKES=1`.
+
+- [ ] **17. Shell and landing page.** Layout, type, colours, wallet connect, the landing page with a live leaderboard preview.
+- [ ] **18. Terminal pages.** Token list, search, token page with a chart, buy and sell with a clear quote and fee.
+- [ ] **19. Positions and cash-out.** Holdings with cost and gain, the two-signature cash-out with a visible state at every step and a resume path.
+- [ ] **20. Card page.** Order state, details reveal, Apple Pay and Google Pay link (button on a phone, QR on a computer), live codes, freeze, transactions.
+- [ ] **21. Receipts.** Private list, share switch, public receipt page, share image.
+- [ ] **22. Rules, leaderboard, profiles.** Rule editor on a position, leaderboard, public profile, copy exits.
+  Check for 17 to 22: a Playwright test per page on the fakes, an axe scan with no serious issue, and screenshots at phone and desktop width in the pull request.
+
+## Phase E: ready to ship
+
+- [ ] **23. End to end.** One Playwright test on the fakes: sign in, buy, price rises, rule fires, cash out, card activates, purchase arrives, receipt is shared, leaderboard shows it.
+  Check: it passes three times in a row.
+
+- [ ] **24. Hardening.** Follow `.claude/skills/security-and-hardening/SKILL.md`: input parsing at every route, rate limits on sign-in and money routes, security headers, no secret or card detail in any log, a review of every place a wallet address is trusted.
+  Check: a test per fix, and a list of what was checked in the pull request.
+
+- [ ] **25. Deploy config.** Follow `.claude/skills/nextjs-on-cloudflare/SKILL.md` and choose the approach it recommends for this app. Add the config, a cron trigger every minute for the tick, and `docs/DEPLOY.md` with the exact commands for the owner. Do not deploy.
+  Check: the production build passes locally and `docs/DEPLOY.md` lists every variable from `.env.example`.
+
+- [ ] **26. README and judges' page.** README with what it is, how to run it on the fakes, and how the number is computed. `JUDGES.md` mapping each judging point to where it is met, with `[brackets]` for numbers the owner must fill in.
+  Check: a fresh clone runs from the README alone.
+
+Stop after task 26. List what is done, what is not, and what you need from the owner.

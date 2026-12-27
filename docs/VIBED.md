@@ -1,0 +1,59 @@
+# Vibed notes
+
+The contract is [vibed/openapi.json](vibed/openapi.json) (version 2.1.0, copied 27 December 2026). [vibed/cards-api.md](vibed/cards-api.md) is the reference page as text. The live versions are https://vibed.cards/openapi.json and https://vibed.cards/developers/docs, and they win if they differ. Network access permitting, re-fetch both before task 2 and commit any change.
+
+This file holds only what is easy to get wrong.
+
+## Two keys
+
+| Key | Header | Used for | Where it may live |
+|---|---|---|---|
+| `vbd_test_…` or `vbd_live_…` | `Authorization: Bearer` | Cards, payments, balance, ledger | Server only |
+| `pk_term_…` | `x-vibed-key` | Every `/terminal/*` route | Publishable, but we still call it from our server so we see every trade |
+
+`GET /pricing` needs no key.
+
+## Cards and payments
+
+- Send an `Idempotency-Key` on every POST. Derive it from our own row id, so a retry reuses it.
+- Pass our user id as `client_ref` everywhere.
+- **Users pay through `POST /payments`**, not from our prepaid balance. It returns `pay_address`, `pay_amount` in USDC on Solana, and `solana_pay_url`. The amount is the Vibed price plus our fee. Our fee is one account-wide value (0 to 3%) set in the dashboard, not per payment.
+- Standard card: 20.10 USD, needs the user's own mobile number, first load at least 10 USD, can be added to Apple Pay and Google Pay. Online card: 10.05 USD, no phone, loads from 5 USD, online only.
+- Later top-ups of a standard card: at least 9 USD. Loads of 800 USD or more are held for a manual check.
+- Read prices from `GET /pricing` at quote time. Never hard-code them.
+- Payment status goes `waiting → paid → processing → completed`, or `failed`, `expired`, `underpaid`. A load can stay `processing` for up to an hour.
+- A new card has `activation_pending: true` until a few minutes after its first load. There is no webhook for the switch-on: poll `GET /cards/{id}` every 30 to 60 seconds. Not on within 10 minutes means Vibed cancels it and sends `card.failed`.
+- `?reveal=true` may return `number`, `cvv`, `expiry`, or a single-use `details_url`. Handle both. Show them only to the card's owner. Never store or log them.
+- `wallet-code` returns a short-lived `wallet_link`. Phone: an "Open" button. Computer: a QR code. Fetch a fresh one each time.
+- `503` with `Retry-After` means wait and retry with the same idempotency key. Show "Loading", not an error.
+
+## Webhooks
+
+- Header `X-Vibed-Signature`: hex HMAC-SHA256 of the raw body with the webhook secret. `src/adapters/vibed/signature.ts` checks it.
+- Sandbox events carry `"livemode": false` and the header `x-vibed-test: 1`. Production rejects them.
+- Events: `card.issued`, `card.failed`, `card.transaction`, `card.otp`, `topup.completed`, `topup.failed`, `payment.completed`, `payment.failed`, `payment.expired`, `payment.underpaid`, `balance.low`, `test.ping`.
+
+## Sandbox
+
+Test keys work on every card route with a fake 1,000 USD balance. Extra routes: `POST /sandbox/payments/{id}/pay`, `POST /sandbox/cards/{id}/transactions`, `POST /sandbox/cards/{id}/activate`, `POST /sandbox/reset`. The fake `VibedCards` adapter copies this behaviour, including the 30 second activation wait (driven by the `Clock` port).
+
+## Terminal
+
+- `POST /terminal/quote` then `POST /terminal/build` (same body) then `POST /terminal/submit` with the signed transaction and the `fingerprint`.
+- Buys pay USDC and sells pay out USDC. Amounts are base-unit strings.
+- The wallet must sign the built transaction unchanged, so nothing can be added to it. A cash-out is therefore two signatures: the sell, then the USDC transfer to `pay_address`.
+- The wallet pays the network fee and needs a little SOL.
+- The quote is an estimate. Take the real fill from the confirmed transaction's token balance changes through the `Chain` port.
+- `GET /terminal/tokens/{mint}` gives price, decimals and liquidity. It is the price source for exit rules and the liquidity source for eligibility.
+
+## Unknowns
+
+Settle each one with a real response before trusting it, and write the answer here. Until then the fake holds a guess, marked `GUESS` in a comment.
+
+1. The exact fields inside `card.transaction` data. The guess is the shape of `GET /cards/{id}/transactions` rows plus `card_id` and `client_ref`.
+2. Whether a refund arrives as a new transaction id or as a change to the old one.
+3. Whether the sandbox has any terminal support. The guess is no: terminal calls are live.
+4. Rate limits on any route.
+5. Whether `payment.completed` data carries the amount that reached the card. The guess is `amount_usd`.
+
+The owner gets the keys. See [OWNER.md](OWNER.md).
