@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { shortWallet } from "@/domain/format";
 import { api, messageOf } from "./api";
 import { Btn, cx, Note } from "./kit";
@@ -140,10 +140,44 @@ function DemoDesk() {
   );
 }
 
-export function Header() {
-  const pathname = usePathname();
-  const { wallet, error } = useWallet();
+/** `here` is the current path, or null while a dynamic route is still loading. */
+function NavList({ here }: { here: string | null }) {
+  const { wallet } = useWallet();
   const links = NAV.filter((item) => !item.signedIn || wallet);
+  if (links.length === 0) return null;
+  return (
+    <nav
+      aria-label="Main"
+      className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto"
+    >
+      {links.map((item) => {
+        const current = here === item.href || here?.startsWith(`${item.href}/`);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={current ? "page" : undefined}
+            className={cx(
+              "flex min-h-11 shrink-0 items-center px-2 text-sm",
+              current
+                ? "font-semibold underline decoration-red decoration-2 underline-offset-8"
+                : "hover:underline hover:underline-offset-8",
+            )}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function NavHere() {
+  return <NavList here={usePathname()} />;
+}
+
+export function Header() {
+  const { error } = useWallet();
   return (
     <>
       <DemoDesk />
@@ -156,33 +190,10 @@ export function Header() {
             <span aria-hidden="true" className="inline-block h-3 w-3 bg-red" />
             Realized
           </Link>
-          {links.length > 0 ? (
-            <nav
-              aria-label="Main"
-              className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto"
-            >
-              {links.map((item) => {
-                const here =
-                  pathname === item.href ||
-                  pathname.startsWith(`${item.href}/`);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={here ? "page" : undefined}
-                    className={cx(
-                      "flex min-h-11 shrink-0 items-center px-2 text-sm",
-                      here
-                        ? "font-semibold underline decoration-red decoration-2 underline-offset-8"
-                        : "hover:underline hover:underline-offset-8",
-                    )}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          ) : null}
+          {/* The path of a dynamic route is known only at request time. */}
+          <Suspense fallback={<NavList here={null} />}>
+            <NavHere />
+          </Suspense>
           <div className="ml-auto">
             <WalletMenu />
           </div>

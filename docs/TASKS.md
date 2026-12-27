@@ -63,7 +63,7 @@ Cloud tasks need no key and no login. They run on the fakes. Owner tasks are in 
 Read [DESIGN.md](DESIGN.md) and `.claude/skills/frontend-design/SKILL.md` before any page. Every page works on the fakes with `REALIZED_FAKES=1`.
 
 - [x] **17. Shell and landing page.** Layout, type, colours, wallet connect, the landing page with a live leaderboard preview.
-- [ ] **18. Terminal pages.** Token list, search, token page with a chart, buy and sell with a clear quote and fee.
+- [x] **18. Terminal pages.** Token list, search, token page with a chart, buy and sell with a clear quote and fee.
 - [ ] **19. Positions and cash-out.** Holdings with cost and gain, the two-signature cash-out with a visible state at every step and a resume path.
 - [ ] **20. Card page.** Order state, details reveal, Apple Pay and Google Pay link (button on a phone, QR on a computer), live codes, freeze, transactions.
 - [ ] **21. Receipts.** Private list, share switch, public receipt page, share image.

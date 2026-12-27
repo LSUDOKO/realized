@@ -29,6 +29,8 @@ export type AppConfig = {
   fakes: boolean;
   tokenGate: boolean;
   telegram: boolean;
+  /** Micro-dollars. Profit from a token below this does not score. */
+  minLiquidity: string;
 };
 
 type WalletState = {
