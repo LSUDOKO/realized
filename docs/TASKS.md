@@ -29,7 +29,7 @@ Cloud tasks need no key and no login. They run on the fakes. Owner tasks are in 
 - [x] **7. Cost basis.** Pure functions in `src/domain/cost-basis.ts` for the rules in "The number": buy, clamp to balance, sell, realized profit, unknown cost.
   Check: table-driven tests, including a sell larger than the known quantity, a loss, and tokens that left the wallet.
 
-- [ ] **8. Attribution.** Pure functions for loads, purchases oldest-first, refunds, declines, spent profit, and the "paid by" choice.
+- [x] **8. Attribution.** Pure functions for loads, purchases oldest-first, refunds, declines, spent profit, and the "paid by" choice.
   Check: table-driven tests, plus a property test that spent profit never exceeds realized profit and never goes below zero.
 
 - [ ] **9. Sweep and card state machines.** Transitions as data, each guarded by the current state. Illegal transitions are type errors where possible and rejected at runtime otherwise.

@@ -70,7 +70,9 @@ This section is the single definition of profit and spend. Change it here first,
 
 **Loads.** When a sweep's payment completes, add a load of the amount that reached the card with `profit_share = realized_profit / sold_proceeds`, between 0 and 1. A load that did not come from a sweep has `profit_share = 0`.
 
-**Purchases.** An approved purchase draws from the card's loads, oldest first. For each draw, `spent_profit += drawn × profit_share`. A refund puts the money back on the same loads, newest draw first, and removes that spent profit. A decline changes nothing.
+**Loads.** In storage a load keeps `profit = amount × profit_share` in micro-dollars, never more than the sweep's realized profit.
+
+**Purchases.** An approved purchase draws from the card's loads, oldest first. For each draw, `spent_profit += drawn × profit_share`. A purchase larger than every load pays the rest with money we never saw arrive, which adds `0`. A refund puts the money back on the same loads, newest draw first, and removes that spent profit. That unseen money goes back first. A refund that names no purchase starts at the newest purchase. A decline changes nothing.
 
 **Leaderboard.** A trader's score is the sum of `spent_profit` over their purchases, for the week and for all time.
 
