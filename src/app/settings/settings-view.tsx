@@ -214,7 +214,7 @@ function Loaded({ wallet }: { wallet: string }) {
         <Line label="Profit from eligible sales">
           {fmtUsd(me.realizedProfit)}
         </Line>
-        <Line label="Of that, on the card and not spent">
+        <Line label="Of that, on the virtual card and not spent">
           {fmtUsd(me.profitOnCard)}
         </Line>
         <Line label="Profit spent this week">{fmtUsd(me.spentProfitWeek)}</Line>

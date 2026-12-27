@@ -138,7 +138,7 @@ async function viaVibed<T>(run: () => Promise<T>): Promise<T> {
       throw new HttpError(
         error.status === 503 ? 503 : 502,
         "vibed_down",
-        "The card provider is not answering. Try again in a minute.",
+        "The virtual card provider is not answering. Try again in a minute.",
       );
     }
     throw error;

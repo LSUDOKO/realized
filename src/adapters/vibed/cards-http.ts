@@ -83,7 +83,7 @@ export function createVibedCards(options: Options): VibedCards & VibedSandbox {
           },
           idempotencyKey,
         ),
-        "issued card",
+        "issued virtual card",
       );
       return {
         card: parseCard(json.card),

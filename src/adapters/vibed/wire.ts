@@ -96,7 +96,7 @@ export function parseCard(value: unknown): VibedCard {
 }
 
 export function parseCardDetails(value: unknown): CardDetails {
-  const json = asObject(value, "card details");
+  const json = asObject(value, "virtual card details");
   const detailsUrl = optStr(json, "details_url");
   if (detailsUrl) return { kind: "url", detailsUrl };
   return {

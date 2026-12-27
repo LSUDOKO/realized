@@ -30,8 +30,8 @@ Open http://localhost:3000. Everything lives in memory, so a restart starts over
 4. On the same page, press **Double it**. The demo price doubles.
 5. Open **Cash out**, press **50%**, then **Sell and go to step 2**.
 6. Enter `+14155550100` and an amount to load of 100. Press **Create the payment**, then **Pay from the demo wallet**.
-7. Open **Card**. Open the demo desk and press **Clock +1 minute** to switch the card on.
-8. Under the card, enter a shop and 40, and press **Buy**.
+7. Open **Virtual card**. Open the demo desk and press **Clock +1 minute** to switch the card on.
+8. Under the virtual card, enter a shop and 40, and press **Buy**.
 9. Open **Receipts**. The receipt shows how much of the 40 was profit and which trade paid for it.
 
 To have the app watch the price for you, save an exit rule under **Rules** before step 4. When it fires, you still sign the sale yourself.
@@ -44,10 +44,10 @@ The leaderboard shows one number: **profit you spent**. Code computes it from th
 |---|---|---|
 | Buy | What the chain says you paid | You buy a token for 100.00 |
 | Sell | What the chain says you got, minus the average cost of the tokens sold | You sell all of it for 200.00: 100.00 is profit |
-| Load | How much of the sale reached the card, and which part of it was profit | You load 80.00: half of every dollar is profit, so 40.00 |
+| Load | How much of the sale reached the virtual card, and which part of it was profit | You load 80.00: half of every dollar is profit, so 40.00 |
 | Spend | What Vibed says you bought | You spend 30.00: **15.00 counts** |
 
-- Money leaves the card oldest load first. Every load remembers its own share of profit.
+- Money leaves the virtual card oldest load first. Every load remembers its own share of profit.
 - A refund takes its profit back out.
 - A loss counts as zero.
 - Tokens bought elsewhere have no known cost, so they add zero.
@@ -59,7 +59,7 @@ The full rules are in ["The number"](docs/ARCHITECTURE.md#the-number). `tests/do
 ## What Realized never does
 
 - It never holds your keys or your funds. Your wallet signs every trade and every transfer.
-- It never stores or logs a card number, CVV, expiry or code. They pass through to the card's owner.
+- It never stores or logs the number of a virtual card, its CVV, its expiry or a code. They pass through to its owner.
 - It never sells by itself. An exit rule tells you the moment has come.
 - It gives no investment advice.
 

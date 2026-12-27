@@ -142,7 +142,7 @@ export default async function Image({
               value={
                 receipt.paidBy
                   ? `$${receipt.paidBy.symbol} ${fmtMultiple(receipt.paidBy.multiple)}`
-                  : "card balance"
+                  : "virtual card balance"
               }
             />
             <div style={dashed} />

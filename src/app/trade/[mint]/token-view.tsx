@@ -357,8 +357,8 @@ export function TokenView() {
             <Note>
               This token has less than{" "}
               {fmtUsd(config?.minLiquidity).replace(/\.\d\d$/, "")} USD of
-              liquidity. You can trade it and load your card with it, but its
-              profit does not score.
+              liquidity. You can trade it and load your virtual card with it,
+              but its profit does not score.
             </Note>
           </div>
         ) : null}

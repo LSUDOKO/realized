@@ -360,8 +360,8 @@ function LoadForm({
       <>
         <Note>
           This sale brought in {fmtUsd(quote.proceeds)} USDC. The smallest load
-          is {fmtUsd(smallest)} USD plus fees, so it can&rsquo;t go on the card.
-          The USDC is in your wallet.
+          is {fmtUsd(smallest)} USD plus fees, so it can&rsquo;t go on the
+          virtual card. The USDC is in your wallet.
         </Note>
         <Btn
           tone="quiet"
@@ -466,7 +466,8 @@ function LoadForm({
             </label>
           ))}
           <p className="mt-1 text-xs text-faded">
-            Vibed sets each card&rsquo;s price. It is part of the total below.
+            Vibed sets each virtual card&rsquo;s price. It is part of the total
+            below.
           </p>
         </fieldset>
       ) : null}
@@ -490,8 +491,8 @@ function LoadForm({
             className="num min-h-11 w-full border border-ink/60 bg-paper px-3 placeholder:text-faded"
           />
           <p id="card-phone-note" className="mt-1 text-xs text-faded">
-            Vibed uses it for the card&rsquo;s security codes. Realized passes
-            it on and does not keep it.
+            Vibed uses it for the virtual card&rsquo;s security codes. Realized
+            passes it on and does not keep it.
           </p>
         </div>
       ) : null}
@@ -510,18 +511,18 @@ function LoadForm({
       />
       <p id="load-range" className="num mt-1 text-right text-xs text-faded">
         {most === null
-          ? `This sale can't cover this card. The smallest load is ${fmtUsd(option.minLoad)} USD plus the card's price.`
+          ? `This sale can't cover this virtual card. The smallest load is ${fmtUsd(option.minLoad)} USD plus the virtual card's price.`
           : `From ${fmtUsd(option.minLoad)} to ${fmtUsd(most)}`}
       </p>
 
       <div aria-live="polite" className="mt-2">
         {valid && amount !== null && cost !== null ? (
           <>
-            <Line label="Goes on the card">{fmtUsd(amount)} USD</Line>
+            <Line label="Goes on the virtual card">{fmtUsd(amount)} USD</Line>
             <Line
               label={
                 quote.first
-                  ? "Vibed's fees and the card's price"
+                  ? "Vibed's fees and the virtual card's price"
                   : "Vibed's fees"
               }
             >
@@ -602,7 +603,9 @@ function PayPanel({
       <Line label="Send exactly" strong accent>
         {fmtUsd(sweep.payAmount)} USDC
       </Line>
-      <Line label="Goes on the card">{fmtUsd(sweep.loadAmount)} USD</Line>
+      <Line label="Goes on the virtual card">
+        {fmtUsd(sweep.loadAmount)} USD
+      </Line>
       {sweep.paymentExpiresAt ? (
         <Line label="Pay before">
           {fmtDate(sweep.paymentExpiresAt, "time")}
@@ -664,14 +667,14 @@ const ENDS: Partial<Record<Sweep["state"], (sweep: Sweep) => string>> = {
     "This cash-out was cancelled before the sale. Nothing was sold and no money moved.",
   kept: (sweep) =>
     sweep.failure === "left_unfinished"
-      ? "This cash-out was left for a day after the sale, so it was closed. The USDC from the sale is in your wallet. Nothing went on the card."
-      : "You kept the USDC from this sale. It is in your wallet. Nothing went on the card.",
+      ? "This cash-out was left for a day after the sale, so it was closed. The USDC from the sale is in your wallet. Nothing went on the virtual card."
+      : "You kept the USDC from this sale. It is in your wallet. Nothing went on the virtual card.",
   expired: () =>
-    "The payment was not sent in time, so it expired. No money moved. The USDC from the sale is in your wallet. Start a new cash-out to load the card.",
+    "The payment was not sent in time, so it expired. No money moved. The USDC from the sale is in your wallet. Start a new cash-out to load the virtual card.",
   underpaid: () =>
-    "Less than the full amount arrived, so the card was not loaded. Vibed holds what was sent. Contact Vibed support with the payment address above to get it back.",
+    "Less than the full amount arrived, so the virtual card was not loaded. Vibed holds what was sent. Contact Vibed support with the payment address above to get it back.",
   failed: (sweep) =>
-    `The load failed${sweep.failure ? ` (${sweep.failure})` : ""}. The card was not loaded. If your USDC left your wallet, Vibed refunds it. Contact Vibed support with the payment address.`,
+    `The load failed${sweep.failure ? ` (${sweep.failure})` : ""}. The virtual card was not loaded. If your USDC left your wallet, Vibed refunds it. Contact Vibed support with the payment address.`,
 };
 
 function SweepSteps({
@@ -799,8 +802,8 @@ function SweepSteps({
           {sweep.state === "loading" ? (
             <Note>
               Your payment of {fmtUsd(sweep.payAmount)} USDC arrived. Vibed is
-              loading the card. This usually takes under a minute, and this page
-              updates by itself.
+              loading the virtual card. This usually takes under a minute, and
+              this page updates by itself.
             </Note>
           ) : null}
           {sweep.state === "loaded" ? (
@@ -811,7 +814,7 @@ function SweepSteps({
               <Line label="You paid">{fmtUsd(sweep.payAmount)} USDC</Line>
               <p className="mt-2 text-sm">
                 Done. The profit in this load scores when you spend it with the
-                card.
+                virtual card.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <BtnLink href="/card">Go to your virtual card</BtnLink>

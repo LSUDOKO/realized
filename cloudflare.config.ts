@@ -15,6 +15,8 @@ export default defineConfig({
       notFoundHandling: "none",
       runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*"],
     },
+    // The tick and every refused webhook are logged. Query strings are not.
+    observability: { enabled: true, redactQueryString: true },
     triggers: [triggers.scheduled({ schedule: "* * * * *" })],
     env: {
       ASSETS: bindings.assets(),
