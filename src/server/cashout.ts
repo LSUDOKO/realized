@@ -14,7 +14,12 @@ import {
 import { requireWallet, type Session } from "./auth";
 import type { Deps } from "./deps";
 import { badRequest, HttpError } from "./http";
-import { buildTrade, type Settlement, submitTrade } from "./trading";
+import {
+  buildTrade,
+  type Settlement,
+  settleSubmission,
+  submitTrade,
+} from "./trading";
 import { transitionSweep } from "./transitions";
 import { applyPayment } from "./webhook";
 
@@ -27,6 +32,12 @@ import { applyPayment } from "./webhook";
 const QUOTED_LIFETIME = 30 * MINUTE;
 const SOLD_LIFETIME = 24 * HOUR;
 const PHONE = /^\+[1-9]\d{6,14}$/;
+
+/** Sweeps with the signature of a sale that is still on its way, if any. */
+const SWEEPS = `SELECT sweeps.*, (
+    SELECT signature FROM submissions
+    WHERE sweep_id = sweeps.id AND state = 'pending' LIMIT 1
+  ) AS pending_sell FROM sweeps`;
 
 type SweepRow = {
   id: string;
@@ -51,6 +62,7 @@ type SweepRow = {
   loaded_amount: string | null;
   failure: string | null;
   created_at: string;
+  pending_sell: string | null;
 };
 
 export type SweepView = {
@@ -60,6 +72,8 @@ export type SweepView = {
   symbol: string;
   decimals: number;
   sellAmount: TokenAmount;
+  /** The signed sale was sent and the network has not decided yet. */
+  selling: boolean;
   ruleId: string | null;
   soldProceeds: Usd | null;
   realizedProfit: Usd | null;
@@ -87,6 +101,7 @@ function view(row: SweepRow, payment?: Payment): SweepView {
     symbol: row.symbol,
     decimals: Number(row.decimals),
     sellAmount: BigInt(row.sell_amount) as TokenAmount,
+    selling: row.state === "quoted" && row.pending_sell !== null,
     ruleId: row.rule_id,
     soldProceeds: usd(row.sold_proceeds),
     realizedProfit: usd(row.realized_profit),
@@ -119,7 +134,7 @@ async function ownSweep(
   if (typeof id !== "string")
     throw badRequest("bad_request", "A sweep id is required.");
   const rows = await db.query<SweepRow>(
-    "SELECT * FROM sweeps WHERE id = $1 AND user_id = $2",
+    `${SWEEPS} WHERE id = $1 AND user_id = $2`,
     [id, session.userId],
   );
   if (!rows[0])
@@ -137,6 +152,17 @@ function wrongState(row: SweepRow, doing: string): HttpError {
     "wrong_state",
     `This cash-out is ${row.state}, so it can't ${doing}.`,
   );
+}
+
+/** While a sale is on its way, a second one or a cancel would be wrong. */
+function requireNotSent(row: SweepRow): void {
+  if (row.state === "quoted" && row.pending_sell) {
+    throw new HttpError(
+      409,
+      "sale_sent",
+      "The sale was already sent. Wait for the network to confirm it.",
+    );
+  }
 }
 
 async function viaVibed<T>(run: () => Promise<T>): Promise<T> {
@@ -224,6 +250,7 @@ export async function rebuildSweepSell(
 ) {
   const row = await ownSweep(deps.db, session, sweepId);
   if (row.state !== "quoted") throw wrongState(row, "be sold again");
+  requireNotSent(row);
   return buildTrade(deps, session, {
     wallet: row.wallet,
     mint: row.mint,
@@ -244,6 +271,7 @@ export async function sellSweep(
 ): Promise<{ settlement: Settlement; sweep: SweepView }> {
   const row = await ownSweep(deps.db, session, input.sweepId);
   if (row.state !== "quoted") throw wrongState(row, "be sold again");
+  requireNotSent(row);
   const settlement = await submitTrade(deps, session, {
     mint: row.mint,
     fingerprint: input.fingerprint,
@@ -251,13 +279,6 @@ export async function sellSweep(
     sweepId: row.id,
   });
   const after = await ownSweep(deps.db, session, row.id);
-  if (after.state === "sold" && after.rule_id) {
-    // The rule did its job: the trader sold the share it named.
-    await deps.db.query(
-      "UPDATE rules SET state = 'done', updated_at = $1 WHERE id = $2 AND state IN ('active', 'fired')",
-      [deps.clock.now(), after.rule_id],
-    );
-  }
   return { settlement, sweep: view(after) };
 }
 
@@ -477,7 +498,11 @@ export async function refreshSweep(
   session: Session,
   sweepId: unknown,
 ): Promise<SweepView> {
-  const row = await ownSweep(deps.db, session, sweepId);
+  let row = await ownSweep(deps.db, session, sweepId);
+  if (row.pending_sell) {
+    await settleSubmission(deps, row.pending_sell);
+    row = await ownSweep(deps.db, session, row.id);
+  }
   const payment = await viaVibed(() => syncSweepPayment(deps, row));
   return view(await ownSweep(deps.db, session, row.id), payment ?? undefined);
 }
@@ -500,6 +525,7 @@ export async function abandonSweep(
   sweepId: unknown,
 ) {
   const row = await ownSweep(deps.db, session, sweepId);
+  requireNotSent(row);
   await transitionSweep(deps.db, deps.clock.now(), row.id, "abandon");
   return view(await ownSweep(deps.db, session, row.id));
 }
@@ -509,7 +535,7 @@ export async function listSweeps(
   session: Session,
 ): Promise<SweepView[]> {
   const rows = await deps.db.query<SweepRow>(
-    "SELECT * FROM sweeps WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 50",
+    `${SWEEPS} WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 50`,
     [session.userId],
   );
   return rows.map((row) => view(row));
@@ -525,7 +551,9 @@ export async function closeStaleSweeps(
   const now = deps.clock.now();
   const stale = await deps.db.query<{ id: string; state: string }>(
     `SELECT id, state FROM sweeps
-     WHERE (state = 'quoted' AND created_at < $1) OR (state = 'sold' AND updated_at < $2)`,
+     WHERE (state = 'quoted' AND created_at < $1 AND NOT EXISTS (
+         SELECT 1 FROM submissions WHERE sweep_id = sweeps.id AND submissions.state = 'pending'
+       )) OR (state = 'sold' AND updated_at < $2)`,
     [now - QUOTED_LIFETIME, now - SOLD_LIFETIME],
   );
   for (const sweep of stale) {
