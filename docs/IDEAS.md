@@ -5,20 +5,21 @@ Nothing here is planned work. Take from it only after task 26, one pull request 
 ## Good to have, in order of value
 
 1. **Import outside buys.** Read a wallet's past swaps from the RPC so tokens bought elsewhere get a cost basis. Until then they score zero.
-2. **Weekly recap image.** "This week: 3 exits, 412.00 spent, all paid by SOL and WIF." One share image per trader each Monday.
+2. **Done.** **Weekly recap image.** "This week: 3 exits, 412.00 spent, all paid by SOL and WIF." One share image per trader each Monday.
 3. **Receipt reactions.** Followers react to a shared receipt. A count, nothing more.
-4. **Exit rule templates.** "Take your money out at 2x", "House money only". One tap on a new position.
+4. **Done.** **Exit rule templates.** "Take your money out at 2x", "House money only". One tap on a new position.
 5. **Fund from another chain.** A bridge step that delivers USDC on Solana before the load. It would also enter the "Bring users to Solana" track.
 6. **Auto mode.** Sell with no signature at the trigger. It needs an order service outside the Terminal API and a capped USDC allowance, so it changes rule 2 in AGENTS.md. Decide that first.
 7. **Token cashback.** Part of our fee buys the project token and pays it to traders by spent profit.
 8. **Group desk.** A Telegram group gets its own leaderboard.
-9. **Merchant categories.** Map merchant names to categories with a fixed table, so receipts read "coffee" or "flight".
+9. **Done in task 21.** **Merchant categories.** Map merchant names to categories with a fixed table, so receipts read "coffee" or "flight".
 
 ## Getting real users
 
 Judging puts real users and usage first.
 
 - The owner's own first receipt, shared with the trade behind it, is the launch post.
+- Each public trader has a recap page and picture for every week, linked from the profile.
 - Every public receipt page ends with "Make your own" and the leaderboard link.
 - Post in Solana trading groups on Telegram and X with a real receipt, not a mock-up.
 - Votes need a Vibed account. Ask each user to vote after their first receipt, with the link to the hackathon page.
