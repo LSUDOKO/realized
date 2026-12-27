@@ -1,0 +1,244 @@
+import { verifyVibedSignature } from "@/adapters/vibed/signature";
+import { parseEvent, WireError } from "@/adapters/vibed/wire";
+import { loadFromSweep } from "@/domain/attribution";
+import type { CardState } from "@/domain/card-state";
+import { type LoadId, newLoadId, type SweepId } from "@/domain/ids";
+import type { Usd } from "@/domain/money";
+import type { SweepState } from "@/domain/sweep-state";
+import type { Clock } from "@/ports/clock";
+import type { Db } from "@/ports/db";
+import type { Payment, VibedEvent } from "@/ports/vibed-cards";
+import type { Config } from "./config";
+import { applyCardTransaction } from "./ledger-store";
+import { transitionCard, transitionSweep, tryTransition } from "./transitions";
+
+type WebhookDeps = {
+  db: Db;
+  clock: Clock;
+  config: Pick<Config, "webhookSecret" | "production">;
+};
+
+export type WebhookResult = {
+  status: 200 | 400 | 401;
+  body: { ok: boolean; duplicate?: boolean; error?: string };
+};
+
+/**
+ * POST /api/webhooks/vibed. The order is fixed: check the signature on the
+ * raw body, reject test events in production, store the event id, apply.
+ * The id and the changes commit together, so a failed apply is retried and
+ * a repeated event does nothing.
+ */
+export async function handleVibedWebhook(
+  deps: WebhookDeps,
+  rawBody: string,
+  headers: Headers,
+): Promise<WebhookResult> {
+  const signature = headers.get("x-vibed-signature");
+  if (!verifyVibedSignature(rawBody, signature, deps.config.webhookSecret)) {
+    return { status: 401, body: { ok: false, error: "bad_signature" } };
+  }
+  let event: VibedEvent;
+  try {
+    event = parseEvent(JSON.parse(rawBody));
+  } catch (error) {
+    if (error instanceof WireError || error instanceof SyntaxError) {
+      return { status: 400, body: { ok: false, error: "bad_event" } };
+    }
+    throw error;
+  }
+  const isTest = !event.livemode || headers.get("x-vibed-test") !== null;
+  if (deps.config.production && isTest) {
+    return { status: 400, body: { ok: false, error: "test_event" } };
+  }
+
+  const now = deps.clock.now();
+  const fresh = await deps.db.transaction(async (tx) => {
+    const stored = await tx.query(
+      "INSERT INTO webhook_events (id, type, received_at) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING RETURNING id",
+      [event.id, event.type === "unknown" ? event.rawType : event.type, now],
+    );
+    if (stored.length === 0) return false;
+    await applyEvent(tx, now, event);
+    return true;
+  });
+  return {
+    status: 200,
+    body: fresh ? { ok: true } : { ok: true, duplicate: true },
+  };
+}
+
+type CardRow = { id: string; user_id: string; state: CardState };
+type SweepRow = {
+  id: string;
+  state: SweepState;
+  card_id: string | null;
+  payment_purpose: "card" | "topup" | null;
+  sold_proceeds: string | null;
+  realized_profit: string | null;
+};
+
+/** Our card for a Vibed card id, or for the sweep named in client_ref. */
+async function findCard(
+  tx: Db,
+  vibedCardId: string,
+  clientRef: string | null,
+): Promise<CardRow | null> {
+  const known = await tx.query<CardRow>(
+    "SELECT id, user_id, state FROM cards WHERE vibed_card_id = $1",
+    [vibedCardId],
+  );
+  if (known.length > 0) return known[0];
+  if (!clientRef) return null;
+  const ordered = await tx.query<CardRow>(
+    `SELECT c.id, c.user_id, c.state FROM cards c JOIN sweeps s ON s.card_id = c.id
+     WHERE s.id = $1 AND c.vibed_card_id IS NULL`,
+    [clientRef],
+  );
+  if (ordered.length === 0) return null;
+  await tx.query("UPDATE cards SET vibed_card_id = $1 WHERE id = $2", [
+    vibedCardId,
+    ordered[0].id,
+  ]);
+  return ordered[0];
+}
+
+async function sweepFor(tx: Db, payment: Payment): Promise<SweepRow | null> {
+  const rows = await tx.query<SweepRow>(
+    `SELECT id, state, card_id, payment_purpose, sold_proceeds, realized_profit
+     FROM sweeps WHERE payment_id = $1 FOR UPDATE`,
+    [payment.id],
+  );
+  return rows[0] ?? null;
+}
+
+async function applyEvent(tx: Db, now: number, event: VibedEvent) {
+  switch (event.type) {
+    case "card.issued": {
+      const card = await findCard(tx, event.cardId, event.clientRef);
+      if (card) {
+        await tryTransition(() => transitionCard(tx, now, card.id, "issued"));
+      }
+      return;
+    }
+    case "card.failed": {
+      const card = await findCard(tx, event.cardId, event.clientRef);
+      if (!card) return;
+      const step = await tryTransition(() =>
+        transitionCard(tx, now, card.id, "fail"),
+      );
+      if (step?.kind !== "moved") return;
+      // The card never switched on. Vibed refunds our balance, not the card.
+      const loaded = await tx.query<{ id: string }>(
+        "SELECT id FROM sweeps WHERE card_id = $1 AND state = 'loaded'",
+        [card.id],
+      );
+      for (const sweep of loaded) {
+        await transitionSweep(tx, now, sweep.id, "card_cancelled", {
+          failure: event.reason ?? "card_cancelled",
+        });
+      }
+      return;
+    }
+    case "card.transaction": {
+      const card = await findCard(tx, event.cardId, event.clientRef);
+      if (!card) return;
+      await applyCardTransaction(
+        tx,
+        now,
+        { id: card.id, userId: card.user_id },
+        event.transaction,
+      );
+      return;
+    }
+    case "payment.completed":
+      return paymentCompleted(tx, now, event.payment);
+    case "payment.failed":
+    case "payment.expired":
+    case "payment.underpaid":
+      return paymentEnded(tx, now, event.type, event.payment);
+    // A 3-D Secure code is shown live to the card's owner and never stored.
+    case "card.otp":
+    // Realized loads cards only through payments, so these change nothing.
+    case "topup.completed":
+    case "topup.failed":
+    case "balance.low":
+    case "test.ping":
+    case "unknown":
+      return;
+  }
+}
+
+async function paymentCompleted(tx: Db, now: number, payment: Payment) {
+  const sweep = await sweepFor(tx, payment);
+  if (!sweep?.card_id) return;
+  const step = await tryTransition(() =>
+    transitionSweep(tx, now, sweep.id, "payment_completed", {
+      loaded_amount: payment.amount,
+    }),
+  );
+  if (step?.kind !== "moved") return;
+
+  if (payment.cardId) {
+    await tx.query(
+      "UPDATE cards SET vibed_card_id = $1 WHERE id = $2 AND vibed_card_id IS NULL",
+      [payment.cardId, sweep.card_id],
+    );
+  }
+  const cardId = sweep.card_id;
+  await tryTransition(() => transitionCard(tx, now, cardId, "issued"));
+
+  const load = loadFromSweep({
+    id: newLoadId() as LoadId,
+    sweepId: sweep.id as SweepId,
+    amount: payment.amount,
+    realizedProfit: BigInt(sweep.realized_profit ?? 0) as Usd,
+    soldProceeds: BigInt(sweep.sold_proceeds ?? 0) as Usd,
+    at: now,
+  });
+  await tx.query(
+    `INSERT INTO loads (id, card_id, sweep_id, amount, profit, remaining, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (sweep_id) DO NOTHING`,
+    [
+      load.id,
+      cardId,
+      load.sweepId,
+      load.amount,
+      load.profit,
+      load.remaining,
+      now,
+    ],
+  );
+}
+
+async function paymentEnded(
+  tx: Db,
+  now: number,
+  type: "payment.failed" | "payment.expired" | "payment.underpaid",
+  payment: Payment,
+) {
+  const sweep = await sweepFor(tx, payment);
+  if (!sweep) return;
+  const event =
+    type === "payment.expired"
+      ? "payment_expired"
+      : type === "payment.underpaid"
+        ? "payment_underpaid"
+        : sweep.state === "loaded"
+          ? "card_cancelled"
+          : "payment_failed";
+  const step = await tryTransition(() =>
+    transitionSweep(tx, now, sweep.id, event, {
+      failure: payment.error ?? type.replace("payment.", ""),
+    }),
+  );
+  // A first card whose payment ended has no card behind it. Let the user order again.
+  if (
+    step?.kind === "moved" &&
+    sweep.payment_purpose === "card" &&
+    sweep.card_id
+  ) {
+    const cardId = sweep.card_id;
+    await tryTransition(() => transitionCard(tx, now, cardId, "fail"));
+  }
+}

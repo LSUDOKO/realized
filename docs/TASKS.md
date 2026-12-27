@@ -32,12 +32,12 @@ Cloud tasks need no key and no login. They run on the fakes. Owner tasks are in 
 - [x] **8. Attribution.** Pure functions for loads, purchases oldest-first, refunds, declines, spent profit, and the "paid by" choice.
   Check: table-driven tests, plus a property test that spent profit never exceeds realized profit and never goes below zero.
 
-- [ ] **9. Sweep and card state machines.** Transitions as data, each guarded by the current state. Illegal transitions are type errors where possible and rejected at runtime otherwise.
+- [x] **9. Sweep and card state machines.** Transitions as data, each guarded by the current state. Illegal transitions are type errors where possible and rejected at runtime otherwise.
   Check: every legal transition has a test, and replaying any event twice gives the same state.
 
 ## Phase C: server
 
-- [ ] **10. Webhook route.** `POST /api/webhooks/vibed`: raw body, signature, test-event rejection in production, store once, then apply to cards, sweeps, loads, transactions and attributions.
+- [x] **10. Webhook route.** `POST /api/webhooks/vibed`: raw body, signature, test-event rejection in production, store once, then apply to cards, sweeps, loads, transactions and attributions.
   Check: tests send each event type signed by the fake, send one twice, send one with a bad signature, and send a test event in production mode.
 
 - [ ] **11. Sign-in.** Sign-In With Solana: nonce, signature check, HTTP-only session cookie, sign-out. A guard for routes that need a session and a matching wallet.
