@@ -40,7 +40,7 @@ Cloud tasks need no key and no login. They run on the fakes. Owner tasks are in 
 - [x] **10. Webhook route.** `POST /api/webhooks/vibed`: raw body, signature, test-event rejection in production, store once, then apply to cards, sweeps, loads, transactions and attributions.
   Check: tests send each event type signed by the fake, send one twice, send one with a bad signature, and send a test event in production mode.
 
-- [ ] **11. Sign-in.** Sign-In With Solana: nonce, signature check, HTTP-only session cookie, sign-out. A guard for routes that need a session and a matching wallet.
+- [x] **11. Sign-in.** Sign-In With Solana: nonce, signature check, HTTP-only session cookie, sign-out. A guard for routes that need a session and a matching wallet.
   Check: tests for a good signature, a reused nonce, an expired nonce, and a wallet that does not match the session.
 
 - [ ] **12. Trading use cases.** Quote, build and submit through `VibedTerminal`, read the fill through `Chain`, write `trades`, update `positions`.
