@@ -63,6 +63,8 @@ This section is the single definition of profit and spend. Change it here first,
 - Before a sell, clamp `known_qty` to the wallet's on-chain balance and scale `known_cost` with it. Tokens that left the wallet some other way lose their basis.
 - Sell of `q` tokens for `proceeds` (fee already taken): `k = min(q, known_qty)`, `cost = known_cost × k / known_qty`, `known_proceeds = proceeds × k / q`, `realized_profit = max(0, known_proceeds − cost)`. Then reduce `known_qty` and `known_cost`.
 - Tokens with no known cost add `0` profit.
+- A loss realizes `0`. It does not reduce profit from other sells.
+- Rounding never adds profit. Every amount is a whole number of micro-dollars: cost rounds up, and proceeds and shares round down.
 
 **Eligibility.** Profit counts only for a token whose liquidity at the time of the sell was at least `MIN_LIQUIDITY_USD` (default 50,000), read from the terminal's token data. This stops a trader from faking profit in a pool they control. Ineligible sells can still load the card.
 
