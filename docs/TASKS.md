@@ -52,7 +52,7 @@ Cloud tasks need no key and no login. They run on the fakes. Owner tasks are in 
 - [x] **14. Exit rules and the tick.** Create, list, cancel. `/api/cron/tick` behind `CRON_SECRET`: fire rules once, poll open payments and activating cards. `Notifier` port with the Telegram adapter and fake.
   Check: tests move the fake price across a trigger twice and see one alert, and call the tick without the secret.
 
-- [ ] **15. Leaderboard, profiles, copy exits.** Weekly and all-time scores, public profile with shared receipts and rule shapes, copy a trader's rule shapes onto your positions. Eligibility by liquidity.
+- [x] **15. Leaderboard, profiles, copy exits.** Weekly and all-time scores, public profile with shared receipts and rule shapes, copy a trader's rule shapes onto your positions. Eligibility by liquidity.
   Check: tests for ordering, a private profile that stays hidden, an ineligible token that scores zero, and a copy that carries no amounts.
 
 - [ ] **16. Token gate.** Read the `TOKEN_MINT` balance through `Chain` and apply the gate from the architecture.

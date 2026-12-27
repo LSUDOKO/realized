@@ -70,15 +70,15 @@ This section is the single definition of profit and spend. Change it here first,
 
 **Eligibility.** Profit counts only for a token whose liquidity at the time of the sell was at least `MIN_LIQUIDITY_USD` (default 50,000), read from the terminal's token data. This stops a trader from faking profit in a pool they control. Ineligible sells can still load the card.
 
-**Loads.** When a sweep's payment completes, add a load of the amount that reached the card with `profit_share = realized_profit / sold_proceeds`, between 0 and 1. A load that did not come from a sweep has `profit_share = 0`.
+**Loads.** When a sweep's payment completes, add a load of the amount that reached the card with `profit_share = realized_profit / sold_proceeds`, between 0 and 1. A load that did not come from a sweep has `profit_share = 0`. So does a load from a sweep whose sell was not eligible.
 
 **Loads.** In storage a load keeps `profit = amount × profit_share` in micro-dollars, never more than the sweep's realized profit.
 
 **Purchases.** An approved purchase draws from the card's loads, oldest first. For each draw, `spent_profit += drawn × profit_share`. A purchase larger than every load pays the rest with money we never saw arrive, which adds `0`. A refund puts the money back on the same loads, newest draw first, and removes that spent profit. That unseen money goes back first. A refund that names no purchase starts at the newest purchase. A decline changes nothing.
 
-**Leaderboard.** A trader's score is the sum of `spent_profit` over their purchases, for the week and for all time.
+**Leaderboard.** A trader's score is the sum of `spent_profit` over their purchases, for the week and for all time. The week starts on Monday at 00:00 UTC and a purchase belongs to the week it happened in. A refund lowers the score of the week of its purchase. Ties go to the trader whose first counted purchase is older. A trader with a private profile is ranked without a name.
 
-**Receipt.** A purchase is "paid by" the token of the sweep behind the largest draw. The gain shown is that sweep's sell price over its average cost.
+**Receipt.** A purchase is "paid by" the token of the sweep behind the largest draw. The gain shown is that sweep's sell price over its average cost. It is rounded down to two decimals.
 
 ## Sweep states
 

@@ -134,11 +134,26 @@ export async function payingSweep(
         },
     sweepId,
   );
+  // The eligible sell behind the sweep. Without it the load carries no profit.
+  const tradeId = `trd_${sweepId}`;
+  await w.db.query(
+    `INSERT INTO trades (id, user_id, wallet, mint, symbol, decimals, side, token_amount,
+       usdc_amount, signature, realized_profit, eligible, created_at)
+     VALUES ($1, $2, $3, 'Mint', 'WIF', 6, 'sell', 1, $4, $5, $6, TRUE, 0)`,
+    [
+      tradeId,
+      userId,
+      WALLET,
+      parseUsd(options.proceeds ?? options.amount ?? 100),
+      `sig_${sweepId}`,
+      parseUsd(options.profit ?? 40),
+    ],
+  );
   await w.db.query(
     `INSERT INTO sweeps (id, user_id, wallet, mint, symbol, decimals, state, sell_amount,
        sold_proceeds, realized_profit, payment_id, payment_purpose, load_amount, pay_amount,
-       card_id, created_at, updated_at)
-     VALUES ($1, $2, $3, 'Mint', 'WIF', 6, 'paying', 1, $4, $5, $6, $7, $8, $9, $10, 0, 0)`,
+       card_id, sell_trade_id, created_at, updated_at)
+     VALUES ($1, $2, $3, 'Mint', 'WIF', 6, 'paying', 1, $4, $5, $6, $7, $8, $9, $10, $11, 0, 0)`,
     [
       sweepId,
       userId,
@@ -150,6 +165,7 @@ export async function payingSweep(
       amount,
       payment.payAmount,
       cardId,
+      tradeId,
     ],
   );
   return { userId, sweepId, cardId, payment };
@@ -162,4 +178,89 @@ export async function one<T>(
 ): Promise<T> {
   const rows = await db.query(sql, params);
   return rows[0] as T;
+}
+
+/**
+ * A trader who buys a token, sees it rise, cashes out to a card and spends.
+ * Returns the session and the ids a test needs.
+ */
+export async function spender(
+  w: World,
+  options: {
+    wallet: string;
+    mint?: string;
+    buy?: number;
+    buyPrice?: string;
+    sellPrice?: string;
+    load?: number;
+    spend?: number;
+    merchant?: string;
+  },
+) {
+  const { FAKE_TOKENS, fakeSign } = await import(
+    "@/adapters/vibed/fake-terminal"
+  );
+  const { USDC } = await import("@/domain/tokens");
+  const trading = await import("@/server/trading");
+  const cashout = await import("@/server/cashout");
+  const cards = await import("@/server/cards");
+  const mint = options.mint ?? FAKE_TOKENS[0].mint;
+  const session = {
+    userId: await addUser(w.db, options.wallet),
+    wallet: options.wallet,
+    expiresAt: 0,
+  };
+  w.chain.setBalance(options.wallet, USDC.mint, parseUsd(10_000));
+  w.market.setPrice(mint, options.buyPrice ?? "1");
+  const built = await trading.buildTrade(w, session, {
+    wallet: options.wallet,
+    mint,
+    side: "buy",
+    usd: parseUsd(options.buy ?? 100).toString(),
+  });
+  await trading.submitTrade(w, session, {
+    mint,
+    fingerprint: built.fingerprint,
+    signedTransaction: fakeSign(built.transaction),
+  });
+  w.market.setPrice(mint, options.sellPrice ?? "3");
+  const balance = await w.chain.tokenBalance(options.wallet, mint);
+  const started = await cashout.startSweep(w, session, {
+    wallet: options.wallet,
+    mint,
+    amount: balance.toString(),
+  });
+  const { sweep } = await cashout.sellSweep(w, session, {
+    sweepId: started.sweep.id,
+    fingerprint: started.fingerprint,
+    signedTransaction: fakeSign(started.transaction),
+  });
+  const paying = await cashout.payForSweep(w, session, {
+    sweepId: sweep.id,
+    loadAmount: parseUsd(options.load ?? 100).toString(),
+    phone: "+14155550100",
+  });
+  const row = await one<{ payment_id: string; card_id: string }>(
+    w.db,
+    "SELECT payment_id, card_id FROM sweeps WHERE id = $1",
+    [sweep.id],
+  );
+  await w.sandbox.payPayment(row.payment_id);
+  await w.deliver();
+  w.clock.advance(31_000);
+  await cards.myCard(w, session);
+  const card = await one<{ vibed_card_id: string }>(
+    w.db,
+    "SELECT vibed_card_id FROM cards WHERE id = $1",
+    [row.card_id],
+  );
+  if (options.spend) {
+    await w.sandbox.simulateTransaction(card.vibed_card_id, {
+      amount: parseUsd(options.spend),
+      merchant: options.merchant ?? "CORNER MARKET",
+      outcome: "approved",
+    });
+    await w.deliver();
+  }
+  return { session, sweep: paying, vibedCardId: card.vibed_card_id, mint };
 }
