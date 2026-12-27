@@ -73,7 +73,7 @@ describe("parseUsd", () => {
     [Number.POSITIVE_INFINITY, "infinity"],
     ["0x10", "hex"],
     [" 1", "space"],
-  ])("rejects %s (%s)", (input) => {
+  ] as [number | string, string][])("rejects %s (%s)", (input) => {
     expect(() => parseUsd(input)).toThrow();
   });
 });
