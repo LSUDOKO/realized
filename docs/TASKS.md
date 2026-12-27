@@ -18,7 +18,7 @@ Cloud tasks need no key and no login. They run on the fakes. Owner tasks are in 
 - [x] **4. Vibed Cards port and fake.** `VibedCards` with every card, payment and pricing route we use, typed from `docs/vibed/openapi.json`. The fake copies the sandbox: balance, activation wait on the `Clock` port, payment states, idempotency keys, the sandbox-only routes, and signed webhook delivery to a handler.
   Check: one contract test file runs against the fake, and against the real sandbox when `VIBED_API_KEY` starts with `vbd_test_`. It skips the real run, and says so, when the key is absent.
 
-- [ ] **5. Vibed Terminal port and fake.** `VibedTerminal`: config, tokens, search, one token, candles, quote, build, submit. The fake has a token list whose prices and liquidity a test can set, and `build` returns a transaction the fake `Chain` can "confirm".
+- [x] **5. Vibed Terminal port and fake.** `VibedTerminal`: config, tokens, search, one token, candles, quote, build, submit. The fake has a token list whose prices and liquidity a test can set, and `build` returns a transaction the fake `Chain` can "confirm".
   Check: a test buys then sells through the fake and reads the fill from `Chain`.
 
 - [ ] **6. Chain port.** Token balances for a wallet and the token balance changes of a confirmed signature, over JSON-RPC with `fetch`. Fake with scripted balances.

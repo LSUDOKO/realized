@@ -159,3 +159,22 @@ describe("mulDiv", () => {
     expect(() => mulDiv(parseUsd(1), -1n, 2n)).toThrow();
   });
 });
+
+describe("prices", () => {
+  it("values tokens at a price without floats", async () => {
+    const { parsePrice, valueAt, tokensFor, priceToDecimal } = await import(
+      "@/domain/money"
+    );
+    const wif = parsePrice(1.92);
+    expect(priceToDecimal(wif)).toBe("1.92");
+    expect(valueAt(parseTokenDecimal("100", 6), 6, wif)).toBe(parseUsd(192));
+    expect(tokensFor(parseUsd(192), 6, wif)).toBe(parseTokenDecimal("100", 6));
+
+    const bonk = parsePrice(0.000021);
+    expect(valueAt(parseTokenDecimal("5700000", 5), 5, bonk)).toBe(
+      parseUsd(119.7),
+    );
+    expect(() => parsePrice(-1)).toThrow();
+    expect(() => tokensFor(parseUsd(1), 6, parsePrice(0))).toThrow();
+  });
+});
