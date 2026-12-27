@@ -66,7 +66,7 @@ export function ReceiptSlip({
         <Line label="Paid by">
           {receipt.paidBy
             ? `$${receipt.paidBy.symbol} ${fmtMultiple(receipt.paidBy.multiple)}`
-            : "card balance"}
+            : "virtual card balance"}
         </Line>
         <Rule />
         <Line label="Profit spent" strong accent>

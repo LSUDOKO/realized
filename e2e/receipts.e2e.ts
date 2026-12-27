@@ -58,7 +58,9 @@ test.describe("receipts", () => {
     const image = await visitor
       .locator('meta[property="og:image"]')
       .getAttribute("content");
-    expect(image).toContain(`${path}/opengraph-image`);
+    expect(image).toContain(
+      `${new URL(page.url()).origin}${path}/opengraph-image`,
+    );
     await expectAccessible(visitor);
     await shoot(visitor, info, "21-public-receipt");
 

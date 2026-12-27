@@ -67,17 +67,17 @@ function Details({ frozen }: { frozen: boolean }) {
   return (
     <section aria-labelledby="details-title">
       <h2 id="details-title" className="num text-sm font-semibold">
-        Card details
+        Virtual card details
       </h2>
       {details?.kind === "inline" ? (
         <div className="mt-1">
           {(
             [
               [
-                "Card number",
+                "Virtual card number",
                 details.number.replace(/(.{4})(?=.)/g, "$1 "),
                 details.number,
-                "card number",
+                "virtual card number",
               ],
               ["Expires", details.expiry, details.expiry, "expiry date"],
               [
@@ -123,7 +123,7 @@ function Details({ frozen }: { frozen: boolean }) {
             onClick={() => setDetails(null)}
             className="flex min-h-11 items-center justify-center bg-ink px-4 text-sm font-semibold text-paper"
           >
-            Open your card details on Vibed
+            Open your virtual card details on Vibed
           </a>
           <p className="text-xs text-faded">
             The link works once and opens Vibed&rsquo;s own page. Realized does
@@ -135,11 +135,11 @@ function Details({ frozen }: { frozen: boolean }) {
           <p className="mb-2 text-sm text-faded">
             The number, expiry date and security code, for paying online.
             {frozen
-              ? " The card is frozen, so shops will decline it until you unfreeze it."
+              ? " The virtual card is frozen, so shops will decline it until you unfreeze it."
               : ""}
           </p>
           <Btn onClick={reveal} disabled={working}>
-            {working ? "Asking Vibed" : "Show card details"}
+            {working ? "Asking Vibed" : "Show virtual card details"}
           </Btn>
         </div>
       )}
@@ -186,7 +186,7 @@ function PhoneWallet() {
           {touch ? null : (
             <Qr
               text={url}
-              label="QR code that adds this card to Apple Pay or Google Pay on your phone"
+              label="QR code that adds this virtual card to Apple Pay or Google Pay on your phone"
             />
           )}
           <div className="space-y-2">
@@ -201,7 +201,7 @@ function PhoneWallet() {
             ) : (
               <p className="text-sm">
                 Scan the code with your phone&rsquo;s camera. It opens
-                Vibed&rsquo;s page that adds the card to your phone.
+                Vibed&rsquo;s page that adds the virtual card to your phone.
               </p>
             )}
             <p className="text-xs text-faded">
@@ -333,7 +333,9 @@ function DemoPurchase() {
   }
   return (
     <fieldset className="mt-4 border-t border-dashed border-line pt-3">
-      <legend className="text-sm font-semibold">Demo: pay with the card</legend>
+      <legend className="text-sm font-semibold">
+        Demo: pay with the virtual card
+      </legend>
       <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_7rem]">
         <div>
           <label htmlFor="demo-shop" className="mb-1 block text-xs text-faded">
@@ -389,7 +391,7 @@ function Transactions({ wallet }: { wallet: string }) {
   return (
     <section aria-labelledby="tx-title" className="mt-10">
       <h2 id="tx-title" className="mb-3 text-xl font-semibold">
-        Card transactions
+        Virtual card transactions
       </h2>
       <Sheet>
         {error ? <Note tone="error">{error}</Note> : null}
@@ -411,7 +413,7 @@ function Transactions({ wallet }: { wallet: string }) {
                 >
                   <div className="flex items-baseline gap-2">
                     <span className="num min-w-0 truncate text-sm font-semibold">
-                      {row.description ?? "Card transaction"}
+                      {row.description ?? "Virtual card transaction"}
                     </span>
                     <span className="leader" aria-hidden="true" />
                     <span
@@ -428,9 +430,9 @@ function Transactions({ wallet }: { wallet: string }) {
                   <p className="text-xs text-faded">
                     {row.date ? `${fmtDate(row.date, "time")}. ` : ""}
                     {row.declined
-                      ? `Declined${row.declineReason ? `: ${row.declineReason.replaceAll("_", " ")}` : ""}. No money left the card.`
+                      ? `Declined${row.declineReason ? `: ${row.declineReason.replaceAll("_", " ")}` : ""}. No money left the virtual card.`
                       : amount > 0n
-                        ? "Money back on the card."
+                        ? "Money back on the virtual card."
                         : row.spentProfit !== null
                           ? `Profit spent: ${fmtUsd(row.spentProfit)} USD.`
                           : "Paid."}
@@ -471,7 +473,7 @@ function LiveCard({
       await api(`/api/card/${frozen ? "unfreeze" : "freeze"}`, {});
     } catch (cause) {
       setProblem(
-        `${messageOf(cause)} The card is still ${frozen ? "frozen" : "switched on"}.`,
+        `${messageOf(cause)} The virtual card is still ${frozen ? "frozen" : "switched on"}.`,
       );
     } finally {
       setWorking(false);
@@ -493,7 +495,7 @@ function LiveCard({
           </div>
           <p className="num mt-6 text-xl tracking-widest">
             <span className="sr-only">
-              Card ending {card.last4 ?? "unknown"}
+              Virtual card ending {card.last4 ?? "unknown"}
             </span>
             <span aria-hidden="true">
               •••• •••• •••• {card.last4 ?? "••••"}
@@ -522,8 +524,8 @@ function LiveCard({
               {working
                 ? "Asking Vibed"
                 : frozen
-                  ? "Unfreeze the card"
-                  : "Freeze the card"}
+                  ? "Unfreeze the virtual card"
+                  : "Freeze the virtual card"}
             </Btn>
           </div>
           <p id="freeze-note" className="mt-2 text-xs text-faded">
@@ -570,7 +572,7 @@ function Loaded({ wallet }: { wallet: string }) {
   }, [state, reload]);
 
   if (error && !data) return <Note tone="error">{error}</Note>;
-  if (!data) return <p className="text-faded">Loading your card.</p>;
+  if (!data) return <p className="text-faded">Loading your virtual card.</p>;
   const { card } = data;
 
   if (!card || card.state === "failed") {
@@ -583,8 +585,8 @@ function Loaded({ wallet }: { wallet: string }) {
         </p>
         <p className="mb-4 text-sm">
           {card
-            ? "Vibed refunds a load that did not reach a card. Your next cash-out orders a new card."
-            : "Your first cash-out orders one: sell a token, then load the card with what the sale brought in."}
+            ? "Vibed refunds a load that did not reach a virtual card. Your next cash-out orders a new one."
+            : "Your first cash-out orders one: sell a token, then load the virtual card with what the sale brought in."}
         </p>
         <BtnLink href="/cash-out" tone="red">
           Cash out
@@ -600,8 +602,8 @@ function Loaded({ wallet }: { wallet: string }) {
             {(
               [
                 ["Payment received", card.state === "activating"],
-                ["Card issued by Vibed", card.state === "activating"],
-                ["Card switched on", false],
+                ["Virtual card issued by Vibed", card.state === "activating"],
+                ["Virtual card switched on", false],
               ] as const
             ).map(([label, done]) => (
               <li key={label} className="flex items-baseline gap-2 py-1">
@@ -614,8 +616,8 @@ function Loaded({ wallet }: { wallet: string }) {
           <Rule />
           <output className="block text-sm">
             {card.state === "ordering"
-              ? "Your card is ordered when the payment for your cash-out arrives. Finish that cash-out below."
-              : "Vibed is switching your card on. This usually takes under a minute, and this page updates by itself."}
+              ? "Your virtual card is ordered when the payment for your cash-out arrives. Finish that cash-out below."
+              : "Vibed is switching your virtual card on. This usually takes under a minute, and this page updates by itself."}
           </output>
         </Sheet>
         <OpenSweeps wallet={wallet} />

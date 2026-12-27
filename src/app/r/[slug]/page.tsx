@@ -30,6 +30,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${fmtUsd(receipt.spentProfit, { sign: true })} USD of profit, spent on ${receipt.category.toLowerCase()}`;
   const description = `${who} spent ${fmtUsd(receipt.amount)} USD with a virtual card on Realized. ${fmtUsd(receipt.spentProfit)} USD of it was trading profit.`;
   return {
+    // Read now, not at build: the built app doesn't know its own address, and
+    // without one the share picture would point at localhost.
+    metadataBase: new URL((await getDeps()).config.appUrl),
     title,
     description,
     openGraph: { title, description, type: "article" },
@@ -76,14 +79,14 @@ async function Receipt({ params }: Props) {
           was profit from a trade.
         </p>
         <p className="text-faded">
-          Realized counts a profit only when it is spent. The card was loaded
-          with the proceeds of a sale, and each purchase uses up the oldest load
-          first. The profit share of that load is what this purchase realized. A
-          refund takes it back.
+          Realized counts a profit only when it is spent. The virtual card was
+          loaded with the proceeds of a sale, and each purchase uses up the
+          oldest load first. The profit share of that load is what this purchase
+          realized. A refund takes it back.
         </p>
         <p className="text-sm text-faded">
-          The card number is never part of a receipt, and the name of the shop
-          shows only if the owner chose to show it.
+          The virtual card number is never part of a receipt, and the name of
+          the shop shows only if the owner chose to show it.
         </p>
         <div className="flex flex-wrap gap-2">
           <BtnLink href="/leaderboard">See the leaderboard</BtnLink>

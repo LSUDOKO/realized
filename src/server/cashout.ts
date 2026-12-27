@@ -147,7 +147,7 @@ async function viaVibed<T>(run: () => Promise<T>): Promise<T> {
       throw new HttpError(
         503,
         "provider_busy",
-        "The card provider is busy. Try again in a minute.",
+        "The virtual card provider is busy. Try again in a minute.",
       );
     }
     if (error instanceof VibedError && error.status < 500) {
@@ -157,7 +157,7 @@ async function viaVibed<T>(run: () => Promise<T>): Promise<T> {
       throw new HttpError(
         502,
         "vibed_down",
-        "The card provider is not answering. Try again.",
+        "The virtual card provider is not answering. Try again.",
       );
     }
     throw error;
@@ -370,7 +370,7 @@ export async function payForSweep(
   if (amount < minimum) {
     throw badRequest(
       "bad_amount",
-      "That is below the smallest load the card accepts.",
+      "That is below the smallest load the virtual card accepts.",
     );
   }
 

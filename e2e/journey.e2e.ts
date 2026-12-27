@@ -56,7 +56,7 @@ test("from sign-in to the leaderboard", async ({ page, browser }, info) => {
   // The card activates.
   await page.goto("/card");
   await expect(
-    page.getByText("Vibed is switching your card on."),
+    page.getByText("Vibed is switching your virtual card on."),
   ).toBeVisible();
   await desk("Clock +1 minute");
   await closeDesk();

@@ -417,7 +417,7 @@ export class FakeVibed {
             throw new HttpError(
               409,
               "WALLET_NOT_SUPPORTED",
-              "An online card can't be added to a wallet",
+              "An online virtual card can't be added to a wallet",
             );
           }
           this.requireOn(card);
@@ -458,7 +458,7 @@ export class FakeVibed {
             throw new HttpError(
               409,
               "CARD_NOT_ACTIVE",
-              "The card needs its first top-up before it can switch on",
+              "The virtual card needs its first top-up before it can switch on",
             );
           }
           card.activated = true;
@@ -766,7 +766,8 @@ export class FakeVibed {
 
   private card(id: string): Card {
     const card = this.cards.get(id);
-    if (!card) throw new HttpError(404, "CARD_NOT_FOUND", "No such card");
+    if (!card)
+      throw new HttpError(404, "CARD_NOT_FOUND", "No such virtual card");
     return card;
   }
 
@@ -780,7 +781,7 @@ export class FakeVibed {
 
   private requireUsable(card: Card): void {
     if (card.status === "failed") {
-      throw new HttpError(409, "CARD_NOT_READY", "The card failed");
+      throw new HttpError(409, "CARD_NOT_READY", "The virtual card failed");
     }
   }
 
@@ -790,7 +791,7 @@ export class FakeVibed {
       throw new HttpError(
         409,
         "CARD_NOT_ACTIVE",
-        "The card isn't switched on yet",
+        "The virtual card isn't switched on yet",
       );
     }
   }
@@ -862,7 +863,7 @@ function checkHolder(type: CardType, body: Json): void {
     throw new HttpError(
       400,
       "PHONE_REQUIRED",
-      "A new card needs a mobile number",
+      "A new virtual card needs a mobile number",
     );
   }
   if (!PHONE.test(phone)) {

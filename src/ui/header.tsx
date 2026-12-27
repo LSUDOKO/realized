@@ -116,7 +116,7 @@ function DemoDesk() {
                 run(
                   "tick",
                   {},
-                  "The tick ran: rules, payments and cards were checked.",
+                  "The tick ran: rules, payments and virtual cards were checked.",
                 )
               }
             >
@@ -148,7 +148,7 @@ function NavList({ here }: { here: string | null }) {
   return (
     <nav
       aria-label="Main"
-      className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto"
+      className="order-3 -mx-1 flex w-full flex-wrap gap-x-1 sm:order-none sm:w-auto"
     >
       {links.map((item) => {
         const current = here === item.href || here?.startsWith(`${item.href}/`);

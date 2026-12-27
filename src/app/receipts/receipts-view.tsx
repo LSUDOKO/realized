@@ -148,7 +148,7 @@ function Loaded({ wallet }: { wallet: string }) {
           <Line label="Profit spent, all time, USD">
             {fmtUsd(me.data.profile.spentProfit)}
           </Line>
-          <Line label="Profit on the card, not spent yet, USD">
+          <Line label="Profit on the virtual card, not spent yet, USD">
             {fmtUsd(me.data.profile.profitOnCard)}
           </Line>
         </Sheet>
