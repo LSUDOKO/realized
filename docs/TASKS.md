@@ -21,7 +21,7 @@ Cloud tasks need no key and no login. They run on the fakes. Owner tasks are in 
 - [x] **5. Vibed Terminal port and fake.** `VibedTerminal`: config, tokens, search, one token, candles, quote, build, submit. The fake has a token list whose prices and liquidity a test can set, and `build` returns a transaction the fake `Chain` can "confirm".
   Check: a test buys then sells through the fake and reads the fill from `Chain`.
 
-- [ ] **6. Chain port.** Token balances for a wallet and the token balance changes of a confirmed signature, over JSON-RPC with `fetch`. Fake with scripted balances.
+- [x] **6. Chain port.** Token balances for a wallet and the token balance changes of a confirmed signature, over JSON-RPC with `fetch`. Fake with scripted balances.
   Check: tests on recorded RPC responses in `tests/fixtures/`, including a failed transaction and one not yet confirmed.
 
 ## Phase B: the number
