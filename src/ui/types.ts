@@ -94,6 +94,7 @@ export type Sweep = {
   symbol: string;
   decimals: number;
   sellAmount: string;
+  selling: boolean;
   ruleId: string | null;
   soldProceeds: string | null;
   realizedProfit: string | null;

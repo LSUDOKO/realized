@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fmtPrice, fmtTokens, fmtUsd } from "@/domain/format";
 import { parseTokenDecimal, parseUsd } from "@/domain/money";
-import { api, messageOf } from "@/ui/api";
+import { api, mayHaveHappened, messageOf } from "@/ui/api";
 import { CandleChart } from "@/ui/chart";
 import { ConnectButton } from "@/ui/header";
 import { Btn, BtnLink, cx, Line, Note, Rule, Sheet } from "@/ui/kit";
@@ -94,7 +94,7 @@ function TradePanel({ token }: { token: Token & { decimals: number } }) {
     if (!wallet || !units) return;
     setDone(null);
     setFailed(null);
-    let sent = false;
+    let step: "signing" | "sending" | "sent" = "signing";
     try {
       setWorking("Building the trade");
       const built = await api<{ transaction: string; fingerprint: string }>(
@@ -109,12 +109,13 @@ function TradePanel({ token }: { token: Token & { decimals: number } }) {
       setWorking("Waiting for your signature");
       const signedTransaction = await signTransaction(built.transaction);
       setWorking("Sending the trade");
+      step = "sending";
       let result = await api<Settlement>("/api/trades/submit", {
         mint: token.mint,
         fingerprint: built.fingerprint,
         signedTransaction,
       });
-      sent = true;
+      step = "sent";
       if (result.status === "pending") {
         setWorking("Waiting for the network to confirm");
         result = await settle(result.signature);
@@ -138,8 +139,8 @@ function TradePanel({ token }: { token: Token & { decimals: number } }) {
       }
     } catch (cause) {
       setFailed(
-        sent
-          ? `${messageOf(cause)} The trade was sent, so check your positions before trying again.`
+        step === "sent" || (step === "sending" && mayHaveHappened(cause))
+          ? "We lost the answer after sending the trade, so it may have gone through. Check your positions before you try again."
           : `${messageOf(cause)} No money moved.`,
       );
     } finally {

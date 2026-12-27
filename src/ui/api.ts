@@ -41,6 +41,18 @@ export async function api<T>(path: string, body?: object): Promise<T> {
   return data as T;
 }
 
+/**
+ * After something signed was sent: only a clear refusal means it did not
+ * happen. A lost answer says nothing about the money.
+ */
+export function mayHaveHappened(error: unknown): boolean {
+  return !(
+    error instanceof ApiError &&
+    error.status >= 400 &&
+    error.status < 500
+  );
+}
+
 export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong.";
 }
