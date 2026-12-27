@@ -1,0 +1,52 @@
+import { expect, test } from "@playwright/test";
+import { connect, expectAccessible, fund, shoot } from "./helpers";
+
+test.describe("landing page", () => {
+  test("shows the rule, real shared receipts and the top of the board", async ({
+    page,
+  }, info) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      /Paper gains\s*don.t count\./,
+    );
+    await expect(page.getByText("Score = profit you spent")).toBeVisible();
+
+    const receipts = page
+      .getByRole("region", { name: "Latest shared receipts" })
+      .getByRole("article");
+    await expect(receipts).toHaveCount(3);
+    await expect(receipts.first().getByText("Profit spent")).toBeVisible();
+
+    const board = page.getByRole("region", { name: "Top of the leaderboard" });
+    await expect(board.getByRole("listitem").first()).toContainText("@mira");
+    await expect(board.getByText("Private trader")).toBeVisible();
+
+    await expectAccessible(page);
+    await shoot(page, info, "17-landing");
+  });
+
+  test("connects a wallet, adds demo USDC and disconnects", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await connect(page);
+    await expect(page.getByText("Connected wallet")).toBeAttached();
+    // Signed in: the page no longer offers to connect.
+    await expect(
+      page.getByRole("button", { name: "Connect demo wallet" }),
+    ).toHaveCount(0);
+    await fund(page);
+    await expectAccessible(page);
+
+    await page.reload();
+    await expect(
+      page.getByRole("button", { name: "Disconnect" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Disconnect" }).click();
+    await expect(
+      page
+        .getByRole("banner")
+        .getByRole("button", { name: "Connect demo wallet" }),
+    ).toBeVisible();
+  });
+});
