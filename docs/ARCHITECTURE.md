@@ -115,7 +115,7 @@ Sign-In With Solana: the server issues a one-time nonce, the wallet signs the me
 
 ## Webhooks
 
-`POST /api/webhooks/vibed` reads the raw body, checks `X-Vibed-Signature` in constant time, rejects test events in production, inserts the event id into `webhook_events`, and only then applies it. An event id seen before returns `200` and does nothing. The id and the changes commit in one transaction, so an event that fails to apply is stored nowhere and Vibed's retry applies it.
+`POST /api/webhooks/vibed` reads the raw body, checks `X-Vibed-Signature` in constant time, rejects test events unless the Vibed key is a `vbd_test_` key, inserts the event id into `webhook_events`, and only then applies it. An event id seen before returns `200` and does nothing. The id and the changes commit in one transaction, so an event that fails to apply is stored nowhere and Vibed's retry applies it.
 
 Realized loads a card only through a payment, so a load is created on `payment.completed` and nowhere else. `topup.completed` is stored and changes nothing. `card.otp` is acknowledged and its code is stored nowhere. An event for a card or payment that is not ours returns `200`.
 

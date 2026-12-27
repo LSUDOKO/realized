@@ -29,6 +29,19 @@ describe("readConfig", () => {
   });
 });
 
+describe("refusing Vibed's test events", () => {
+  const real = { NODE_ENV: "production", REALIZED_FAKES: "" };
+  it("follows the key, so a deployed sandbox hears its own webhooks", () => {
+    const key = (VIBED_API_KEY: string) =>
+      readConfig({ ...real, VIBED_API_KEY }).production;
+    expect(key("vbd_test_abc")).toBe(false);
+    expect(key("vbd_live_abc")).toBe(true);
+    // A key we can't place counts as live.
+    expect(key("something-else")).toBe(true);
+    expect(key("")).toBe(true);
+  });
+});
+
 describe("checkProduction", () => {
   const good = {
     appUrl: "https://realized.example",

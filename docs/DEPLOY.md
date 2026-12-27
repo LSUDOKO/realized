@@ -56,7 +56,7 @@ npx cf workers secrets update TELEGRAM_BOT_TOKEN --worker realized --type secret
 ## Check it
 
 1. `curl [your address]/api/config` answers 200. A 500 means a setting is missing: the Worker's log names it.
-2. Press **Send test event** in the Vibed dashboard. A `vbd_test_` key accepts it. Production mode refuses test events on purpose.
+2. Press **Send test event** in the Vibed dashboard. A deploy with a `vbd_test_` key accepts it. With a live key the app refuses test events on purpose.
 3. In the Cloudflare dashboard, open the Worker, then **Logs**. A line starting with `[cron]` appears every minute, with `"errors":[]`.
 4. Sign in with your own wallet.
 
@@ -71,7 +71,8 @@ Run the migration before the deploy. To go back, open the Worker's **Deployments
 
 ## Going live
 
-Replace `VIBED_API_KEY` and `VIBED_WEBHOOK_SECRET` with the live ones, using the command from step 7 with their names.
+1. Create a new, empty Neon database and run the migration on it. Sandbox purchases must not count on the leaderboard.
+2. Replace `DATABASE_URL`, `VIBED_API_KEY` and `VIBED_WEBHOOK_SECRET`, using the command from step 7 with their names.
 
 ## Every variable
 

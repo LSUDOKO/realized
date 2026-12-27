@@ -1,7 +1,7 @@
 import { parseUsd, type Usd } from "@/domain/money";
 
 export type Config = {
-  /** Test events are rejected and dev routes are off. */
+  /** Real money: a live Vibed key. Test events are refused. */
   production: boolean;
   /** Every outside system is a fake in this process. */
   fakes: boolean;
@@ -24,7 +24,10 @@ type Env = Record<string, string | undefined>;
 export function readConfig(env: Env): Config {
   const fakes = env.REALIZED_FAKES === "1";
   return {
-    production: env.NODE_ENV === "production" && !fakes,
+    production:
+      env.NODE_ENV === "production" &&
+      !fakes &&
+      !env.VIBED_API_KEY?.startsWith("vbd_test_"),
     fakes,
     webhookSecret: env.VIBED_WEBHOOK_SECRET || (fakes ? "whsec_fake" : ""),
     sessionSecret:
