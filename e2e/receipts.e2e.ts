@@ -1,5 +1,12 @@
-import { expect, test } from "@playwright/test";
-import { connect, expectAccessible, fund, loadCard, shoot } from "./helpers";
+import { expect } from "@playwright/test";
+import {
+  connect,
+  expectAccessible,
+  fund,
+  loadCard,
+  shoot,
+  test,
+} from "./helpers";
 
 test.describe("receipts", () => {
   test("lists a purchase, shares it, and takes it back", async ({
@@ -44,7 +51,7 @@ test.describe("receipts", () => {
       visitor.getByRole("heading", { level: 1, name: "Transport" }),
     ).toBeVisible();
     await expect(
-      visitor.getByText("Profit spent", { exact: true }),
+      visitor.getByRole("article").getByText("Profit spent", { exact: true }),
     ).toBeVisible();
     await expect(visitor.getByText("UBER TRIP")).toHaveCount(0);
     await expect(visitor).toHaveTitle(/USD of profit, spent on transport/);
@@ -98,6 +105,9 @@ test.describe("receipts", () => {
     await page.goto("/");
     await page
       .getByRole("region", { name: "Latest shared receipts" })
+      .getByRole("listitem")
+      // Other tests share receipts too, some from private traders.
+      .filter({ hasText: "Spent by @" })
       .getByRole("link")
       .first()
       .click();

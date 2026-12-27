@@ -1,5 +1,27 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  type Page,
+  type TestInfo,
+} from "@playwright/test";
+
+/** Fails any test whose pages break the content security policy. */
+export const test = base.extend<{ policy: undefined }>({
+  policy: [
+    async ({ context }, use) => {
+      const blocked: string[] = [];
+      context.on("console", (message) => {
+        if (/Content Security Policy/i.test(message.text())) {
+          blocked.push(message.text());
+        }
+      });
+      await use(undefined);
+      expect(blocked).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
 
 /** No serious or critical accessibility issue on the page as it is now. */
 export async function expectAccessible(page: Page): Promise<void> {

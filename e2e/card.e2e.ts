@@ -1,5 +1,12 @@
-import { expect, test } from "@playwright/test";
-import { connect, expectAccessible, fund, loadCard, shoot } from "./helpers";
+import { expect } from "@playwright/test";
+import {
+  connect,
+  expectAccessible,
+  fund,
+  loadCard,
+  shoot,
+  test,
+} from "./helpers";
 
 test.describe("virtual card page", () => {
   test("says how to get a card when there is none", async ({ page }) => {

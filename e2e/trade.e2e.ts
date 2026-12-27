@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { connect, expectAccessible, fund, shoot } from "./helpers";
+import { expect } from "@playwright/test";
+import { connect, expectAccessible, fund, shoot, test } from "./helpers";
 
 test.describe("terminal pages", () => {
   test("lists tokens, searches, and warns about a thin token", async ({
@@ -99,7 +99,8 @@ test.describe("terminal pages", () => {
     await expect(price).toHaveText(before);
 
     await page.goto("/trade/NotAToken1111111111111111111111111111111111");
-    await expect(page.getByRole("alert")).toBeVisible();
+    // Next keeps an alert of its own outside the page for screen readers.
+    await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Back to all tokens" }),
     ).toBeVisible();

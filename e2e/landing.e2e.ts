@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { connect, expectAccessible, fund, shoot } from "./helpers";
+import { expect } from "@playwright/test";
+import { connect, expectAccessible, fund, shoot, test } from "./helpers";
 
 test.describe("landing page", () => {
   test("shows the rule, real shared receipts and the top of the board", async ({
@@ -50,4 +50,15 @@ test.describe("landing page", () => {
         .getByRole("button", { name: "Connect demo wallet" }),
     ).toBeVisible();
   });
+});
+
+test("every answer carries the security headers", async ({ request }) => {
+  for (const path of ["/", "/trade", "/api/config", "/r/none", "/nowhere"]) {
+    const headers = (await request.get(path)).headers();
+    expect(headers["content-security-policy"], path).toContain(
+      "frame-ancestors 'none'",
+    );
+    expect(headers["x-content-type-options"], path).toBe("nosniff");
+    expect(headers["x-powered-by"], path).toBeUndefined();
+  }
 });
