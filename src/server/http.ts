@@ -53,6 +53,17 @@ export async function readJson(
   return body as Record<string, unknown>;
 }
 
+/** JSON with every bigint as a string: money never passes through a float. */
+export function json(body: unknown, init?: ResponseInit): Response {
+  const text = JSON.stringify(body, (_key, value) =>
+    typeof value === "bigint" ? value.toString() : value,
+  );
+  return new Response(text, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers },
+  });
+}
+
 type Handler<C> = (request: Request, context: C) => Promise<Response | object>;
 
 /** Wraps a route: origin check, JSON answers, and errors without internals. */
@@ -61,7 +72,7 @@ export function route<C = unknown>(handler: Handler<C>) {
     try {
       checkOrigin(request);
       const result = await handler(request, context);
-      return result instanceof Response ? result : Response.json(result);
+      return result instanceof Response ? result : json(result);
     } catch (error) {
       if (error instanceof HttpError) {
         return Response.json(

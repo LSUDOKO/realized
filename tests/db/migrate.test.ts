@@ -13,6 +13,7 @@ const TABLES = [
   "receipts",
   "rules",
   "schema_migrations",
+  "submissions",
   "sweeps",
   "trades",
   "users",

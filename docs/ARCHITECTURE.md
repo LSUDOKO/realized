@@ -50,6 +50,7 @@ Every outside system sits behind an interface in `src/ports/`. Each has a real a
 | `receipts` | A purchase's public slug, what it may show, whether it is shared |
 | `rules` | Position, trigger, share to sell, state |
 | `webhook_events` | Every event id we accepted, so each is applied once |
+| `submissions` | Every signed trade Vibed accepted, `pending` until the chain confirms it |
 | `auth_nonces` | One row per sign-in attempt: the nonce, its wallet and when it was used |
 
 Merchant names are private. A receipt shows a category and an amount unless the trader chooses to show the merchant. Card numbers, CVVs, wallet links and codes are never stored or logged.
