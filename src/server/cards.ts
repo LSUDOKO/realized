@@ -184,3 +184,50 @@ export async function unfreezeCard(
   await transitionCard(deps.db, deps.clock.now(), card.id, "unfreeze");
   return myCard(deps, session);
 }
+
+export type CardTransactionView = {
+  id: string;
+  description: string | null;
+  /** Signed: a purchase is negative, money coming back is positive. */
+  amount: Usd;
+  status: string;
+  declined: boolean;
+  declineReason: string | null;
+  date: number | null;
+  /** The profit this purchase realized. Null until we have scored it, and for declines. */
+  spentProfit: Usd | null;
+};
+
+/**
+ * The card's transactions, read live from Vibed and newest first, each with
+ * the profit we scored for it. `stale` is Vibed saying its list may be behind.
+ */
+export async function cardTransactions(
+  deps: Deps,
+  session: Session,
+): Promise<{ transactions: CardTransactionView[]; stale: boolean }> {
+  const card = await usableCard(deps, session);
+  const { rows, stale } = await viaVibed(() =>
+    deps.cards.cardTransactions(card.vibed_card_id),
+  );
+  const scored = await deps.db.query<{ id: string; spent_profit: string }>(
+    "SELECT id, spent_profit FROM card_transactions WHERE card_id = $1 AND kind = 'purchase'",
+    [card.id],
+  );
+  const profit = new Map(scored.map((row) => [row.id, row.spent_profit]));
+  return {
+    stale,
+    transactions: rows.map((row) => ({
+      id: row.id,
+      description: row.description,
+      amount: row.amount,
+      status: row.status,
+      declined: row.declineReason !== null || /declin/i.test(row.status),
+      declineReason: row.declineReason,
+      date: row.date,
+      spentProfit: profit.has(row.id)
+        ? (BigInt(profit.get(row.id) as string) as Usd)
+        : null,
+    })),
+  };
+}

@@ -71,3 +71,21 @@ export async function doublePrice(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Double it" }).click();
   await expect(price).not.toHaveText(before);
 }
+
+/** From a connected, funded wallet: buy, double the price, sell half, load the card. */
+export async function loadCard(page: Page, load = "100"): Promise<void> {
+  await buy(page, "WIF", "200");
+  await doublePrice(page);
+  await page.goto("/cash-out");
+  await page.getByRole("button", { name: "50%" }).click();
+  await page.getByRole("button", { name: "Sell and go to step 2" }).click();
+  await page
+    .getByLabel("Mobile number, with country code")
+    .fill("+14155550100");
+  await page.getByLabel("Amount to load, in USD").fill(load);
+  await page.getByRole("button", { name: "Create the payment" }).click();
+  await page.getByRole("button", { name: "Pay from the demo wallet" }).click();
+  await expect(
+    page.getByText("On your virtual card", { exact: true }),
+  ).toBeVisible();
+}

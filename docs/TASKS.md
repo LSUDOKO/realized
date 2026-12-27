@@ -65,7 +65,7 @@ Read [DESIGN.md](DESIGN.md) and `.claude/skills/frontend-design/SKILL.md` before
 - [x] **17. Shell and landing page.** Layout, type, colours, wallet connect, the landing page with a live leaderboard preview.
 - [x] **18. Terminal pages.** Token list, search, token page with a chart, buy and sell with a clear quote and fee.
 - [x] **19. Positions and cash-out.** Holdings with cost and gain, the two-signature cash-out with a visible state at every step and a resume path.
-- [ ] **20. Card page.** Order state, details reveal, Apple Pay and Google Pay link (button on a phone, QR on a computer), live codes, freeze, transactions.
+- [x] **20. Card page.** Order state, details reveal, Apple Pay and Google Pay link (button on a phone, QR on a computer), live codes, freeze, transactions.
 - [ ] **21. Receipts.** Private list, share switch, public receipt page, share image.
 - [ ] **22. Rules, leaderboard, profiles.** Rule editor on a position, leaderboard, public profile, copy exits.
   Check for 17 to 22: a Playwright test per page on the fakes, an axe scan with no serious issue, and screenshots at phone and desktop width in the pull request.
