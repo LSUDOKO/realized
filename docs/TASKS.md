@@ -46,7 +46,7 @@ Cloud tasks need no key and no login. They run on the fakes. Owner tasks are in 
 - [x] **12. Trading use cases.** Quote, build and submit through `VibedTerminal`, read the fill through `Chain`, write `trades`, update `positions`.
   Check: a test where the fill differs from the quote and the stored trade matches the fill.
 
-- [ ] **13. Cash-out use cases.** Start a sweep, sell, create the Vibed payment (card for the first, top-up after), record the transfer, finish on `payment.completed`, activate the card. Resume from any state.
+- [x] **13. Cash-out use cases.** Start a sweep, sell, create the Vibed payment (card for the first, top-up after), record the transfer, finish on `payment.completed`, activate the card. Resume from any state.
   Check: a test walks the whole path on the fakes, and one test per failure: abandoned after the sell, expired, underpaid, card cancelled.
 
 - [ ] **14. Exit rules and the tick.** Create, list, cancel. `/api/cron/tick` behind `CRON_SECRET`: fire rules once, poll open payments and activating cards. `Notifier` port with the Telegram adapter and fake.

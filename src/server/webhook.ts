@@ -169,6 +169,36 @@ async function applyEvent(tx: Db, now: number, event: VibedEvent) {
   }
 }
 
+/**
+ * Applies a payment's status to its sweep. The webhook and the poll both
+ * come through here, so whichever arrives first wins and the other is a
+ * no-op.
+ */
+export async function applyPayment(tx: Db, now: number, payment: Payment) {
+  switch (payment.status) {
+    case "completed":
+      return paymentCompleted(tx, now, payment);
+    case "failed":
+      return paymentEnded(tx, now, "payment.failed", payment);
+    case "expired":
+      return paymentEnded(tx, now, "payment.expired", payment);
+    case "underpaid":
+      return paymentEnded(tx, now, "payment.underpaid", payment);
+    case "paid":
+    case "processing": {
+      const sweep = await sweepFor(tx, payment);
+      if (sweep) {
+        await tryTransition(() =>
+          transitionSweep(tx, now, sweep.id, "transfer_confirmed"),
+        );
+      }
+      return;
+    }
+    case "waiting":
+      return;
+  }
+}
+
 async function paymentCompleted(tx: Db, now: number, payment: Payment) {
   const sweep = await sweepFor(tx, payment);
   if (!sweep?.card_id) return;
