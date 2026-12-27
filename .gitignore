@@ -49,3 +49,6 @@ next-env.d.ts
 graphify-out/
 test-results/
 playwright-report/
+/dist/
+.vinext/
+.cloudflare/
