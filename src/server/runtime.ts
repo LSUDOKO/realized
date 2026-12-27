@@ -54,12 +54,13 @@ function required(name: string): string {
 }
 
 /** Telegram when a bot token is set. Otherwise alerts stay in the app. */
-async function notifier() {
-  const { createTelegramNotifier, silentNotifier } = await import(
+async function notifier(demo = false) {
+  const { createTelegramNotifier, FakeNotifier, silentNotifier } = await import(
     "@/adapters/notifier/telegram"
   );
   const token = process.env.TELEGRAM_BOT_TOKEN;
-  return token ? createTelegramNotifier({ token }) : silentNotifier;
+  if (token) return createTelegramNotifier({ token });
+  return demo ? new FakeNotifier() : silentNotifier;
 }
 
 async function buildReal(): Promise<Runtime> {
@@ -156,7 +157,7 @@ async function buildFakes(): Promise<Runtime> {
       fetch: market.fetch,
     }),
     chain,
-    notifier: await notifier(),
+    notifier: await notifier(true),
     config,
   };
   vibed.onWebhook((rawBody, headers) =>

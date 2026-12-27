@@ -184,8 +184,9 @@ const DEMO: DemoTrader[] = [
     ],
     share: 3,
     rules: [
-      [20_000, 5000],
-      [50_000, 10_000],
+      // Bought at 32% of today's price, so anything under about 3x has passed.
+      [40_000, 5000],
+      [100_000, 10_000],
     ],
   },
   {
