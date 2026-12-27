@@ -6,6 +6,7 @@ import {
   VibedError,
   type VibedSandbox,
 } from "@/ports/vibed-cards";
+import { createCaller } from "./http";
 import {
   asObject,
   parseCard,
@@ -16,8 +17,6 @@ import {
   parseTransactions,
 } from "./wire";
 
-export const VIBED_BASE_URL = "https://vibed.cards/api/v1";
-
 type Options = {
   /** vbd_test_… or vbd_live_…. Server only. */
   apiKey: string;
@@ -25,38 +24,12 @@ type Options = {
   baseUrl?: string;
 };
 
-type Call = {
-  method?: "GET" | "POST";
-  body?: unknown;
-  idempotencyKey?: string;
-  /** /pricing needs no key, so it sends none. */
-  anonymous?: boolean;
-};
-
 export function createVibedCards(options: Options): VibedCards & VibedSandbox {
-  const fetcher = options.fetch ?? fetch;
-  const baseUrl = options.baseUrl ?? VIBED_BASE_URL;
-
-  async function call(path: string, init: Call = {}): Promise<unknown> {
-    const headers: Record<string, string> = { Accept: "application/json" };
-    if (!init.anonymous) headers.Authorization = `Bearer ${options.apiKey}`;
-    if (init.body !== undefined) headers["Content-Type"] = "application/json";
-    if (init.idempotencyKey) headers["Idempotency-Key"] = init.idempotencyKey;
-    const response = await fetcher(`${baseUrl}${path}`, {
-      method: init.method ?? "GET",
-      headers,
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-    });
-    const text = await response.text();
-    let json: unknown = null;
-    try {
-      json = text ? JSON.parse(text) : null;
-    } catch {
-      json = null;
-    }
-    if (!response.ok) throw toError(response, json);
-    return json;
-  }
+  const call = createCaller({
+    auth: { Authorization: `Bearer ${options.apiKey}` },
+    fetch: options.fetch,
+    baseUrl: options.baseUrl,
+  });
 
   const post = (path: string, body?: unknown, idempotencyKey?: string) =>
     call(path, { method: "POST", body: body ?? {}, idempotencyKey });
@@ -194,30 +167,4 @@ function optionalUsd(value: unknown): Usd | null {
   return typeof value === "number" || typeof value === "string"
     ? parseUsd(value)
     : null;
-}
-
-// GUESS: error bodies look like { "error": "CODE", "message": "…" } or
-// { "error": { "code": "CODE", "message": "…" } }. Both are read.
-function toError(response: Response, json: unknown): VibedError {
-  let code = `HTTP_${response.status}`;
-  let message = response.statusText || code;
-  if (typeof json === "object" && json !== null) {
-    const body = json as Record<string, unknown>;
-    const error = body.error;
-    if (typeof error === "string") code = error;
-    if (typeof body.code === "string") code = body.code;
-    if (typeof body.message === "string") message = body.message;
-    if (typeof error === "object" && error !== null) {
-      const inner = error as Record<string, unknown>;
-      if (typeof inner.code === "string") code = inner.code;
-      if (typeof inner.message === "string") message = inner.message;
-    }
-  }
-  const retryAfter = Number(response.headers.get("Retry-After"));
-  return new VibedError(
-    response.status,
-    code,
-    message,
-    Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
-  );
 }

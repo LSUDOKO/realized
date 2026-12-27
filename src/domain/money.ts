@@ -12,7 +12,11 @@ export type Token = {
   readonly decimals: number;
 };
 
+/** Pico-dollars (12 decimals) per whole token. A rate, not an amount of money. */
+export type Price = Brand<bigint, "Price">;
+
 export const USD_DECIMALS = 6;
+export const PRICE_DECIMALS = 12;
 export const ZERO_USD = 0n as Usd;
 export const ZERO_TOKENS = 0n as TokenAmount;
 
@@ -166,4 +170,37 @@ export function mulDiv<T extends bigint>(
     return quotient as T;
   }
   return (product < 0n ? quotient - 1n : quotient + 1n) as T;
+}
+
+/** Parses a terminal price such as 0.000021 or 1.92. */
+export function parsePrice(value: number | string): Price {
+  const price = parseDecimal(value, PRICE_DECIMALS);
+  if (price < 0n) throw new RangeError(`A price can't be negative: ${value}`);
+  return price as Price;
+}
+
+export function priceToDecimal(price: Price): string {
+  return formatDecimal(price, PRICE_DECIMALS);
+}
+
+const PICO_PER_MICRO = 10n ** BigInt(PRICE_DECIMALS - USD_DECIMALS);
+
+/** What an amount of a token is worth at a price, rounded toward zero. */
+export function valueAt(
+  amount: TokenAmount,
+  decimals: number,
+  price: Price,
+): Usd {
+  return ((amount * price) / (10n ** BigInt(decimals) * PICO_PER_MICRO)) as Usd;
+}
+
+/** How many tokens a dollar amount buys at a price, rounded toward zero. */
+export function tokensFor(
+  amount: Usd,
+  decimals: number,
+  price: Price,
+): TokenAmount {
+  if (price <= 0n) throw new RangeError("The price must be positive");
+  return ((amount * 10n ** BigInt(decimals) * PICO_PER_MICRO) /
+    price) as TokenAmount;
 }
