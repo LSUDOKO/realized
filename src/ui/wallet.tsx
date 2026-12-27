@@ -40,7 +40,11 @@ type WalletState = {
   wallet: string | null;
   busy: boolean;
   error: string | null;
-  connect(): Promise<void>;
+  /** Set when the trader has to pick a wallet, or has none. Empty means none. */
+  choices: string[] | null;
+  /** Without a name it uses the only wallet, or asks which one. */
+  connect(name?: string): Promise<void>;
+  closeChoices(): void;
   disconnect(): Promise<void>;
   signTransaction(transaction: string): Promise<string>;
 };
@@ -139,13 +143,19 @@ function findWallets(): StandardWallet[] {
   );
 }
 
-async function standardSigner(): Promise<Signer> {
-  const [wallet] = findWallets();
-  if (!wallet) {
-    throw new Error(
-      "No Solana wallet was found in this browser. Install one, such as Phantom or Solflare, and reload.",
-    );
-  }
+/** The wallet the trader picked last, so a reload doesn't ask again. */
+const WALLET_KEY = "realized.wallet";
+
+/** The wallet to use, or the names to choose from. */
+function pickWallet(name?: string): StandardWallet | string[] {
+  const wallets = findWallets();
+  const wanted = name ?? localStorage.getItem(WALLET_KEY);
+  const known = wallets.find((wallet) => wallet.name === wanted);
+  if (known) return known;
+  return wallets.length === 1 ? wallets[0] : wallets.map((w) => w.name);
+}
+
+async function standardSigner(wallet: StandardWallet): Promise<Signer> {
   type Call<I, O> = (input: I) => Promise<O>;
   const connect = wallet.features["standard:connect"]?.connect as Call<
     unknown,
@@ -186,6 +196,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [signer, setSigner] = useState<Signer | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [choices, setChoices] = useState<string[] | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -205,49 +216,73 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  /** Null when the trader has to choose first. */
   const open = useCallback(
-    async (): Promise<Signer> =>
-      config?.fakes ? demoSigner() : standardSigner(),
+    async (name?: string): Promise<Signer | null> => {
+      if (config?.fakes) return demoSigner();
+      const picked = pickWallet(name);
+      if (Array.isArray(picked)) {
+        setChoices(picked);
+        return null;
+      }
+      const opened = await standardSigner(picked);
+      localStorage.setItem(WALLET_KEY, picked.name);
+      return opened;
+    },
     [config],
   );
 
-  const connect = useCallback(async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const next = await open();
-      const { nonce, message } = await api<{ nonce: string; message: string }>(
-        "/api/auth/nonce",
-        {
+  const connect = useCallback(
+    async (name?: string) => {
+      setBusy(true);
+      setError(null);
+      setChoices(null);
+      try {
+        const next = await open(name);
+        if (!next) return;
+        const { nonce, message } = await api<{
+          nonce: string;
+          message: string;
+        }>("/api/auth/nonce", {
           wallet: next.address,
-        },
-      );
-      const signature = await next.signMessage(
-        new TextEncoder().encode(message),
-      );
-      const session = await api<{ wallet: string }>("/api/auth/verify", {
-        wallet: next.address,
-        nonce,
-        signature: base58Encode(signature),
-      });
-      setSigner(next);
-      setWallet(session.wallet);
-    } catch (cause) {
-      setError(messageOf(cause));
-    } finally {
-      setBusy(false);
-    }
-  }, [open]);
+        });
+        const signature = await next.signMessage(
+          new TextEncoder().encode(message),
+        );
+        const session = await api<{ wallet: string }>("/api/auth/verify", {
+          wallet: next.address,
+          nonce,
+          signature: base58Encode(signature),
+        });
+        setSigner(next);
+        setWallet(session.wallet);
+      } catch (cause) {
+        setError(messageOf(cause));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [open],
+  );
 
   const disconnect = useCallback(async () => {
     await api("/api/auth/signout", {}).catch(() => {});
+    // Signing out is how a trader changes wallets.
+    localStorage.removeItem(WALLET_KEY);
     setSigner(null);
     setWallet(null);
   }, []);
 
+  const closeChoices = useCallback(() => setChoices(null), []);
+
   const signTransaction = useCallback(
     async (transaction: string) => {
       const current = signer ?? (await open());
+      if (!current) {
+        throw new Error(
+          "The wallet you signed in with was not found in this browser. Nothing was signed.",
+        );
+      }
       if (wallet && current.address !== wallet) {
         throw new Error(
           "The wallet in this browser is not the one you signed in with. Connect again.",
@@ -266,11 +301,24 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       wallet,
       busy,
       error,
+      choices,
       connect,
+      closeChoices,
       disconnect,
       signTransaction,
     }),
-    [ready, config, wallet, busy, error, connect, disconnect, signTransaction],
+    [
+      ready,
+      config,
+      wallet,
+      busy,
+      error,
+      choices,
+      connect,
+      closeChoices,
+      disconnect,
+      signTransaction,
+    ],
   );
   return <Context.Provider value={state}>{children}</Context.Provider>;
 }
