@@ -53,6 +53,15 @@ function required(name: string): string {
   return value;
 }
 
+/** Telegram when a bot token is set. Otherwise alerts stay in the app. */
+async function notifier() {
+  const { createTelegramNotifier, silentNotifier } = await import(
+    "@/adapters/notifier/telegram"
+  );
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  return token ? createTelegramNotifier({ token }) : silentNotifier;
+}
+
 async function buildReal(): Promise<Runtime> {
   const [
     { createNeonDb },
@@ -85,6 +94,7 @@ async function buildReal(): Promise<Runtime> {
         terminalKey: required("VIBED_TERMINAL_KEY"),
       }),
       chain: createRpcChain({ url: required("SOLANA_RPC_URL") }),
+      notifier: await notifier(),
       config,
     },
   };
@@ -146,6 +156,7 @@ async function buildFakes(): Promise<Runtime> {
       fetch: market.fetch,
     }),
     chain,
+    notifier: await notifier(),
     config,
   };
   vibed.onWebhook((rawBody, headers) =>

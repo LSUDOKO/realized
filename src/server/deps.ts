@@ -1,6 +1,7 @@
 import type { Chain } from "@/ports/chain";
 import type { Clock } from "@/ports/clock";
 import type { Db } from "@/ports/db";
+import type { Notifier } from "@/ports/notifier";
 import type { VibedCards } from "@/ports/vibed-cards";
 import type { VibedTerminal } from "@/ports/vibed-terminal";
 import type { Config } from "./config";
@@ -12,5 +13,6 @@ export type Deps = {
   cards: VibedCards;
   terminal: VibedTerminal;
   chain: Chain;
+  notifier: Notifier;
   config: Config;
 };

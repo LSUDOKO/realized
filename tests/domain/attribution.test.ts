@@ -291,16 +291,20 @@ describe("property: spent profit stays between zero and realized profit", () => 
     };
   }
 
+  // Plain comparisons: a message is built only when a check fails. Going
+  // through expect() for every one made this test take seconds.
   function check(ledger: Ledger, realized: Usd, seed: number, step: number) {
-    const where = `seed ${seed}, step ${step}`;
+    const must = (ok: boolean, what: string) => {
+      if (!ok) throw new Error(`${what} (seed ${seed}, step ${step})`);
+    };
     const drawnFrom = new Map<string, bigint>();
     const profitFrom = new Map<string, bigint>();
     for (const p of ledger.purchases) {
       let drawn = 0n;
       for (const draw of p.draws) {
-        expect(draw.drawn, where).toBeGreaterThan(0n);
-        expect(draw.profit, where).toBeGreaterThanOrEqual(0n);
-        expect(draw.profit, where).toBeLessThanOrEqual(draw.drawn);
+        must(draw.drawn > 0n, "a draw is positive");
+        must(draw.profit >= 0n, "a draw's profit is not negative");
+        must(draw.profit <= draw.drawn, "a draw has no more profit than money");
         drawn += draw.drawn;
         drawnFrom.set(
           draw.loadId,
@@ -311,23 +315,27 @@ describe("property: spent profit stays between zero and realized profit", () => 
           (profitFrom.get(draw.loadId) ?? 0n) + draw.profit,
         );
       }
-      expect(p.refunded, where).toBeGreaterThanOrEqual(0n);
-      expect(p.refunded, where).toBeLessThanOrEqual(p.amount);
-      expect(drawn, where).toBeLessThanOrEqual(p.amount - p.refunded);
+      must(
+        p.refunded >= 0n && p.refunded <= p.amount,
+        "a refund fits its purchase",
+      );
+      must(drawn <= p.amount - p.refunded, "draws fit what is still spent");
     }
     for (const load of ledger.loads) {
-      expect(load.remaining, where).toBeGreaterThanOrEqual(0n);
+      must(load.remaining >= 0n, "a load's remainder is not negative");
       // Every micro-dollar of a load is either still on it or drawn.
-      expect(load.remaining + (drawnFrom.get(load.id) ?? 0n), where).toBe(
-        load.amount,
+      must(
+        load.remaining + (drawnFrom.get(load.id) ?? 0n) === load.amount,
+        "a load's draws plus its remainder equal its amount",
       );
-      expect(profitFrom.get(load.id) ?? 0n, where).toBeLessThanOrEqual(
-        load.profit,
+      must(
+        (profitFrom.get(load.id) ?? 0n) <= load.profit,
+        "a load gives no more profit than it has",
       );
     }
     const spent = totalSpentProfit(ledger);
-    expect(spent, where).toBeGreaterThanOrEqual(0n);
-    expect(spent, where).toBeLessThanOrEqual(realized);
+    must(spent >= 0n, "spent profit is not negative");
+    must(spent <= realized, "spent profit is at most realized profit");
   }
 
   it("holds over 300 random histories, and replays change nothing", () => {

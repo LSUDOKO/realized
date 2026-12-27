@@ -103,6 +103,9 @@ quoted ─sell signed and confirmed→ sold ─payment created→ paying ─tran
 - A rule belongs to one position: trigger (a multiple of average cost, or a USD price) and a share to sell.
 - `/api/cron/tick` runs every minute behind a shared secret. It reads prices through `VibedTerminal`, and marks a rule `fired` once when its trigger is crossed.
 - A fired rule sends one alert with a link to a pre-filled cash-out. The trader signs. Nothing sells on its own.
+- A rule moves `active → fired → done`. It is `done` once its cash-out has sold. The trader can cancel it, or arm a fired rule again.
+- The alert goes to Telegram when the trader has saved a chat, and always shows in the app. A Telegram failure does not stop a rule from firing.
+- The tick also settles trades the chain confirmed late, polls open payments and cards waiting to switch on, and closes cash-outs nobody came back to. Each step runs even if another fails.
 - "Copy exits" copies a public trader's rule shapes (trigger multiple and share) onto the follower's own positions. It never copies amounts or entries.
 
 ## Sign-in
