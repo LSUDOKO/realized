@@ -8,6 +8,7 @@ import { getSharedReceipt } from "@/server/profiles";
 import { getDeps } from "@/server/runtime";
 import { BtnLink, Sheet } from "@/ui/kit";
 import { ReceiptSlip } from "@/ui/receipt";
+import { ShareLinks } from "@/ui/share-links";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -89,11 +90,19 @@ async function Receipt({ params }: Props) {
           the shop shows only if the owner chose to show it.
         </p>
         <div className="flex flex-wrap gap-2">
-          <BtnLink href="/leaderboard">See the leaderboard</BtnLink>
-          <BtnLink href="/" tone="quiet">
-            What is Realized?
+          <BtnLink href="/" tone="red">
+            Make your own
+          </BtnLink>
+          <BtnLink href="/leaderboard" tone="quiet">
+            See the leaderboard
           </BtnLink>
         </div>
+        <ShareLinks
+          url={
+            new URL(`/r/${receipt.slug}`, (await getDeps()).config.appUrl).href
+          }
+          text={`${fmtUsd(receipt.spentProfit)} USD of profit, spent on ${receipt.category.toLowerCase()}. Paper gains don't count.`}
+        />
       </div>
     </div>
   );

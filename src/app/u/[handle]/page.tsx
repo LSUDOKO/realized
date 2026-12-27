@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { fmtDate, fmtShare, fmtUsd } from "@/domain/format";
@@ -80,6 +81,21 @@ async function Profile({ params }: Props) {
             <Line label="Rank, all time">
               {profile.rank === null ? "–" : `#${profile.rank}`}
             </Line>
+            <Rule />
+            <div className="flex flex-wrap gap-x-4 text-sm">
+              {[
+                ["This week's recap", profile.week],
+                ["Last week's recap", profile.lastWeek],
+              ].map(([label, week]) => (
+                <Link
+                  key={week}
+                  href={`/u/${profile.handle}/week/${week}`}
+                  className="flex min-h-11 items-center underline underline-offset-4"
+                >
+                  {label}
+                </Link>
+              ))}
+            </div>
           </Sheet>
 
           <section aria-labelledby="exits-title">
