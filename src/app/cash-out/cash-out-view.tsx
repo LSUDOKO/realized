@@ -1,0 +1,874 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { fmtDate, fmtTokens, fmtUsd } from "@/domain/format";
+import { parseTokenDecimal, parseUsd, type Usd } from "@/domain/money";
+import { paymentCost } from "@/domain/pricing";
+import { unitsToText } from "@/ui/amount";
+import { api, messageOf } from "@/ui/api";
+import { Btn, BtnLink, cx, Line, Note, Sheet } from "@/ui/kit";
+import { NeedWallet } from "@/ui/need-wallet";
+import { Qr } from "@/ui/qr";
+import { refreshAll } from "@/ui/refresh";
+import { OpenSweeps } from "@/ui/sweeps";
+import type {
+  CashOutQuote,
+  Rule as ExitRule,
+  Portfolio,
+  Quote,
+  Settlement,
+  Sweep,
+} from "@/ui/types";
+import { useLoad } from "@/ui/use-load";
+import { useWallet } from "@/ui/wallet";
+
+type Built = { transaction: string; fingerprint: string };
+type Stage = "todo" | "now" | "done" | "stopped";
+
+/** One numbered step with its state in words, never colour alone. */
+function Step({
+  number,
+  title,
+  stage,
+  children,
+}: {
+  number: number;
+  title: string;
+  stage: Stage;
+  children?: React.ReactNode;
+}) {
+  const word = {
+    todo: "Not started",
+    now: "In progress",
+    done: "Done",
+    stopped: "Stopped",
+  }[stage];
+  return (
+    <li
+      className={cx(
+        "border-t border-dashed border-line py-4 first:border-t-0",
+        stage === "todo" && "text-faded",
+      )}
+    >
+      <div className="flex items-baseline gap-3">
+        <span
+          aria-hidden="true"
+          className={cx(
+            "num flex h-7 w-7 shrink-0 items-center justify-center self-center border text-sm font-semibold",
+            stage === "done" ? "border-ink bg-ink text-paper" : "border-ink/60",
+          )}
+        >
+          {number}
+        </span>
+        <h2 className="text-lg font-semibold">
+          <span className="sr-only">Step {number}: </span>
+          {title}
+        </h2>
+        <span className="num ml-auto text-xs">{word}</span>
+      </div>
+      {children ? <div className="mt-3 sm:pl-10">{children}</div> : null}
+    </li>
+  );
+}
+
+/* ---------- step 1, before a cash-out exists ---------- */
+
+function StartForm({
+  wallet,
+  onStarted,
+}: {
+  wallet: string;
+  onStarted: (sweepId: string, problem: string | null) => void;
+}) {
+  const params = useSearchParams();
+  const { signTransaction } = useWallet();
+  const ruleId = params.get("rule");
+  const portfolio = useLoad(`portfolio:${wallet}`, () =>
+    api<Portfolio>("/api/portfolio"),
+  );
+  const rules = useLoad(ruleId ? `rules:${wallet}` : null, () =>
+    api<{ rules: ExitRule[] }>("/api/rules"),
+  );
+  const rule = rules.data?.rules.find((r) => r.id === ruleId) ?? null;
+
+  const positions = portfolio.data?.positions ?? [];
+  const [mint, setMint] = useState(params.get("mint") ?? "");
+  const [text, setText] = useState("");
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [working, setWorking] = useState<string | null>(null);
+
+  // An exit rule that fired names the token and the share to sell.
+  useEffect(() => {
+    if (!rule) return;
+    setMint(rule.mint);
+    setText(unitsToText(BigInt(rule.sellAmount), rule.decimals));
+  }, [rule]);
+  useEffect(() => {
+    if (!mint && positions.length > 0) setMint(positions[0].mint);
+  }, [mint, positions]);
+
+  const position = positions.find((p) => p.mint === mint) ?? null;
+  let units: string | null = null;
+  let typo: string | null = null;
+  if (position && text.trim() !== "") {
+    try {
+      const parsed = parseTokenDecimal(text.trim(), position.decimals);
+      if (parsed <= 0n) typo = "Enter an amount above zero.";
+      else units = parsed.toString();
+    } catch {
+      typo = "Enter a number, like 250 or 2.5.";
+    }
+  }
+
+  useEffect(() => {
+    setQuote(null);
+    setProblem(null);
+    if (!units || !mint) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      api<Quote>("/api/trades/quote", {
+        wallet,
+        mint,
+        side: "sell",
+        amount: units,
+      })
+        .then((next) => live && setQuote(next))
+        .catch((cause) => live && setProblem(messageOf(cause)));
+    }, 300);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [wallet, mint, units]);
+
+  async function start() {
+    if (!units) return;
+    let sweepId: string | null = null;
+    let failure: string | null = null;
+    try {
+      setWorking("Building the sale");
+      const started = await api<{ sweep: Sweep } & Built>("/api/sweeps", {
+        wallet,
+        mint,
+        amount: units,
+        ...(rule ? { ruleId: rule.id } : {}),
+      });
+      sweepId = started.sweep.id;
+      failure = await signAndSell(
+        started.sweep.id,
+        started,
+        signTransaction,
+        setWorking,
+      );
+    } catch (cause) {
+      failure = `${messageOf(cause)} Nothing was sold.`;
+    } finally {
+      setWorking(null);
+      refreshAll();
+    }
+    if (sweepId) onStarted(sweepId, failure);
+    else setProblem(failure);
+  }
+
+  if (portfolio.error) return <Note tone="error">{portfolio.error}</Note>;
+  if (!portfolio.data)
+    return <p className="text-faded">Loading your positions.</p>;
+  if (positions.length === 0) {
+    return (
+      <Sheet className="max-w-md">
+        <p className="mb-4">You hold no tokens to cash out. Buy one first.</p>
+        <BtnLink href="/trade">Find a token</BtnLink>
+      </Sheet>
+    );
+  }
+
+  return (
+    <Sheet torn className="max-w-xl">
+      <ol>
+        <Step number={1} title="Sell a token" stage="now">
+          {rule ? (
+            <div className="mb-3">
+              <Note>
+                Your exit rule fired: sell {rule.shareBps / 100}% of your{" "}
+                {rule.symbol} {rule.trigger}. The amount is filled in. You can
+                change it.
+              </Note>
+            </div>
+          ) : null}
+          <label
+            htmlFor="cash-token"
+            className="mb-1 block text-sm font-semibold"
+          >
+            Token
+          </label>
+          <select
+            id="cash-token"
+            value={mint}
+            onChange={(event) => {
+              setMint(event.target.value);
+              setText("");
+            }}
+            className="num min-h-11 w-full border border-ink/60 bg-paper px-3"
+          >
+            {positions.map((p) => (
+              <option key={p.mint} value={p.mint}>
+                {p.symbol}: you hold {fmtTokens(p.balance, p.decimals)}
+              </option>
+            ))}
+          </select>
+
+          <label
+            htmlFor="cash-amount"
+            className="mt-4 mb-1 block text-sm font-semibold"
+          >
+            Amount to sell{position ? `, in ${position.symbol}` : ""}
+          </label>
+          <input
+            id="cash-amount"
+            inputMode="decimal"
+            autoComplete="off"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            placeholder="0"
+            className="num min-h-11 w-full border border-ink/60 bg-paper px-3 text-right text-lg placeholder:text-faded"
+          />
+          {position ? (
+            <div className="mt-2 flex gap-2">
+              {[25, 50, 100].map((percent) => (
+                <Btn
+                  key={percent}
+                  tone="quiet"
+                  className="flex-1"
+                  onClick={() =>
+                    setText(
+                      unitsToText(
+                        (BigInt(position.balance) * BigInt(percent)) / 100n,
+                        position.decimals,
+                      ),
+                    )
+                  }
+                >
+                  {percent}%
+                </Btn>
+              ))}
+            </div>
+          ) : null}
+
+          <div aria-live="polite" className="mt-3">
+            {quote ? (
+              <>
+                <Line label="You get, about" strong>
+                  {fmtUsd(quote.amountOut)} USDC
+                </Line>
+                <Line label="At least">{fmtUsd(quote.minAmountOut)} USDC</Line>
+                <Line label="Fee, already taken out">
+                  {fmtUsd(quote.feeOut)} USDC
+                </Line>
+              </>
+            ) : (
+              <p className="py-1 text-sm text-faded">
+                {typo ??
+                  problem ??
+                  "Enter an amount to see what the sale brings in."}
+              </p>
+            )}
+          </div>
+          {quote && problem ? (
+            <div className="mt-2">
+              <Note tone="error">{problem}</Note>
+            </div>
+          ) : null}
+          <Btn
+            tone="red"
+            className="mt-3 w-full"
+            disabled={!quote || working !== null}
+            onClick={start}
+          >
+            {working ?? "Sell and go to step 2"}
+          </Btn>
+        </Step>
+        <Step number={2} title="Load your virtual card" stage="todo" />
+      </ol>
+    </Sheet>
+  );
+}
+
+/** Signs a built sale and submits it. Returns what went wrong, or null. */
+async function signAndSell(
+  sweepId: string,
+  built: Built,
+  signTransaction: (transaction: string) => Promise<string>,
+  say: (text: string) => void,
+): Promise<string | null> {
+  let sent = false;
+  try {
+    say("Waiting for your signature");
+    const signedTransaction = await signTransaction(built.transaction);
+    say("Sending the sale");
+    const { settlement } = await api<{ settlement: Settlement }>(
+      `/api/sweeps/${sweepId}/sell`,
+      {
+        fingerprint: built.fingerprint,
+        signedTransaction,
+      },
+    );
+    sent = true;
+    if (settlement.status === "failed") {
+      return `The sale failed on the network (${settlement.error}). Nothing was sold.`;
+    }
+    return null;
+  } catch (cause) {
+    return sent
+      ? `${messageOf(cause)} The sale was sent. This page shows its state.`
+      : `${messageOf(cause)} Nothing was sold.`;
+  }
+}
+
+/* ---------- a cash-out that exists ---------- */
+
+function LoadForm({
+  sweep,
+  quote,
+  onDone,
+}: {
+  sweep: Sweep;
+  quote: CashOutQuote;
+  onDone: (error?: string) => void;
+}) {
+  const [cardType, setCardType] = useState<"standard" | "online">(
+    quote.cardType,
+  );
+  const option = quote.options[cardType] ?? quote.options[quote.cardType];
+  const most = option?.maxLoad ?? null;
+  const [text, setText] = useState(most ? unitsToText(BigInt(most), 6) : "");
+  const [phone, setPhone] = useState("");
+  const [working, setWorking] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const cards = Object.values(quote.options);
+  const none = cards.every((card) => card.maxLoad === null);
+  const smallest = cards.reduce(
+    (least, card) =>
+      BigInt(card.minLoad) < least ? BigInt(card.minLoad) : least,
+    BigInt(cards[0]?.minLoad ?? 0),
+  );
+
+  if (none || !option) {
+    return (
+      <>
+        <Note>
+          This sale brought in {fmtUsd(quote.proceeds)} USDC. The smallest load
+          is {fmtUsd(smallest)} USD plus fees, so it can&rsquo;t go on the card.
+          The USDC is in your wallet.
+        </Note>
+        <Btn
+          tone="quiet"
+          className="mt-3"
+          onClick={() =>
+            api(`/api/sweeps/${sweep.id}/keep`, {}).then(
+              () => onDone(),
+              (e) => onDone(messageOf(e)),
+            )
+          }
+        >
+          Keep the USDC and close
+        </Btn>
+      </>
+    );
+  }
+
+  const prices = {
+    cardIssue: BigInt(option.prices.cardIssue) as Usd,
+    topupFeePpm: BigInt(option.prices.topupFeePpm),
+    topupFixedFee: BigInt(option.prices.topupFixedFee) as Usd,
+    topupMin: BigInt(option.prices.topupMin) as Usd,
+    firstTopupMin: BigInt(option.prices.firstTopupMin) as Usd,
+  };
+  let amount: Usd | null = null;
+  let typo: string | null = null;
+  try {
+    if (text.trim() !== "") amount = parseUsd(text.trim());
+  } catch {
+    typo = "Enter a number, like 50 or 50.25.";
+  }
+  if (amount !== null && amount < BigInt(option.minLoad)) {
+    typo = `The smallest load is ${fmtUsd(option.minLoad)} USD.`;
+  } else if (amount !== null && most !== null && amount > BigInt(most)) {
+    typo = `The most this sale can load is ${fmtUsd(most)} USD.`;
+  }
+  const valid = amount !== null && typo === null && most !== null;
+  const cost =
+    valid && amount !== null ? paymentCost(prices, amount, quote.first) : null;
+  const needsPhone = quote.first && cardType === "standard";
+  const phoneOk = /^\+[1-9]\d{6,14}$/.test(phone.trim());
+
+  async function pay() {
+    if (amount === null) return;
+    setWorking(true);
+    setProblem(null);
+    try {
+      await api(`/api/sweeps/${sweep.id}/pay`, {
+        loadAmount: amount.toString(),
+        ...(quote.first ? { cardType } : {}),
+        ...(needsPhone ? { phone: phone.trim() } : {}),
+      });
+      onDone();
+    } catch (cause) {
+      setProblem(`${messageOf(cause)} No money moved.`);
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  return (
+    <>
+      {quote.first ? (
+        <fieldset className="mb-4">
+          <legend className="mb-1 text-sm font-semibold">
+            This is your first load, so it orders your virtual card
+          </legend>
+          {(
+            [
+              [
+                "standard",
+                "Standard virtual card",
+                "Works online and in Apple Pay and Google Pay. Needs your mobile number.",
+              ],
+              [
+                "online",
+                "Online virtual card",
+                "Works online only. No mobile number.",
+              ],
+            ] as const
+          ).map(([value, name, detail]) => (
+            <label
+              key={value}
+              className="flex min-h-11 cursor-pointer items-start gap-3 border-t border-dashed border-line py-2"
+            >
+              <input
+                type="radio"
+                name="card-type"
+                value={value}
+                checked={cardType === value}
+                onChange={() => {
+                  setCardType(value);
+                  const next = quote.options[value]?.maxLoad;
+                  setText(next ? unitsToText(BigInt(next), 6) : "");
+                }}
+                className="mt-1 h-4 w-4 accent-[var(--ink)]"
+              />
+              <span>
+                <span className="block text-sm font-semibold">{name}</span>
+                <span className="block text-sm text-faded">{detail}</span>
+              </span>
+            </label>
+          ))}
+          <p className="mt-1 text-xs text-faded">
+            Vibed sets each card&rsquo;s price. It is part of the total below.
+          </p>
+        </fieldset>
+      ) : null}
+
+      {needsPhone ? (
+        <div className="mb-4">
+          <label
+            htmlFor="card-phone"
+            className="mb-1 block text-sm font-semibold"
+          >
+            Mobile number, with country code
+          </label>
+          <input
+            id="card-phone"
+            type="tel"
+            autoComplete="tel"
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            placeholder="+14155550100"
+            aria-describedby="card-phone-note"
+            className="num min-h-11 w-full border border-ink/60 bg-paper px-3 placeholder:text-faded"
+          />
+          <p id="card-phone-note" className="mt-1 text-xs text-faded">
+            Vibed uses it for the card&rsquo;s security codes. Realized passes
+            it on and does not keep it.
+          </p>
+        </div>
+      ) : null}
+
+      <label htmlFor="load-amount" className="mb-1 block text-sm font-semibold">
+        Amount to load, in USD
+      </label>
+      <input
+        id="load-amount"
+        inputMode="decimal"
+        autoComplete="off"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        aria-describedby="load-range"
+        className="num min-h-11 w-full border border-ink/60 bg-paper px-3 text-right text-lg"
+      />
+      <p id="load-range" className="num mt-1 text-right text-xs text-faded">
+        {most === null
+          ? `This sale can't cover this card. The smallest load is ${fmtUsd(option.minLoad)} USD plus the card's price.`
+          : `From ${fmtUsd(option.minLoad)} to ${fmtUsd(most)}`}
+      </p>
+
+      <div aria-live="polite" className="mt-2">
+        {valid && amount !== null && cost !== null ? (
+          <>
+            <Line label="Goes on the card">{fmtUsd(amount)} USD</Line>
+            <Line
+              label={
+                quote.first
+                  ? "Vibed's fees and the card's price"
+                  : "Vibed's fees"
+              }
+            >
+              {fmtUsd(cost - amount)} USDC
+            </Line>
+            <Line label="You pay, about" strong>
+              {fmtUsd(cost)} USDC
+            </Line>
+          </>
+        ) : (
+          <p className="py-1 text-sm text-faded">
+            {typo ?? "Enter the amount to load."}
+          </p>
+        )}
+      </div>
+      {problem ? (
+        <div className="mt-2">
+          <Note tone="error">{problem}</Note>
+        </div>
+      ) : null}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Btn
+          tone="red"
+          className="grow"
+          disabled={!valid || working || (needsPhone && !phoneOk)}
+          onClick={pay}
+        >
+          {working ? "Creating the payment" : "Create the payment"}
+        </Btn>
+        <Btn
+          tone="quiet"
+          disabled={working}
+          onClick={() =>
+            api(`/api/sweeps/${sweep.id}/keep`, {}).then(
+              () => onDone(),
+              (e) => onDone(messageOf(e)),
+            )
+          }
+        >
+          Keep the USDC instead
+        </Btn>
+      </div>
+    </>
+  );
+}
+
+function PayPanel({
+  sweep,
+  onDone,
+}: {
+  sweep: Sweep;
+  onDone: (error?: string) => void;
+}) {
+  const { config } = useWallet();
+  const [working, setWorking] = useState(false);
+
+  async function demoPay() {
+    setWorking(true);
+    try {
+      const { signature } = await api<{ signature: string }>("/api/dev/pay", {
+        sweepId: sweep.id,
+      });
+      // The payment may already be complete. Then there is nothing left to record.
+      await api(`/api/sweeps/${sweep.id}/transfer`, { signature }).catch(
+        () => {},
+      );
+      onDone();
+    } catch (cause) {
+      onDone(`${messageOf(cause)} No money moved.`);
+    } finally {
+      setWorking(false);
+      refreshAll();
+    }
+  }
+
+  return (
+    <>
+      <Line label="Send exactly" strong accent>
+        {fmtUsd(sweep.payAmount)} USDC
+      </Line>
+      <Line label="Goes on the card">{fmtUsd(sweep.loadAmount)} USD</Line>
+      {sweep.paymentExpiresAt ? (
+        <Line label="Pay before">
+          {fmtDate(sweep.paymentExpiresAt, "time")}
+        </Line>
+      ) : null}
+      <p className="mt-2 text-sm">To this address, on Solana:</p>
+      <p className="num break-all text-sm">{sweep.payAddress}</p>
+
+      {config?.fakes ? (
+        <Btn
+          tone="red"
+          className="mt-4 w-full"
+          disabled={working}
+          onClick={demoPay}
+        >
+          {working ? "Sending" : "Pay from the demo wallet"}
+        </Btn>
+      ) : (
+        <div className="mt-4 grid gap-4 sm:grid-cols-[auto_1fr] sm:items-center">
+          {sweep.pay?.solanaPayUrl ? (
+            <Qr
+              text={sweep.pay.solanaPayUrl}
+              label="QR code that opens this payment in a wallet app"
+            />
+          ) : null}
+          <div className="space-y-2">
+            {sweep.pay?.solanaPayUrl ? (
+              <a
+                href={sweep.pay.solanaPayUrl}
+                className="flex min-h-11 items-center justify-center bg-red px-4 text-sm font-semibold text-on-red"
+              >
+                Open in your wallet
+              </a>
+            ) : null}
+            {sweep.pay?.checkoutUrl ? (
+              <a
+                href={sweep.pay.checkoutUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex min-h-11 items-center justify-center border border-ink/60 px-4 text-sm font-semibold"
+              >
+                Pay on Vibed&rsquo;s checkout page
+              </a>
+            ) : null}
+            <p className="text-sm text-faded">
+              Scan the code with a wallet app on your phone, or open it here.
+              Your wallet shows the transfer and you approve it there. This page
+              updates when the payment arrives.
+            </p>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+const ENDS: Partial<Record<Sweep["state"], (sweep: Sweep) => string>> = {
+  abandoned: () =>
+    "This cash-out was cancelled before the sale. Nothing was sold and no money moved.",
+  kept: (sweep) =>
+    sweep.failure === "left_unfinished"
+      ? "This cash-out was left for a day after the sale, so it was closed. The USDC from the sale is in your wallet. Nothing went on the card."
+      : "You kept the USDC from this sale. It is in your wallet. Nothing went on the card.",
+  expired: () =>
+    "The payment was not sent in time, so it expired. No money moved. The USDC from the sale is in your wallet. Start a new cash-out to load the card.",
+  underpaid: () =>
+    "Less than the full amount arrived, so the card was not loaded. Vibed holds what was sent. Contact Vibed support with the payment address above to get it back.",
+  failed: (sweep) =>
+    `The load failed${sweep.failure ? ` (${sweep.failure})` : ""}. The card was not loaded. If your USDC left your wallet, Vibed refunds it. Contact Vibed support with the payment address.`,
+};
+
+function SweepSteps({
+  wallet,
+  sweepId,
+  notice,
+}: {
+  wallet: string;
+  sweepId: string;
+  notice: string | null;
+}) {
+  const { signTransaction } = useWallet();
+  const { data, error, reload } = useLoad(`sweep:${wallet}:${sweepId}`, () =>
+    api<{ sweep: Sweep; quote: CashOutQuote | null }>(`/api/sweeps/${sweepId}`),
+  );
+  const [working, setWorking] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(notice);
+  const state = data?.sweep.state;
+
+  // While money is on its way, ask again every few seconds.
+  useEffect(() => {
+    if (state !== "paying" && state !== "loading" && state !== "quoted") return;
+    const timer = setInterval(reload, 3000);
+    return () => clearInterval(timer);
+  }, [state, reload]);
+
+  if (error && !data) {
+    return (
+      <div className="space-y-4">
+        <Note tone="error">{error}</Note>
+        <Link href="/cash-out" className="underline underline-offset-4">
+          Start a new cash-out
+        </Link>
+      </div>
+    );
+  }
+  if (!data) return <p className="text-faded">Loading the cash-out.</p>;
+  const { sweep, quote } = data;
+  const done = (failure?: string) => {
+    setProblem(failure ?? null);
+    refreshAll();
+  };
+
+  async function signAgain() {
+    setProblem(null);
+    try {
+      setWorking("Building the sale");
+      const built = await api<Built>(`/api/sweeps/${sweep.id}/rebuild`, {});
+      setProblem(
+        await signAndSell(sweep.id, built, signTransaction, setWorking),
+      );
+    } catch (cause) {
+      setProblem(`${messageOf(cause)} Nothing was sold.`);
+    } finally {
+      setWorking(null);
+      refreshAll();
+    }
+  }
+
+  const sold = sweep.soldProceeds !== null;
+  const stopped = sweep.state in ENDS;
+  const one: Stage = sold
+    ? "done"
+    : sweep.state === "abandoned"
+      ? "stopped"
+      : "now";
+  const two: Stage = !sold
+    ? "todo"
+    : sweep.state === "loaded"
+      ? "done"
+      : stopped
+        ? "stopped"
+        : "now";
+  const tokens = `${fmtTokens(sweep.sellAmount, sweep.decimals)} ${sweep.symbol}`;
+
+  return (
+    <Sheet torn className="max-w-xl">
+      <ol>
+        <Step number={1} title={`Sell ${tokens}`} stage={one}>
+          {sold ? (
+            <>
+              <Line label="Sold for">{fmtUsd(sweep.soldProceeds)} USDC</Line>
+              <Line label="Profit on this sale, on paper">
+                {fmtUsd(sweep.realizedProfit, { sign: true })} USD
+              </Line>
+            </>
+          ) : sweep.state === "quoted" ? (
+            <>
+              <p className="text-sm">
+                The sale has not been signed yet. Nothing was sold.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Btn
+                  tone="red"
+                  className="grow"
+                  disabled={working !== null}
+                  onClick={signAgain}
+                >
+                  {working ?? "Sign the sale"}
+                </Btn>
+                <Btn
+                  tone="quiet"
+                  disabled={working !== null}
+                  onClick={() =>
+                    api(`/api/sweeps/${sweep.id}/abandon`, {}).then(
+                      () => done(),
+                      (e) => done(messageOf(e)),
+                    )
+                  }
+                >
+                  Cancel this cash-out
+                </Btn>
+              </div>
+            </>
+          ) : null}
+        </Step>
+
+        <Step number={2} title="Load your virtual card" stage={two}>
+          {sweep.state === "sold" && quote ? (
+            <LoadForm sweep={sweep} quote={quote} onDone={done} />
+          ) : null}
+          {sweep.state === "paying" ? (
+            <PayPanel sweep={sweep} onDone={done} />
+          ) : null}
+          {sweep.state === "loading" ? (
+            <Note>
+              Your payment of {fmtUsd(sweep.payAmount)} USDC arrived. Vibed is
+              loading the card. This usually takes under a minute, and this page
+              updates by itself.
+            </Note>
+          ) : null}
+          {sweep.state === "loaded" ? (
+            <>
+              <Line label="On your virtual card" strong accent>
+                {fmtUsd(sweep.loadedAmount ?? sweep.loadAmount)} USD
+              </Line>
+              <Line label="You paid">{fmtUsd(sweep.payAmount)} USDC</Line>
+              <p className="mt-2 text-sm">
+                Done. The profit in this load scores when you spend it with the
+                card.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <BtnLink href="/card">Go to your virtual card</BtnLink>
+                <BtnLink href="/cash-out" tone="quiet">
+                  Cash out again
+                </BtnLink>
+              </div>
+            </>
+          ) : null}
+        </Step>
+      </ol>
+
+      <div className="space-y-2" aria-live="polite">
+        {ENDS[sweep.state] ? <Note>{ENDS[sweep.state]?.(sweep)}</Note> : null}
+        {problem ? <Note tone="error">{problem}</Note> : null}
+        {stopped ? (
+          <BtnLink href="/cash-out" tone="quiet">
+            Start a new cash-out
+          </BtnLink>
+        ) : null}
+      </div>
+    </Sheet>
+  );
+}
+
+export function CashOutView() {
+  const router = useRouter();
+  const sweepId = useSearchParams().get("sweep");
+  const [notice, setNotice] = useState<string | null>(null);
+  return (
+    <NeedWallet what="cash out">
+      {(wallet) =>
+        sweepId ? (
+          <>
+            <SweepSteps
+              key={sweepId}
+              wallet={wallet}
+              sweepId={sweepId}
+              notice={notice}
+            />
+            <div className="mt-8">
+              <OpenSweeps wallet={wallet} except={sweepId} />
+            </div>
+          </>
+        ) : (
+          <>
+            <OpenSweeps wallet={wallet} />
+            <StartForm
+              wallet={wallet}
+              onStarted={(id, problem) => {
+                setNotice(problem);
+                router.replace(`/cash-out?sweep=${id}`);
+              }}
+            />
+          </>
+        )
+      }
+    </NeedWallet>
+  );
+}

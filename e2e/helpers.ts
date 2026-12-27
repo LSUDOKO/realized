@@ -48,3 +48,26 @@ export async function fund(page: Page): Promise<void> {
   ).toBeVisible();
   await page.getByRole("button", { name: "Close demo desk" }).click();
 }
+
+/** Buys a token on its page with the connected, funded wallet. */
+export async function buy(
+  page: Page,
+  symbol: string,
+  usd: string,
+): Promise<void> {
+  await page.goto("/trade");
+  await page.getByRole("link", { name: new RegExp(`^${symbol}`) }).click();
+  await page.getByLabel("Spend, in USDC").fill(usd);
+  await page.getByRole("button", { name: `Buy ${symbol}` }).click();
+  await expect(
+    page.getByText(new RegExp(`^Bought [\\d.,]+ ${symbol} for`)),
+  ).toBeVisible();
+}
+
+/** Doubles a token's price from its page. The demo's way to make a profit. */
+export async function doublePrice(page: Page): Promise<void> {
+  const price = page.getByText(/^Price \$/);
+  const before = await price.innerText();
+  await page.getByRole("button", { name: "Double it" }).click();
+  await expect(price).not.toHaveText(before);
+}

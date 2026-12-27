@@ -123,7 +123,7 @@ async function buildFakes(): Promise<Runtime> {
     import("@/adapters/vibed/terminal-http"),
   ]);
   const config = readConfig(process.env);
-  const clock = new OffsetClock();
+  const clock = new OffsetClock(process.env.REALIZED_FAKE_NOW);
   const db = await createPgliteDb();
   await migrate(db, await loadMigrations(), () => clock.now());
   const chain = new FakeChain(() => clock.now());

@@ -101,6 +101,12 @@ describe("cash-out", () => {
     });
     expect(quote.maxLoad).not.toBeNull();
     expect(quote.maxCost as bigint).toBeLessThanOrEqual(parseUsd("378.642816"));
+    // A first load can order either card, so both are priced.
+    expect(quote.options.standard?.minLoad).toBe(parseUsd(10));
+    expect(quote.options.online?.minLoad).toBe(parseUsd(5));
+    expect(quote.options.online?.maxLoad as bigint).toBeGreaterThan(
+      quote.options.standard?.maxLoad as bigint,
+    );
 
     const paying = await payForSweep(w, session, {
       sweepId: sweep.id,
@@ -240,7 +246,9 @@ describe("cash-out", () => {
     await myCard(w, session);
 
     const second = await sold(half);
-    expect((await cashOutQuote(w, session, second.id)).first).toBe(false);
+    const again = await cashOutQuote(w, session, second.id);
+    expect(again.first).toBe(false);
+    expect(Object.keys(again.options)).toEqual(["standard"]);
     const paying = await payForSweep(w, session, {
       sweepId: second.id,
       loadAmount: parseUsd(50).toString(),
