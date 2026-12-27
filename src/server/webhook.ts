@@ -76,6 +76,7 @@ type SweepRow = {
   payment_purpose: "card" | "topup" | null;
   sold_proceeds: string | null;
   realized_profit: string | null;
+  sell_trade_id: string | null;
 };
 
 /** Our card for a Vibed card id, or for the sweep named in client_ref. */
@@ -105,7 +106,7 @@ async function findCard(
 
 async function sweepFor(tx: Db, payment: Payment): Promise<SweepRow | null> {
   const rows = await tx.query<SweepRow>(
-    `SELECT id, state, card_id, payment_purpose, sold_proceeds, realized_profit
+    `SELECT id, state, card_id, payment_purpose, sold_proceeds, realized_profit, sell_trade_id
      FROM sweeps WHERE payment_id = $1 FOR UPDATE`,
     [payment.id],
   );
@@ -218,11 +219,17 @@ async function paymentCompleted(tx: Db, now: number, payment: Payment) {
   const cardId = sweep.card_id;
   await tryTransition(() => transitionCard(tx, now, cardId, "issued"));
 
+  // A sell of a token below the liquidity floor loads the card with no profit.
+  const sells = await tx.query<{ eligible: boolean }>(
+    "SELECT eligible FROM trades WHERE id = $1",
+    [sweep.sell_trade_id],
+  );
+  const counted = sells[0]?.eligible ? BigInt(sweep.realized_profit ?? 0) : 0n;
   const load = loadFromSweep({
     id: newLoadId() as LoadId,
     sweepId: sweep.id as SweepId,
     amount: payment.amount,
-    realizedProfit: BigInt(sweep.realized_profit ?? 0) as Usd,
+    realizedProfit: counted as Usd,
     soldProceeds: BigInt(sweep.sold_proceeds ?? 0) as Usd,
     at: now,
   });
