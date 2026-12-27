@@ -1,0 +1,114 @@
+# Deploy
+
+Realized runs as one Cloudflare Worker with a Postgres database on Neon. [vinext](https://github.com/cloudflare/vinext) builds the Next.js app for Workers. You need Node 22 or newer, a Cloudflare account and the keys from [OWNER.md](OWNER.md).
+
+## First deploy
+
+**1. Install.**
+
+```bash
+npm ci
+npx cf auth login
+```
+
+**2. Choose the address.** Either `https://realized.[your-subdomain].workers.dev` (the subdomain is in the Cloudflare dashboard under Workers & Pages) or your own domain. Write it in `cloudflare.config.ts`:
+
+```ts
+NEXT_PUBLIC_APP_URL: bindings.text("https://realized.[your-subdomain].workers.dev"),
+```
+
+For your own domain, also add `domains: ["your-domain.com"],` under `name`. If you have a token, set `TOKEN_MINT` and `TOKEN_MIN_HOLD` in the same file. Commit the change.
+
+**3. Create the webhook** in the Vibed dashboard at `[your address]/api/webhooks/vibed`. Vibed shows its secret once.
+
+**4. Write the secrets** to `.env.production` in the project folder. Git ignores it. Put single quotes around each value, because `$` has a meaning in this file.
+
+```bash
+DATABASE_URL='postgresql://…'
+SOLANA_RPC_URL='https://…'
+VIBED_API_KEY='vbd_test_…'
+VIBED_WEBHOOK_SECRET='…'
+VIBED_TERMINAL_KEY='pk_term_…'
+SESSION_SECRET='…'   # openssl rand -hex 32
+CRON_SECRET='…'      # openssl rand -hex 32, a different one
+```
+
+**5. Create the tables.** Safe to run again.
+
+```bash
+node --env-file=.env.production scripts/migrate.mjs
+```
+
+**6. Deploy.**
+
+```bash
+npm run worker:deploy -- --secrets-file .env.production
+```
+
+**7. Add the alerts bot**, if you have one. The command asks for the token.
+
+```bash
+npx cf workers secrets update TELEGRAM_BOT_TOKEN --worker realized --type secret_text
+```
+
+**8. Delete `.env.production`** once the values are in Doppler. The Worker keeps its secrets.
+
+## Check it
+
+1. `curl [your address]/api/config` answers 200. A 500 means a setting is missing: the Worker's log names it.
+2. Press **Send test event** in the Vibed dashboard. A `vbd_test_` key accepts it. Production mode refuses test events on purpose.
+3. In the Cloudflare dashboard, open the Worker, then **Logs**. A line starting with `[cron]` appears every minute, with `"errors":[]`.
+4. Sign in with your own wallet.
+
+## Later deploys
+
+```bash
+node --env-file=.env.production scripts/migrate.mjs   # only if migrations/ has new files
+npm run worker:deploy
+```
+
+Run the migration before the deploy. To go back, open the Worker's **Deployments** in the dashboard and roll back to the version before.
+
+## Going live
+
+Replace `VIBED_API_KEY` and `VIBED_WEBHOOK_SECRET` with the live ones, using the command from step 7 with their names.
+
+## Every variable
+
+| Name | Where it goes | Needed |
+|---|---|---|
+| `NEXT_PUBLIC_APP_URL` | `cloudflare.config.ts` | Yes, https |
+| `DATABASE_URL` | secret | Yes |
+| `SOLANA_RPC_URL` | secret | Yes |
+| `VIBED_API_KEY` | secret | Yes |
+| `VIBED_WEBHOOK_SECRET` | secret | Yes |
+| `VIBED_TERMINAL_KEY` | secret | Yes |
+| `SESSION_SECRET` | secret, 32 characters or more | Yes |
+| `CRON_SECRET` | secret, 32 characters or more | Yes |
+| `TELEGRAM_BOT_TOKEN` | secret, step 7 | No. Without it alerts stay in the app |
+| `TOKEN_MINT` | `cloudflare.config.ts` | No. Empty turns the token gate off |
+| `TOKEN_MIN_HOLD` | `cloudflare.config.ts` | With `TOKEN_MINT` |
+| `MIN_LIQUIDITY_USD` | `cloudflare.config.ts` | Set to 50000 |
+| `RATE_LIMIT_SCALE` | leave out | No. For the page tests |
+| `REALIZED_FAKES` | leave out | No. For the demo |
+| `REALIZED_DEMO_SEED` | leave out | No. For the demo |
+| `REALIZED_FAKE_NOW` | leave out | No. For the page tests |
+
+## A public demo on the fakes
+
+The demo keeps everything in the memory of one process, so it can't run on Workers. Any host that runs one Node process works. Its data starts over with every restart.
+
+```bash
+npm ci && npm run build
+REALIZED_FAKES=1 REALIZED_DEMO_SEED=1 NEXT_PUBLIC_APP_URL=https://[demo address] \
+SESSION_SECRET=$(openssl rand -hex 32) npm start
+```
+
+Everyone who opens it shares the demo controls: prices, the clock and test purchases.
+
+## How it fits together
+
+- `cloudflare.config.ts` names the Worker, its settings and the trigger that runs every minute.
+- `worker/index.ts` is the entry. Its `scheduled` handler calls `POST /api/cron/tick` with `CRON_SECRET`, inside the Worker.
+- A tick may start before the last one ends. Row locks and state checks make that safe, and `tests/server/overlap.test.ts` tests it.
+- `npm run dev`, `npm run build` and the page tests use Next.js. `npm run worker:build` and `npm run worker:preview` build and run the Worker on your computer, with secrets from `.dev.vars`.

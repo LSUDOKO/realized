@@ -131,6 +131,10 @@ Realized loads a card only through a payment, so a load is created on `payment.c
 
 When `TOKEN_MINT` is set, wallets holding at least `TOKEN_MIN_HOLD` unlock more than two exit rules and a holder mark on their profile. When it is unset, everyone has everything. The balance is read from the chain when it is needed and is not stored. If the chain can't be read, the trader is treated as not holding. Rules that are cancelled or done don't count towards the two.
 
+## Where it runs
+
+One Cloudflare Worker, built with vinext, and Postgres on Neon. Development, the page tests and the demo on the fakes use Next.js on Node. A single query is one HTTPS request. A transaction opens its own connection, because a Worker can't share one between requests. [DEPLOY.md](DEPLOY.md) has the steps.
+
 ## Folders
 
 ```
