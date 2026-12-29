@@ -116,3 +116,11 @@ Everyone who opens it shares the demo controls: prices, the clock and test purch
 - A tick may start before the last one ends. Row locks and state checks make that safe, and `tests/server/overlap.test.ts` tests it.
 - `npm run dev`, `npm run build` and the page tests use Next.js. `npm run worker:build` and `npm run worker:preview` build and run the Worker on your computer, with secrets from `.dev.vars`.
 - If `worker:build` or `worker:deploy` stops with `Unknown file extension ".ts"`, your shell sets `NODE_OPTIONS=--no-experimental-strip-types`. Put `NODE_OPTIONS=` in front of the command.
+
+## Read-only release check
+
+Run `node scripts/check-deployment.mjs` against the configured public Worker after deployment. To check a local build, pass its origin as the first argument. A nonzero exit means the release needs attention. The check prints no response bodies and uses no credentials. It verifies that the calculator reached production, anonymous card and portfolio reads stay private, and WIF returns a priced token, candles and market activity. Local simulations are allowed only on loopback.
+
+When the five market endpoints fail together, check the Worker log for `[Vibed Terminal]` and the operation. A 401 or 403 from Vibed calls for checking the terminal's publishable key and account access. A 429 calls for checking the provider quota. A 502, 503 or 504 gets one retry on public reads unless the provider specifies a delay. Trades and payments are never retried by this handler. For a persistent failure, verify the upstream response before claiming the market is live.
+
+A passing public check cannot verify private integrations. Use the existing sandbox contract tests with a test key, verify the signed webhook in the dashboard and confirm the scheduled tick in Worker logs. Never use production funds for a smoke test.
