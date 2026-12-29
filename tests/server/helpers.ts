@@ -17,7 +17,8 @@ import { handleVibedWebhook, type WebhookResult } from "@/server/webhook";
 // Finish the cold WebAssembly startup and migrations before any test can
 // see the database. A failed migration must never leave a partial fixture.
 const shared = await createPgliteDb();
-await migrate(shared, await loadMigrations());
+// Wall-clock timestamps can contain the four-digit sentinel in the leak tests.
+await migrate(shared, await loadMigrations(), () => new FakeClock().now());
 
 /** One database per test file, emptied before each test. */
 export async function freshDb(): Promise<PgliteDb> {
