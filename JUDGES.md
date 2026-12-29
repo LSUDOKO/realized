@@ -62,6 +62,6 @@ The ranking measures tracked profit spent. It cannot establish overall trading p
 ## Eligibility and limits
 
 - The [commit history](https://github.com/LSUDOKO/realized/commits/main/) and [Vibed adapters](src/adapters/vibed/) document the build and white-label integrations.
-- The event requires a Solana token. Project mint and eligibility remain unverified. Confirm them before submission.
+- The [event page](https://vibed.cards/hackathon) describes Solana token options. Confirm the project mint and the current eligibility rules before submission.
 - Exit rules notify traders. Selling still requires a wallet signature.
 - A purchase receipt depends on a verified transaction event. Payment polling alone cannot recover a missing purchase notification.
