@@ -90,7 +90,7 @@ async function Receipt({ params }: Props) {
           the shop shows only if the owner chose to show it.
         </p>
         <div className="flex flex-wrap gap-2">
-          <BtnLink href="/" tone="red">
+          <BtnLink href="/" tone="glow">
             Make your own
           </BtnLink>
           <BtnLink href="/leaderboard" tone="quiet">

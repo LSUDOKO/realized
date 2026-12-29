@@ -1,26 +1,27 @@
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import { Art, type ArtName } from "./art";
 
 function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(" ");
 }
 
-/** A sheet of receipt paper. `torn` tears the bottom edge. */
+/** A glass panel. `lit` marks the one that matters most on the screen. */
 export function Sheet({
   children,
-  torn = false,
+  lit = false,
   feed = false,
   className,
   ...rest
 }: {
   children: ReactNode;
-  torn?: boolean;
+  lit?: boolean;
   feed?: boolean;
   className?: string;
 } & Omit<ComponentProps<"div">, "className" | "children">) {
   return (
-    <div className={cx("sheet-wrap", feed && "feed", className)} {...rest}>
-      <div className={cx("sheet px-5 py-5 sm:px-6", torn && "sheet-torn")}>
+    <div className={cx(feed && "feed", className)} {...rest}>
+      <div className={cx("sheet px-5 py-5 sm:px-6", lit && "sheet-lit")}>
         {children}
       </div>
     </div>
@@ -55,7 +56,7 @@ export function Line({
       <span
         className={cx(
           "num shrink-0 text-right text-sm",
-          accent && "text-red",
+          accent && "text-accent",
           strong && "text-base",
         )}
       >
@@ -66,11 +67,12 @@ export function Line({
 }
 
 const BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 const TONES = {
-  ink: "bg-ink text-paper hover:bg-ink/85",
-  red: "bg-red text-on-red hover:bg-red/90",
-  quiet: "border border-ink/60 text-ink hover:bg-ink/8",
+  ink: "bg-ink text-void transition-colors hover:bg-white",
+  glow: "btn-glow",
+  quiet:
+    "border border-line bg-white/5 text-ink transition-colors hover:border-accent hover:bg-white/10",
 };
 
 export function Btn({
@@ -107,8 +109,10 @@ export function Note({
     <p
       role={tone === "error" ? "alert" : "status"}
       className={cx(
-        "border-l-4 bg-paper px-3 py-2 text-sm",
-        tone === "error" ? "border-red" : "border-ink/50",
+        "rounded-xl border px-4 py-3 text-sm",
+        tone === "error"
+          ? "border-danger/60 bg-danger/10"
+          : "border-accent/40 bg-accent/10",
       )}
     >
       {children}
@@ -116,19 +120,48 @@ export function Note({
   );
 }
 
+/** A small label over a heading, in square brackets. */
+export function Eyebrow({ children }: { children: ReactNode }) {
+  return (
+    <p className="num text-xs tracking-wide text-accent">
+      <span aria-hidden="true">[ </span>
+      {children}
+      <span aria-hidden="true"> ]</span>
+    </p>
+  );
+}
+
+/** The top of a page: its name, one line, and a lit object. */
 export function PageTitle({
   children,
   lead,
+  art,
 }: {
   children: ReactNode;
   lead?: ReactNode;
+  art?: ArtName;
 }) {
   return (
-    <header className="mb-6">
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-        {children}
-      </h1>
-      {lead ? <p className="mt-2 max-w-[60ch] text-faded">{lead}</p> : null}
+    <header className="sheet relative mb-8 overflow-hidden px-6 py-8 sm:px-10 sm:py-12">
+      <div className="floor" aria-hidden="true" />
+      {art ? (
+        <Art
+          name={art}
+          eager
+          className="floating absolute top-1/2 -right-12 -mt-32 h-64 w-64 opacity-20 sm:right-6 sm:-mt-40 sm:h-80 sm:w-80 sm:opacity-100"
+        />
+      ) : null}
+      <div className="relative sm:max-w-[58%]">
+        <h1 className="display arrive text-4xl sm:text-6xl">{children}</h1>
+        {lead ? (
+          <p
+            className="arrive mt-3 max-w-[52ch] text-faded"
+            style={{ "--i": 1 } as CSSProperties}
+          >
+            {lead}
+          </p>
+        ) : null}
+      </div>
     </header>
   );
 }

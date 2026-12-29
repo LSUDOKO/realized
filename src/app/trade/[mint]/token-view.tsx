@@ -2,19 +2,29 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { fmtPrice, fmtTokens, fmtUsd } from "@/domain/format";
+import { useEffect, useMemo, useState } from "react";
+import { fmtDate, fmtPrice, fmtTokens, fmtUsd } from "@/domain/format";
 import { parseTokenDecimal, parseUsd } from "@/domain/money";
 import { api, mayHaveHappened, messageOf } from "@/ui/api";
-import { CandleChart } from "@/ui/chart";
 import { ConnectButton } from "@/ui/header";
 import { Btn, BtnLink, cx, Line, Note, Rule, Sheet } from "@/ui/kit";
-import { refreshAll } from "@/ui/refresh";
+import { Market } from "@/ui/market";
+import { PriceChart } from "@/ui/price-chart";
+import { refreshAll, useMarketClock } from "@/ui/refresh";
+import { TokenBadge } from "@/ui/token-badge";
 import type { Candle, Portfolio, Quote, Settlement, Token } from "@/ui/types";
 import { useLoad } from "@/ui/use-load";
 import { useWallet } from "@/ui/wallet";
 
 const TIMEFRAMES = ["1m", "5m", "15m", "1h", "4h", "1D"] as const;
+
+const NO_CANDLES: Candle[] = [];
+const compact = new Intl.NumberFormat("en", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+const short = (value: number | null) =>
+  value === null ? "–" : compact.format(value);
 
 type Side = "buy" | "sell";
 
@@ -154,9 +164,9 @@ function TradePanel({ token }: { token: Token & { decimals: number } }) {
     side === "buy" ? fmtTokens(amount, token.decimals) : fmtUsd(amount);
 
   return (
-    <Sheet torn>
+    <Sheet lit>
       <h2 className="sr-only">Trade {token.symbol}</h2>
-      <fieldset className="grid grid-cols-2 border border-ink/60">
+      <fieldset className="grid grid-cols-2 rounded-xl border border-line bg-void p-1">
         <legend className="sr-only">Side</legend>
         {(["buy", "sell"] as const).map((option) => (
           <button
@@ -168,8 +178,12 @@ function TradePanel({ token }: { token: Token & { decimals: number } }) {
               setText("");
             }}
             className={cx(
-              "min-h-11 text-sm font-semibold",
-              side === option ? "bg-ink text-paper" : "hover:bg-ink/8",
+              "min-h-11 rounded-lg text-sm font-semibold transition-colors",
+              side !== option
+                ? "text-faded hover:bg-white/8"
+                : option === "buy"
+                  ? "bg-up text-void"
+                  : "bg-down text-void",
             )}
           >
             {option === "buy" ? "Buy" : "Sell"}
@@ -192,7 +206,7 @@ function TradePanel({ token }: { token: Token & { decimals: number } }) {
           onChange={(event) => setText(event.target.value)}
           placeholder="0.00"
           aria-describedby="trade-balance"
-          className="num min-h-11 w-full border border-ink/60 bg-paper px-3 text-right text-lg placeholder:text-faded"
+          className="num min-h-11 w-full field px-3 text-right text-lg placeholder:text-faded"
         />
         <p
           id="trade-balance"
@@ -268,7 +282,7 @@ function TradePanel({ token }: { token: Token & { decimals: number } }) {
 
       {!ready ? null : wallet ? (
         <Btn
-          tone="red"
+          tone="glow"
           className="w-full"
           disabled={!quote || working !== null}
           onClick={trade}
@@ -277,7 +291,7 @@ function TradePanel({ token }: { token: Token & { decimals: number } }) {
             (side === "buy" ? `Buy ${token.symbol}` : `Sell ${token.symbol}`)}
         </Btn>
       ) : (
-        <ConnectButton tone="red" />
+        <ConnectButton tone="glow" />
       )}
       <div className="mt-3 space-y-2">
         {done ? <Note>{done.text}</Note> : null}
@@ -316,7 +330,7 @@ function DemoPrice({ mint }: { mint: string }) {
 
 export function TokenView() {
   const { mint } = useParams<{ mint: string }>();
-  const { config } = useWallet();
+  const { config, wallet } = useWallet();
   const [timeframe, setTimeframe] = useState<(typeof TIMEFRAMES)[number]>("5m");
   const token = useLoad(`token:${mint}`, () =>
     api<{ token: Token & { decimals: number } }>(
@@ -329,7 +343,20 @@ export function TokenView() {
     ),
   );
 
-  if (token.error) {
+  const portfolio = useLoad(wallet ? `portfolio:${wallet}` : null, () =>
+    api<Portfolio>("/api/portfolio"),
+  );
+  const marks = useMemo(
+    () =>
+      (portfolio.data?.trades ?? [])
+        .filter((trade) => trade.mint === mint)
+        .map((trade) => ({ side: trade.side, at: trade.createdAt })),
+    [portfolio.data, mint],
+  );
+  useMarketClock(token.reload);
+  useMarketClock(candles.reload);
+
+  if (token.error && !token.data) {
     return (
       <div className="space-y-4">
         <Note tone="error">{token.error}</Note>
@@ -346,71 +373,164 @@ export function TokenView() {
     info.liquidity !== null &&
     BigInt(info.liquidity) < BigInt(config.minLiquidity);
 
-  return (
-    <div className="grid items-start gap-8 lg:grid-cols-[1.6fr_1fr]">
-      <div>
-        <p className="mb-2 text-sm">
-          <Link href="/trade" className="underline underline-offset-4">
-            All tokens
-          </Link>
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          <span className="num">{info.symbol}</span>{" "}
-          <span className="text-xl font-normal text-faded">{info.name}</span>
-        </h1>
-        <p className="num mt-2 text-2xl">
-          <span className="sr-only">Price </span>${fmtPrice(info.price)}
-        </p>
-        {thin ? (
-          <div className="mt-3">
-            <Note>
-              This token has less than{" "}
-              {fmtUsd(config?.minLiquidity).replace(/\.\d\d$/, "")} USD of
-              liquidity. You can trade it and load your virtual card with it,
-              but its profit does not score.
-            </Note>
-          </div>
-        ) : null}
+  const position = portfolio.data?.positions.find((p) => p.mint === info.mint);
+  const mine = (portfolio.data?.trades ?? []).filter(
+    (trade) => trade.mint === info.mint,
+  );
+  const stats = [
+    ["Liquidity, USD", info.liquidity === null ? "–" : fmtUsd(info.liquidity)],
+    ["Market cap, USD", short(info.mcap)],
+    ["Volume, 24 hours", short(info.volume24h)],
+    ["Holders", short(info.holders)],
+  ];
 
-        <Sheet className="mt-6">
-          <fieldset className="mb-2 flex flex-wrap gap-1">
-            <legend className="sr-only">Candle length</legend>
-            {TIMEFRAMES.map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={timeframe === option}
-                onClick={() => setTimeframe(option)}
-                className={cx(
-                  "num min-h-11 min-w-11 px-2 text-sm",
-                  timeframe === option ? "bg-ink text-paper" : "hover:bg-ink/8",
-                )}
-              >
-                {option}
-              </button>
-            ))}
-          </fieldset>
-          {candles.error ? (
-            <Note tone="error">{candles.error}</Note>
-          ) : (
-            <CandleChart
-              candles={candles.data?.candles ?? []}
-              label={`${info.symbol} price, ${timeframe} candles`}
-            />
-          )}
-          <Rule />
-          <Line label="Liquidity, USD">
-            {info.liquidity === null ? "–" : fmtUsd(info.liquidity)}
-          </Line>
-          <Line label="24 hours">
-            {info.change24h === null
-              ? "–"
-              : `${info.change24h > 0 ? "+" : ""}${info.change24h.toFixed(1)}%`}
-          </Line>
-        </Sheet>
-        <DemoPrice mint={info.mint} />
+  return (
+    <>
+      <p className="mb-3 text-sm">
+        <Link
+          href="/trade"
+          className="inline-flex min-h-11 items-center underline underline-offset-4"
+        >
+          All tokens
+        </Link>
+      </p>
+      <header className="sheet relative mb-5 flex flex-wrap items-center gap-x-10 gap-y-5 overflow-hidden px-5 py-5 sm:px-6">
+        <div className="flex items-center gap-4">
+          <TokenBadge
+            mint={info.mint}
+            symbol={info.symbol}
+            className="h-14 w-14 text-lg"
+          />
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              <span className="num">{info.symbol}</span>{" "}
+              <span className="text-base font-normal text-faded">
+                {info.name}
+              </span>
+            </h1>
+            <div className="flex items-baseline gap-3">
+              <p className="num text-3xl font-light">
+                <span className="sr-only">Price </span>${fmtPrice(info.price)}
+              </p>
+              {info.change24h === null ? null : (
+                <p
+                  className={cx(
+                    "num text-sm",
+                    info.change24h >= 0 ? "text-up" : "text-down",
+                  )}
+                >
+                  {info.change24h > 0 ? "+" : ""}
+                  {info.change24h.toFixed(1)}%
+                  <span className="text-faded"> 24 hours</span>
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+        <dl className="grid grow grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-4">
+          {stats.map(([name, value]) => (
+            <div key={name} className="border-l border-line pl-4">
+              <dt className="text-xs text-faded">{name}</dt>
+              <dd className="num mt-0.5 text-sm">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </header>
+      {thin ? (
+        <div className="mb-5">
+          <Note>
+            This token has less than{" "}
+            {fmtUsd(config?.minLiquidity).replace(/\.\d\d$/, "")} USD of
+            liquidity. You can trade it and load your virtual card with it, but
+            its profit does not score.
+          </Note>
+        </div>
+      ) : null}
+
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="min-w-0 space-y-5">
+          <Sheet>
+            <fieldset className="mb-1 flex flex-wrap gap-1">
+              <legend className="sr-only">Candle length</legend>
+              {TIMEFRAMES.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={timeframe === option}
+                  onClick={() => setTimeframe(option)}
+                  className={cx(
+                    "num min-h-11 min-w-11 rounded-lg px-2 text-sm transition-colors",
+                    timeframe === option
+                      ? "bg-ink text-void"
+                      : "text-faded hover:bg-white/8",
+                  )}
+                >
+                  {option}
+                </button>
+              ))}
+            </fieldset>
+            {candles.error ? (
+              <Note tone="error">{candles.error}</Note>
+            ) : (
+              <PriceChart
+                candles={candles.data?.candles ?? NO_CANDLES}
+                label={`${info.symbol} price, ${timeframe} candles`}
+                view={`${info.mint}:${timeframe}`}
+                trades={marks}
+                averageCost={
+                  position?.averageCost
+                    ? Number(position.averageCost) / 1e12
+                    : null
+                }
+              />
+            )}
+            <DemoPrice mint={info.mint} />
+          </Sheet>
+          {position || mine.length > 0 ? (
+            <Sheet>
+              <h2 className="text-lg font-semibold">Your {info.symbol}</h2>
+              {position ? (
+                <div className="mt-2 grid gap-x-10 sm:grid-cols-2">
+                  <Line label="Worth, USD">
+                    {position.value === null ? "–" : fmtUsd(position.value)}
+                  </Line>
+                  <Line label="Gain on paper, USD">
+                    {position.unrealized === null
+                      ? "–"
+                      : fmtUsd(position.unrealized, { sign: true })}
+                  </Line>
+                </div>
+              ) : null}
+              <ul className="mt-2">
+                {mine.slice(0, 8).map((trade) => (
+                  <li
+                    key={trade.id}
+                    className="num flex flex-wrap justify-between gap-x-4 border-t border-line py-2 text-sm"
+                  >
+                    <span
+                      className={trade.side === "buy" ? "text-up" : "text-down"}
+                    >
+                      {trade.side === "buy" ? "Buy" : "Sell"}
+                    </span>
+                    <span>{fmtTokens(trade.tokenAmount, trade.decimals)}</span>
+                    <span>{fmtUsd(trade.usdcAmount)}</span>
+                    <span className="text-faded">
+                      {fmtDate(trade.createdAt, "time")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Sheet>
+          ) : null}
+        </div>
+        {/* On a phone the order form comes before the market, not after it. */}
+        <div className="lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <TradePanel token={info} />
+        </div>
+        <div className="min-w-0">
+          <Market mint={info.mint} />
+        </div>
       </div>
-      <TradePanel token={info} />
-    </div>
+    </>
   );
 }

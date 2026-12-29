@@ -6,6 +6,7 @@ import { fmtDate, fmtShare, fmtUsd } from "@/domain/format";
 import { HttpError } from "@/server/http";
 import { getProfile } from "@/server/profiles";
 import { getDeps } from "@/server/runtime";
+import { Art } from "@/ui/art";
 import { BtnLink, Line, Rule, Sheet } from "@/ui/kit";
 import { ReceiptSlip } from "@/ui/receipt";
 import { CopyExits } from "./copy-exits";
@@ -51,11 +52,17 @@ async function Profile({ params }: Props) {
   }
   return (
     <>
-      <header className="mb-8">
-        <h1 className="num text-3xl font-semibold tracking-tight sm:text-4xl">
+      <header className="sheet relative mb-8 overflow-hidden px-6 py-10 sm:px-10">
+        <div className="floor" aria-hidden="true" />
+        <Art
+          name="podium"
+          eager
+          className="floating absolute top-1/2 right-4 -mt-32 hidden h-64 w-64 md:block"
+        />
+        <h1 className="num relative text-3xl font-light tracking-tight sm:text-5xl">
           @{profile.handle}
           {profile.holder ? (
-            <span className="ml-3 border border-ink/60 px-2 align-middle text-sm font-normal">
+            <span className="ml-3 rounded-full border border-accent/60 px-3 align-middle text-accent text-sm font-normal">
               holder
             </span>
           ) : null}
@@ -67,7 +74,7 @@ async function Profile({ params }: Props) {
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,24rem)_1fr]">
         <div className="space-y-8">
-          <Sheet torn>
+          <Sheet lit>
             <h2 className="num text-sm font-semibold">Profit spent, in USD</h2>
             <Rule />
             <Line label="This week" strong accent>
@@ -113,7 +120,7 @@ async function Profile({ params }: Props) {
                     {profile.rules.map((rule) => (
                       <li
                         key={`${rule.mint}-${rule.triggerValue}-${rule.shareBps}`}
-                        className="border-b border-dashed border-line py-2 text-sm"
+                        className="border-b border-line py-2 text-sm"
                       >
                         <span className="num font-semibold">{rule.symbol}</span>
                         : sell {fmtShare(rule.shareBps)} at{" "}

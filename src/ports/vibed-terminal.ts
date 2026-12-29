@@ -37,6 +37,19 @@ export type Candle = {
   v: number;
 };
 
+/** One trade by anyone, for reading only: floats are fine here. */
+export type MarketTrade = {
+  id: string;
+  side: "buy" | "sell";
+  usd: number;
+  amount: number;
+  wallet: string | null;
+  at: number | null;
+};
+
+/** A large holder and their share of the supply, in percent. */
+export type Holder = { wallet: string; percent: number };
+
 export const TIMEFRAMES = ["1m", "5m", "15m", "1h", "4h", "1D"] as const;
 export type Timeframe = (typeof TIMEFRAMES)[number];
 
@@ -79,6 +92,10 @@ export interface VibedTerminal {
   /** Null when the terminal does not know the mint. */
   token(mint: string): Promise<TerminalToken | null>;
   candles(mint: string, timeframe?: Timeframe): Promise<Candle[]>;
+  /** Newest first. */
+  trades(mint: string): Promise<MarketTrade[]>;
+  /** Largest first. */
+  holders(mint: string): Promise<Holder[]>;
   quote(request: TradeRequest): Promise<Quote>;
   build(request: TradeRequest): Promise<BuiltTrade>;
   submit(input: SubmitInput): Promise<{ signature: string; recorded: boolean }>;

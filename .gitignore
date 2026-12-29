@@ -52,3 +52,6 @@ playwright-report/
 /dist/
 .vinext/
 .cloudflare/
+
+# Worker secrets on this computer
+.dev.vars*

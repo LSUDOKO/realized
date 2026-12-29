@@ -26,6 +26,7 @@ const ACCESS: Record<string, "public" | "session" | "secret" | "demo"> = {
   "GET tokens/search": "public",
   "GET tokens/[mint]": "public",
   "GET tokens/[mint]/candles": "public",
+  "GET tokens/[mint]/market": "public",
   "GET leaderboard": "public",
   "POST trades/submit": "session",
   "POST trades/build": "session",

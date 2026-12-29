@@ -1,15 +1,15 @@
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
 
-/** Every share picture is a slip of paper on the counter, next to the rule. */
+/** Every share picture is a slip of lit glass in the dark, next to the rule. */
 
 export const SHARE_SIZE = { width: 1200, height: 630 };
 
-const INK = "#1a1814";
-const PAPER = "#faf8f3";
-const COUNTER = "#dddace";
-const RED = "#c4221b";
-export const FADED = "#5f5a4e";
+const INK = "#f3f3ff";
+const GLASS = "linear-gradient(170deg, #4a3be0, #17114f 45%, #231a78)";
+const ROOM = "linear-gradient(135deg, #03030d 40%, #1c1380)";
+const LIT = "#cfd9ff";
+export const FADED = "#c0c1e6";
 
 /** A line on the slip. */
 export function Row({
@@ -32,7 +32,7 @@ export function Row({
     >
       <span style={{ fontWeight: strong ? 700 : 400 }}>{label}</span>
       <span
-        style={{ color: strong ? RED : INK, fontWeight: strong ? 700 : 400 }}
+        style={{ color: strong ? LIT : INK, fontWeight: strong ? 700 : 400 }}
       >
         {value}
       </span>
@@ -59,7 +59,7 @@ export function shareImage(slip: ReactNode): ImageResponse {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        background: COUNTER,
+        background: ROOM,
         color: INK,
         padding: "0 70px",
       }}
@@ -74,8 +74,31 @@ export function shareImage(slip: ReactNode): ImageResponse {
           }}
         >
           <div
-            style={{ width: 22, height: 22, background: RED, marginRight: 14 }}
-          />
+            style={{
+              display: "flex",
+              alignItems: "flex-end",
+              justifyContent: "center",
+              width: 40,
+              height: 40,
+              paddingBottom: 9,
+              borderRadius: 11,
+              background: "linear-gradient(135deg, #8f7dff, #3a26ea)",
+              marginRight: 14,
+            }}
+          >
+            {[9, 15, 22].map((height) => (
+              <div
+                key={height}
+                style={{
+                  width: 6,
+                  height,
+                  margin: "0 1px",
+                  borderRadius: 2,
+                  background: "#fff",
+                }}
+              />
+            ))}
+          </div>
           Realized
         </div>
         <div
@@ -97,9 +120,11 @@ export function shareImage(slip: ReactNode): ImageResponse {
           display: "flex",
           flexDirection: "column",
           width: 560,
-          background: PAPER,
+          background: GLASS,
+          border: "2px solid #a9acff",
+          borderRadius: 28,
           padding: "40px 44px",
-          boxShadow: "0 18px 40px rgba(26,24,20,0.18)",
+          boxShadow: "0 0 90px rgba(90,72,255,0.6)",
         }}
       >
         {slip}

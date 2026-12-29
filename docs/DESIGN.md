@@ -2,23 +2,48 @@
 
 ## The one idea
 
-**A receipt.** The product's proof is a shop receipt, so the whole interface borrows from one: narrow columns, a monospace face for every number, dashed rules, a torn edge, a total at the bottom. The leaderboard is a long till roll. A public receipt page is one receipt on a table.
+**Profit is light until it is spent.** Everything sits in near-black space. Glass objects are lit from above by one beam: a chart, a virtual card, a receipt, in the order a profit goes through. The receipt is still the proof, so it stays the brightest sheet on every page it appears on.
 
-Use `.claude/skills/frontend-design/SKILL.md` and `.claude/skills/design-taste-frontend/SKILL.md` for the craft. This file only fixes the direction.
+This file fixes the direction. The tokens live in `src/app/globals.css`, the shared parts in `src/ui/kit.tsx`.
 
 ## Fixed choices
 
-- **Paper and ink.** A warm off-white paper and near-black ink for content. One accent, a thermal-printer red, for the single most important number on a screen. Dark mode is carbon paper: dark sheet, pale ink, same red.
-- **Type.** One monospace face for numbers, tickers and totals. One plain grotesque for sentences. Load both with `next/font` so the build has no network dependency at runtime.
+- **Dark only.** `void` behind everything, `panel` and `raised` for sheets, `line` for hairlines, `ink` for text and `faded` for second-rank text.
+- **One hue.** `accent` for text and lines, `glow` for the filled main button, `beam` for light. One `glow` button per view.
+- **Green and red mean price direction and nothing else.** Charts, 24-hour changes, buy and sell. `danger` is for errors.
+- **Type.** Hanken Grotesk for words, light and large in headlines. Geist Mono for numbers, tickers and totals. Both load with `next/font`, so nothing is fetched from another site.
 - **Numbers line up.** Tabular figures, right-aligned amounts, a fixed number of decimals per column.
-- **Green and red candles appear only on charts.** Elsewhere a gain is a plus sign and a number.
-- **Motion is a printer.** A new receipt feeds down line by line once. Nothing else animates for decoration. Respect `prefers-reduced-motion`.
+- **A receipt keeps its shape.** A narrow slip, dotted leaders between label and amount, a torn lower edge.
+
+## Pictures
+
+The objects in `src/art/` were generated with Codex image generation from one shared description: dark indigo glass, bright rim, one beam from above, black background. `Art` in `src/ui/art.tsx` blends the black away, so a picture sits on any dark sheet without a box. They are decoration and hidden from screen readers. A new picture has to match that description and stay under about 50 KB as WebP.
+
+## The live scene
+
+`src/ui/hero-engine.ts` draws the front page scene with three.js and moves it with GSAP. The picture `stack.webp` is what shows first. It stays when WebGL is missing, when the visitor asks for reduced motion, and when the computer can't keep up. The scene draws only while it is on screen.
+
+## Charts
+
+`src/ui/price-chart.tsx` uses TradingView's open-source Lightweight Charts, with the credit link its licence asks for. Candles, line or area, volume, 20 and 50 bar averages, a log scale and full screen. The trader's own buys, sells and average cost are drawn on the chart, because they are what an exit is measured from.
+
+## The film
+
+The closing panel of the front page plays `public/film/flow.mp4` once: one gain travels from the chart to the sale, the virtual card and the receipt. It was made with Remotion from `film/index.tsx`. That folder has its own `package.json`, so the app does not depend on Remotion. To change it, run `npm install` and `npm run render` in `film/`, then save the last frame as `flow.webp`, which is the still for reduced motion.
+
+## Motion
+
+- Sections rise into place once as they scroll into view.
+- The four-step story changes its picture with the step being read.
+- Cards tilt a few degrees towards the mouse. Touch and keyboard users miss nothing.
+- three.js, GSAP and the chart library load only on the pages that use them.
+- `prefers-reduced-motion` turns all of it off, and every page is complete without it.
 
 ## Screens
 
 | Screen | The job it does |
 |---|---|
-| Landing | Show three real public receipts and the top of the leaderboard, then one button: connect wallet |
+| Landing | Explain the one rule, show three real public receipts and the top of the leaderboard, then one button: connect wallet |
 | Terminal | Find a token and trade it, with the quote and the fee stated before the signature |
 | Positions | Each holding with its cost, its gain, a "cash out" button and its exit rules |
 | Cash-out | Two numbered steps, sell then load, with the state of each always visible and a way to resume |
@@ -31,7 +56,7 @@ Use `.claude/skills/frontend-design/SKILL.md` and `.claude/skills/design-taste-f
 ## Words
 
 - "Virtual card", always.
-- State what happened: "Sold 30% of WIF for 240.00 USDC", "Card loaded with 200.00". Buttons say what they do: "Sell", "Load card", "Share receipt".
+- State what happened: "Sold 30% of WIF for 240.00 USDC", "Virtual card loaded with 200.00". Buttons say what they do: "Sell", "Load more", "Share receipt".
 - Empty states tell the next step in one line.
 - Errors say what failed, whether any money moved, and what to do next.
 
@@ -41,4 +66,4 @@ Keyboard reachable, visible focus, labels on every input, text contrast of at le
 
 ## The share image
 
-1200 by 630. One receipt on paper: the amount large, "paid by $TICKER +212%", the category, the date, the Realized mark. It carries no merchant name unless the trader turned that on, and never a card detail.
+1200 by 630. One lit receipt on the dark ground: the amount large, "paid by $TICKER +212%", the category, the date, the Realized mark. It carries no merchant name unless the trader turned that on, and never a card detail.

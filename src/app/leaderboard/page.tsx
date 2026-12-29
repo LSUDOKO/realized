@@ -34,17 +34,17 @@ async function Board({ searchParams }: Props) {
             href={href}
             aria-current={period === value ? "page" : undefined}
             className={cx(
-              "flex min-h-11 items-center px-4 text-sm font-semibold",
+              "flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold",
               period === value
-                ? "bg-ink text-paper"
-                : "border border-ink/60 hover:bg-ink/8",
+                ? "bg-ink text-void"
+                : "border border-line hover:bg-white/8",
             )}
           >
             {label}
           </Link>
         ))}
       </nav>
-      <Sheet torn className="max-w-3xl">
+      <Sheet lit>
         <table className="w-full text-sm">
           <caption className="num pb-2 text-left text-sm font-semibold">
             {period === "week"
@@ -52,8 +52,8 @@ async function Board({ searchParams }: Props) {
               : "Profit spent, all time, in USD"}
           </caption>
           <thead>
-            <tr className="border-y border-dashed border-line text-left text-faded">
-              <th scope="col" className="w-10 py-2 font-normal">
+            <tr className="border-y border-line text-left text-faded">
+              <th scope="col" className="w-14 py-2 font-normal">
                 Rank
               </th>
               <th scope="col" className="py-2 font-normal">
@@ -69,8 +69,22 @@ async function Board({ searchParams }: Props) {
           </thead>
           <tbody>
             {board.rows.map((row) => (
-              <tr key={row.rank} className="border-b border-dashed border-line">
-                <td className="num py-1 text-faded">{row.rank}</td>
+              <tr
+                key={row.rank}
+                className="border-b border-line transition-colors hover:bg-glow/10"
+              >
+                <td className="num py-1">
+                  <span
+                    className={cx(
+                      "flex h-8 w-8 items-center justify-center rounded-lg text-sm",
+                      row.rank <= 3
+                        ? "bg-glow/45 text-white shadow-[inset_0_1px_0_#ffffff80,0_0_18px_-4px_#5a48ff]"
+                        : "text-faded",
+                    )}
+                  >
+                    {row.rank}
+                  </span>
+                </td>
                 <th scope="row" className="py-1 text-left font-normal">
                   {row.handle ? (
                     <Link
@@ -85,7 +99,7 @@ async function Board({ searchParams }: Props) {
                     </span>
                   )}
                   {row.holder ? (
-                    <span className="num ml-2 border border-ink/60 px-1 text-xs">
+                    <span className="num ml-2 rounded-full border border-accent/60 px-2 text-xs text-accent">
                       holder
                     </span>
                   ) : null}
@@ -94,7 +108,7 @@ async function Board({ searchParams }: Props) {
                 <td
                   className={cx(
                     "num py-1 text-right",
-                    row.rank === 1 && "text-base font-semibold text-red",
+                    row.rank === 1 && "text-base font-semibold text-accent",
                   )}
                 >
                   {fmtUsd(row.score)}
@@ -123,7 +137,10 @@ async function Board({ searchParams }: Props) {
 export default function LeaderboardPage(props: Props) {
   return (
     <main>
-      <PageTitle lead="Ranked by profit that was spent. A gain that is still on a screen is not on this list.">
+      <PageTitle
+        art="podium"
+        lead="Ranked by profit that was spent. A gain that is still on a screen is not on this list."
+      >
         Leaderboard
       </PageTitle>
       <Suspense fallback={<p className="text-faded">Adding up the board.</p>}>

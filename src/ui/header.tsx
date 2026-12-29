@@ -6,12 +6,13 @@ import { Suspense, useState } from "react";
 import { shortWallet } from "@/domain/format";
 import { api, messageOf } from "./api";
 import { Btn, cx, Note } from "./kit";
+import { Logo } from "./logo";
 import { NAV } from "./nav";
 import { refreshAll } from "./refresh";
 import { useWallet } from "./wallet";
 import { WalletChoice } from "./wallet-choice";
 
-export function ConnectButton({ tone = "ink" }: { tone?: "ink" | "red" }) {
+export function ConnectButton({ tone = "ink" }: { tone?: "ink" | "glow" }) {
   const { ready, config, wallet, busy, connect } = useWallet();
   if (!ready || wallet) return null;
   return (
@@ -64,8 +65,8 @@ function DemoDesk() {
   }
 
   return (
-    <div className="border-b border-dashed border-line bg-ink text-paper">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-1.5 text-sm">
+    <div className="border-b border-line bg-glow/20">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-0.5 text-xs sm:px-6">
         <p>
           Demo mode. The market, the money and the virtual card are simulated.
         </p>
@@ -83,11 +84,11 @@ function DemoDesk() {
         <section
           id="demo-desk"
           aria-label="Demo desk"
-          className="mx-auto max-w-6xl px-4 pb-3"
+          className="mx-auto max-w-7xl px-4 pb-4 sm:px-6"
         >
           <div className="flex flex-wrap gap-2">
             <Btn
-              className="bg-paper text-ink hover:bg-paper/85"
+              tone="quiet"
               disabled={!wallet}
               onClick={() =>
                 run("fund", {}, "Added 1,000.00 USDC to your demo wallet.")
@@ -96,7 +97,7 @@ function DemoDesk() {
               Add 1,000 USDC
             </Btn>
             <Btn
-              className="bg-paper text-ink hover:bg-paper/85"
+              tone="quiet"
               onClick={() =>
                 run("clock", { ms: 60_000 }, "The clock moved one minute.")
               }
@@ -104,7 +105,7 @@ function DemoDesk() {
               Clock +1 minute
             </Btn>
             <Btn
-              className="bg-paper text-ink hover:bg-paper/85"
+              tone="quiet"
               onClick={() =>
                 run("clock", { ms: 86_400_000 }, "The clock moved one day.")
               }
@@ -112,7 +113,7 @@ function DemoDesk() {
               Clock +1 day
             </Btn>
             <Btn
-              className="bg-paper text-ink hover:bg-paper/85"
+              tone="quiet"
               onClick={() =>
                 run(
                   "tick",
@@ -149,26 +150,29 @@ function NavList({ here }: { here: string | null }) {
   return (
     <nav
       aria-label="Main"
-      className="order-3 -mx-1 flex w-full flex-wrap gap-x-1 sm:order-none sm:w-auto"
+      className="order-3 -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 [scrollbar-width:none] xl:order-none xl:mx-auto xl:w-auto xl:px-0"
     >
-      {links.map((item) => {
-        const current = here === item.href || here?.startsWith(`${item.href}/`);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={current ? "page" : undefined}
-            className={cx(
-              "flex min-h-11 shrink-0 items-center px-2 text-sm",
-              current
-                ? "font-semibold underline decoration-red decoration-2 underline-offset-8"
-                : "hover:underline hover:underline-offset-8",
-            )}
-          >
-            {item.label}
-          </Link>
-        );
-      })}
+      <div className="flex w-max gap-x-1 rounded-full border border-line bg-panel/80 px-2 shadow-[inset_0_1px_0_#ffffff1a] backdrop-blur">
+        {links.map((item) => {
+          const current =
+            here === item.href || here?.startsWith(`${item.href}/`);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={current ? "page" : undefined}
+              className={cx(
+                "relative flex min-h-11 shrink-0 items-center px-3 text-sm transition-colors",
+                current
+                  ? "text-white after:absolute after:inset-x-3 after:bottom-1.5 after:h-0.5 after:rounded-full after:bg-accent after:shadow-[0_0_12px_2px_#5a48ff]"
+                  : "text-faded hover:text-white",
+              )}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }
@@ -182,27 +186,27 @@ export function Header() {
   return (
     <>
       <DemoDesk />
-      <header className="border-b border-dashed border-line">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2">
+      <header className="z-20 xl:sticky xl:top-0 xl:bg-void/85 xl:backdrop-blur-lg">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
           <Link
             href="/"
-            className="num flex min-h-11 items-center gap-2 text-lg font-semibold tracking-tight"
+            className="flex min-h-11 items-center gap-2.5 text-lg font-semibold tracking-tight"
           >
-            <span aria-hidden="true" className="inline-block h-3 w-3 bg-red" />
+            <Logo className="h-8 w-8" />
             Realized
           </Link>
           {/* The path of a dynamic route is known only at request time. */}
           <Suspense fallback={<NavList here={null} />}>
             <NavHere />
           </Suspense>
-          <div className="ml-auto">
+          <div className="ml-auto xl:ml-0">
             <WalletMenu />
           </div>
         </div>
       </header>
       <WalletChoice />
       {error ? (
-        <div className="mx-auto w-full max-w-6xl px-4 pt-3">
+        <div className="mx-auto w-full max-w-7xl px-4 pt-3 sm:px-6">
           <Note tone="error">{error} No money moved.</Note>
         </div>
       ) : null}

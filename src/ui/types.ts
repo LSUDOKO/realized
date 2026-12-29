@@ -23,6 +23,19 @@ export type Candle = {
   v: number;
 };
 
+/** One trade by anyone, for reading only: floats are fine here. */
+export type MarketTrade = {
+  id: string;
+  side: "buy" | "sell";
+  usd: number;
+  amount: number;
+  wallet: string | null;
+  at: number | null;
+};
+
+/** A large holder and their share of the supply, in percent. */
+export type Holder = { wallet: string; percent: number };
+
 export type Quote = {
   amountIn: string;
   amountOut: string;

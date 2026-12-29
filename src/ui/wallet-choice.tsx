@@ -8,7 +8,7 @@ import { walletApps } from "./wallet-apps";
 const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 const LINK =
-  "flex min-h-11 items-center justify-center bg-ink px-4 text-sm font-semibold text-paper hover:bg-ink/85";
+  "flex min-h-11 items-center justify-center rounded-xl bg-ink px-4 text-sm font-semibold text-void hover:bg-white";
 
 /** Opens when a browser has several Solana wallets, or none. */
 export function WalletChoice() {
@@ -24,7 +24,7 @@ export function WalletChoice() {
       ref={dialog}
       onClose={closeChoices}
       aria-labelledby="wallet-choice"
-      className="m-auto w-[min(24rem,calc(100vw-2rem))] bg-paper p-6 text-ink shadow-xl backdrop:bg-ink/60"
+      className="m-auto w-[min(24rem,calc(100vw-2rem))] sheet sheet-lit p-6 text-ink backdrop:bg-void/80 backdrop:backdrop-blur-sm"
     >
       {choices ? (
         <>

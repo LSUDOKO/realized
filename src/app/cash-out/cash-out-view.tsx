@@ -8,6 +8,7 @@ import { parseTokenDecimal, parseUsd, type Usd } from "@/domain/money";
 import { paymentCost } from "@/domain/pricing";
 import { unitsToText } from "@/ui/amount";
 import { api, mayHaveHappened, messageOf } from "@/ui/api";
+import { Art } from "@/ui/art";
 import { Btn, BtnLink, cx, Line, Note, Sheet } from "@/ui/kit";
 import { NeedWallet } from "@/ui/need-wallet";
 import { Qr } from "@/ui/qr";
@@ -48,7 +49,7 @@ function Step({
   return (
     <li
       className={cx(
-        "border-t border-dashed border-line py-4 first:border-t-0",
+        "border-t border-line py-4 first:border-t-0",
         stage === "todo" && "text-faded",
       )}
     >
@@ -56,8 +57,12 @@ function Step({
         <span
           aria-hidden="true"
           className={cx(
-            "num flex h-7 w-7 shrink-0 items-center justify-center self-center border text-sm font-semibold",
-            stage === "done" ? "border-ink bg-ink text-paper" : "border-ink/60",
+            "num flex h-7 w-7 shrink-0 items-center justify-center self-center rounded-lg border text-sm font-semibold",
+            stage === "done"
+              ? "border-up bg-up text-void"
+              : stage === "now"
+                ? "border-accent bg-glow text-white shadow-[0_0_18px_-2px_#5a48ff]"
+                : "border-line",
           )}
         >
           {number}
@@ -186,7 +191,7 @@ function StartForm({
   }
 
   return (
-    <Sheet torn className="max-w-xl">
+    <Sheet lit>
       <ol>
         <Step number={1} title="Sell a token" stage="now">
           {rule ? (
@@ -211,7 +216,7 @@ function StartForm({
               setMint(event.target.value);
               setText("");
             }}
-            className="num min-h-11 w-full border border-ink/60 bg-paper px-3"
+            className="num min-h-11 w-full field px-3"
           >
             {positions.map((p) => (
               <option key={p.mint} value={p.mint}>
@@ -233,7 +238,7 @@ function StartForm({
             value={text}
             onChange={(event) => setText(event.target.value)}
             placeholder="0"
-            className="num min-h-11 w-full border border-ink/60 bg-paper px-3 text-right text-lg placeholder:text-faded"
+            className="num min-h-11 w-full field px-3 text-right text-lg placeholder:text-faded"
           />
           {position ? (
             <div className="mt-2 flex gap-2">
@@ -282,7 +287,7 @@ function StartForm({
             </div>
           ) : null}
           <Btn
-            tone="red"
+            tone="glow"
             className="mt-3 w-full"
             disabled={!quote || working !== null}
             onClick={start}
@@ -445,7 +450,7 @@ function LoadForm({
           ).map(([value, name, detail]) => (
             <label
               key={value}
-              className="flex min-h-11 cursor-pointer items-start gap-3 border-t border-dashed border-line py-2"
+              className="flex min-h-11 cursor-pointer items-start gap-3 border-t border-line py-2"
             >
               <input
                 type="radio"
@@ -457,7 +462,7 @@ function LoadForm({
                   const next = quote.options[value]?.maxLoad;
                   setText(next ? unitsToText(BigInt(next), 6) : "");
                 }}
-                className="mt-1 h-4 w-4 accent-[var(--ink)]"
+                className="mt-1 h-4 w-4"
               />
               <span>
                 <span className="block text-sm font-semibold">{name}</span>
@@ -488,7 +493,7 @@ function LoadForm({
             onChange={(event) => setPhone(event.target.value)}
             placeholder="+14155550100"
             aria-describedby="card-phone-note"
-            className="num min-h-11 w-full border border-ink/60 bg-paper px-3 placeholder:text-faded"
+            className="num min-h-11 w-full field px-3 placeholder:text-faded"
           />
           <p id="card-phone-note" className="mt-1 text-xs text-faded">
             Vibed uses it for the virtual card&rsquo;s security codes. Realized
@@ -507,7 +512,7 @@ function LoadForm({
         value={text}
         onChange={(event) => setText(event.target.value)}
         aria-describedby="load-range"
-        className="num min-h-11 w-full border border-ink/60 bg-paper px-3 text-right text-lg"
+        className="num min-h-11 w-full field px-3 text-right text-lg"
       />
       <p id="load-range" className="num mt-1 text-right text-xs text-faded">
         {most === null
@@ -545,7 +550,7 @@ function LoadForm({
       ) : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <Btn
-          tone="red"
+          tone="glow"
           className="grow"
           disabled={!valid || working || (needsPhone && !phoneOk)}
           onClick={pay}
@@ -616,7 +621,7 @@ function PayPanel({
 
       {config?.fakes ? (
         <Btn
-          tone="red"
+          tone="glow"
           className="mt-4 w-full"
           disabled={working}
           onClick={demoPay}
@@ -635,7 +640,7 @@ function PayPanel({
             {sweep.pay?.solanaPayUrl ? (
               <a
                 href={sweep.pay.solanaPayUrl}
-                className="flex min-h-11 items-center justify-center bg-red px-4 text-sm font-semibold text-on-red"
+                className="flex min-h-11 items-center btn-glow justify-center rounded-xl px-4 text-sm font-semibold"
               >
                 Open in your wallet
               </a>
@@ -645,7 +650,7 @@ function PayPanel({
                 href={sweep.pay.checkoutUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="flex min-h-11 items-center justify-center border border-ink/60 px-4 text-sm font-semibold"
+                className="flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-semibold"
               >
                 Pay on Vibed&rsquo;s checkout page
               </a>
@@ -751,7 +756,7 @@ function SweepSteps({
   const tokens = `${fmtTokens(sweep.sellAmount, sweep.decimals)} ${sweep.symbol}`;
 
   return (
-    <Sheet torn className="max-w-xl">
+    <Sheet lit>
       <ol>
         <Step number={1} title={`Sell ${tokens}`} stage={one}>
           {sold ? (
@@ -772,7 +777,7 @@ function SweepSteps({
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Btn
-                  tone="red"
+                  tone="glow"
                   className="grow"
                   disabled={working !== null}
                   onClick={signAgain}
@@ -850,32 +855,43 @@ export function CashOutView() {
   const [notice, setNotice] = useState<string | null>(null);
   return (
     <NeedWallet what="cash out">
-      {(wallet) =>
-        sweepId ? (
-          <>
-            <SweepSteps
-              key={sweepId}
-              wallet={wallet}
-              sweepId={sweepId}
-              notice={notice}
-            />
-            <div className="mt-8">
-              <OpenSweeps wallet={wallet} except={sweepId} />
-            </div>
-          </>
-        ) : (
-          <>
-            <OpenSweeps wallet={wallet} />
-            <StartForm
-              wallet={wallet}
-              onStarted={(id, problem) => {
-                setNotice(problem);
-                router.replace(`/cash-out?sweep=${id}`);
-              }}
-            />
-          </>
-        )
-      }
+      {(wallet) => (
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,38rem)_1fr]">
+          <div>
+            {sweepId ? (
+              <>
+                <SweepSteps
+                  key={sweepId}
+                  wallet={wallet}
+                  sweepId={sweepId}
+                  notice={notice}
+                />
+                <div className="mt-8">
+                  <OpenSweeps wallet={wallet} except={sweepId} />
+                </div>
+              </>
+            ) : (
+              <>
+                <OpenSweeps wallet={wallet} />
+                <StartForm
+                  wallet={wallet}
+                  onStarted={(id, problem) => {
+                    setNotice(problem);
+                    router.replace(`/cash-out?sweep=${id}`);
+                  }}
+                />
+              </>
+            )}
+          </div>
+          <aside className="hidden text-center lg:block">
+            <Art name="slab" className="floating mx-auto w-full max-w-md" />
+            <p className="mx-auto max-w-[36ch] text-faded">
+              The sale brings USDC to your wallet. The load moves it to your
+              virtual card. Realized never holds either.
+            </p>
+          </aside>
+        </div>
+      )}
     </NeedWallet>
   );
 }

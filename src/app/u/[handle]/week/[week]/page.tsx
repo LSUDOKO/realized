@@ -43,7 +43,7 @@ async function Recap({ params }: Props) {
   const { appUrl } = (await getDeps()).config;
   return (
     <div className="grid items-start gap-10 md:grid-cols-[minmax(0,26rem)_1fr]">
-      <Sheet torn feed>
+      <Sheet lit feed>
         <h1 className="num text-xl font-semibold">@{recap.handle}</h1>
         <p className="num text-sm text-faded">
           Week of {fmtDate(Date.parse(recap.week))}
@@ -78,7 +78,7 @@ async function Recap({ params }: Props) {
           refund lowers the number.
         </p>
         <div className="flex flex-wrap gap-2">
-          <BtnLink href="/" tone="red">
+          <BtnLink href="/" tone="glow">
             Make your own
           </BtnLink>
           <BtnLink href="/leaderboard" tone="quiet">

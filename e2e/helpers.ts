@@ -38,13 +38,23 @@ export async function expectAccessible(page: Page): Promise<void> {
   expect(serious).toEqual([]);
 }
 
-/** With SHOTS=1, saves the page for the pull request at this project's width. */
+/**
+ * With SHOTS=1, saves the page for the pull request at this project's width.
+ * A full-page picture turns Chrome's touch emulation off, so the phone test of
+ * the virtual card page fails in such a run. Judge the tests without SHOTS.
+ */
 export async function shoot(
   page: Page,
   info: TestInfo,
   name: string,
 ): Promise<void> {
   if (process.env.SHOTS !== "1") return;
+  // Pictures further down load on scroll, which a full-page picture never does.
+  await page.evaluate(async () => {
+    const pictures = [...document.images];
+    for (const picture of pictures) picture.loading = "eager";
+    await Promise.allSettled(pictures.map((picture) => picture.decode()));
+  });
   await page.screenshot({
     path: `docs/screenshots/${name}-${info.project.name}.png`,
     fullPage: true,

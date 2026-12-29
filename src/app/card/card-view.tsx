@@ -5,10 +5,12 @@ import { fmtDate, fmtUsd } from "@/domain/format";
 import { parseUsd } from "@/domain/money";
 import { api, messageOf } from "@/ui/api";
 import { Btn, BtnLink, cx, Line, Note, Rule, Sheet } from "@/ui/kit";
+import { Logo } from "@/ui/logo";
 import { NeedWallet } from "@/ui/need-wallet";
 import { Qr } from "@/ui/qr";
 import { refreshAll, useRefresh } from "@/ui/refresh";
 import { OpenSweeps } from "@/ui/sweeps";
+import { Tilt } from "@/ui/tilt";
 import type { Card, CardCode, CardDetails, CardTransaction } from "@/ui/types";
 import { useLoad } from "@/ui/use-load";
 import { useWallet } from "@/ui/wallet";
@@ -90,7 +92,7 @@ function Details({ frozen }: { frozen: boolean }) {
           ).map(([label, shown, raw, what]) => (
             <div
               key={label}
-              className="flex items-center justify-between gap-2 border-t border-dashed border-line"
+              className="flex items-center justify-between gap-2 border-t border-line"
             >
               <span className="text-sm">{label}</span>
               <span className="flex items-center">
@@ -100,7 +102,7 @@ function Details({ frozen }: { frozen: boolean }) {
             </div>
           ))}
           {details.billingAddress ? (
-            <p className="border-t border-dashed border-line py-2 text-sm">
+            <p className="border-t border-line py-2 text-sm">
               Billing address: {details.billingAddress}
             </p>
           ) : null}
@@ -121,7 +123,7 @@ function Details({ frozen }: { frozen: boolean }) {
             target="_blank"
             rel="noreferrer"
             onClick={() => setDetails(null)}
-            className="flex min-h-11 items-center justify-center bg-ink px-4 text-sm font-semibold text-paper"
+            className="flex min-h-11 items-center justify-center rounded-xl bg-ink px-4 text-sm font-semibold text-void"
           >
             Open your virtual card details on Vibed
           </a>
@@ -157,7 +159,6 @@ function PhoneWallet() {
   const [working, setWorking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [touch, setTouch] = useState(false);
-  useEffect(() => setTouch(window.matchMedia("(pointer: coarse)").matches), []);
   useEffect(() => {
     if (!url) return;
     const timer = setTimeout(() => setUrl(null), SHOWN_FOR * 2);
@@ -168,7 +169,10 @@ function PhoneWallet() {
     setWorking(true);
     setProblem(null);
     try {
-      setUrl((await api<{ url: string }>("/api/card/wallet-link", {})).url);
+      const { url } = await api<{ url: string }>("/api/card/wallet-link", {});
+      // Asked now, not at load: a tablet can gain or lose its mouse.
+      setTouch(matchMedia("(pointer: coarse)").matches);
+      setUrl(url);
     } catch (cause) {
       setProblem(messageOf(cause));
     } finally {
@@ -194,7 +198,7 @@ function PhoneWallet() {
               <a
                 href={url}
                 rel="noreferrer"
-                className="flex min-h-11 items-center justify-center bg-ink px-4 text-sm font-semibold text-paper"
+                className="flex min-h-11 items-center justify-center rounded-xl bg-ink px-4 text-sm font-semibold text-void"
               >
                 Add to this phone&rsquo;s wallet
               </a>
@@ -276,7 +280,7 @@ function Codes() {
             {codes.map((code) => (
               <li
                 key={`${code.code}-${code.receivedAt}`}
-                className="flex items-center justify-between gap-2 border-t border-dashed border-line"
+                className="flex items-center justify-between gap-2 border-t border-line"
               >
                 <span className="text-sm text-faded">
                   {code.receivedAt
@@ -332,7 +336,7 @@ function DemoPurchase() {
     refreshAll();
   }
   return (
-    <fieldset className="mt-4 border-t border-dashed border-line pt-3">
+    <fieldset className="mt-4 border-t border-line pt-3">
       <legend className="text-sm font-semibold">
         Demo: pay with the virtual card
       </legend>
@@ -345,7 +349,7 @@ function DemoPurchase() {
             id="demo-shop"
             value={merchant}
             onChange={(event) => setMerchant(event.target.value)}
-            className="num min-h-11 w-full border border-ink/60 bg-paper px-3"
+            className="num min-h-11 w-full field px-3"
           />
         </div>
         <div>
@@ -360,7 +364,7 @@ function DemoPurchase() {
             inputMode="decimal"
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
-            className="num min-h-11 w-full border border-ink/60 bg-paper px-3 text-right"
+            className="num min-h-11 w-full field px-3 text-right"
           />
         </div>
       </div>
@@ -407,10 +411,7 @@ function Transactions({ wallet }: { wallet: string }) {
             {rows.map((row) => {
               const amount = BigInt(row.amount);
               return (
-                <li
-                  key={row.id}
-                  className="border-b border-dashed border-line py-2"
-                >
+                <li key={row.id} className="border-b border-line py-2">
                   <div className="flex items-baseline gap-2">
                     <span className="num min-w-0 truncate text-sm font-semibold">
                       {row.description ?? "Virtual card transaction"}
@@ -483,62 +484,84 @@ function LiveCard({
 
   return (
     <>
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,24rem)_1fr]">
-        <Sheet torn>
-          <div className="flex items-baseline justify-between">
-            <p className="num text-sm font-semibold">
-              {card.type === "standard"
-                ? "Standard virtual card"
-                : "Online virtual card"}
-            </p>
-            <p className="num text-xs">{frozen ? "Frozen" : "Switched on"}</p>
-          </div>
-          <p className="num mt-6 text-xl tracking-widest">
-            <span className="sr-only">
-              Virtual card ending {card.last4 ?? "unknown"}
-            </span>
-            <span aria-hidden="true">
-              •••• •••• •••• {card.last4 ?? "••••"}
-            </span>
-          </p>
-          <Rule />
-          <Line label="Balance, USD" strong accent>
-            {card.balance === null ? "–" : fmtUsd(card.balance)}
-          </Line>
-          {card.balance === null ? (
-            <p className="text-xs text-faded">
-              Vibed did not answer with the balance just now.
-            </p>
-          ) : null}
-          <Rule />
-          <div className="flex flex-wrap gap-2">
-            <BtnLink href="/cash-out" tone="red" className="grow">
-              Load more
-            </BtnLink>
-            <Btn
-              tone="quiet"
-              onClick={toggle}
-              disabled={working}
-              aria-describedby="freeze-note"
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,27rem)_1fr]">
+        <div>
+          <Tilt className="mb-6" max={12}>
+            <div
+              className={cx(
+                "slab flex flex-col justify-between p-6 sm:p-7",
+                frozen && "slab-frozen",
+              )}
             >
-              {working
-                ? "Asking Vibed"
-                : frozen
-                  ? "Unfreeze the virtual card"
-                  : "Freeze the virtual card"}
-            </Btn>
-          </div>
-          <p id="freeze-note" className="mt-2 text-xs text-faded">
-            {frozen
-              ? "Frozen: every purchase is declined. The balance stays where it is."
-              : "Freezing declines every purchase until you unfreeze. The balance stays where it is."}
-          </p>
-          {problem ? (
-            <div className="mt-2">
-              <Note tone="error">{problem}</Note>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 font-semibold">
+                  <Logo className="h-7 w-7" />
+                  Realized
+                </span>
+                <p className="num rounded-full bg-void/50 px-3 py-1 text-xs">
+                  {frozen ? "Frozen" : "Switched on"}
+                </p>
+              </div>
+              <span
+                aria-hidden="true"
+                className="h-9 w-12 rounded-md bg-[linear-gradient(135deg,#f2f3ff,#a9acd6_45%,#e4e6ff)] shadow-[inset_0_0_0_1px_#5d609a,inset_16px_0_0_-15px_#5d609a,inset_-16px_0_0_-15px_#5d609a]"
+              />
+              <div>
+                <p className="num text-lg tracking-[0.14em] sm:text-xl">
+                  <span className="sr-only">
+                    Virtual card ending {card.last4 ?? "unknown"}
+                  </span>
+                  <span aria-hidden="true">
+                    •••• •••• •••• {card.last4 ?? "••••"}
+                  </span>
+                </p>
+                <p className="mt-2 text-sm">
+                  {card.type === "standard"
+                    ? "Standard virtual card"
+                    : "Online virtual card"}
+                </p>
+              </div>
             </div>
-          ) : null}
-        </Sheet>
+          </Tilt>
+          <Sheet lit>
+            <Line label="Balance, USD" strong accent>
+              {card.balance === null ? "–" : fmtUsd(card.balance)}
+            </Line>
+            {card.balance === null ? (
+              <p className="text-xs text-faded">
+                Vibed did not answer with the balance just now.
+              </p>
+            ) : null}
+            <Rule />
+            <div className="flex flex-wrap gap-2">
+              <BtnLink href="/cash-out" tone="glow" className="grow">
+                Load more
+              </BtnLink>
+              <Btn
+                tone="quiet"
+                onClick={toggle}
+                disabled={working}
+                aria-describedby="freeze-note"
+              >
+                {working
+                  ? "Asking Vibed"
+                  : frozen
+                    ? "Unfreeze the virtual card"
+                    : "Freeze the virtual card"}
+              </Btn>
+            </div>
+            <p id="freeze-note" className="mt-2 text-xs text-faded">
+              {frozen
+                ? "Frozen: every purchase is declined. The balance stays where it is."
+                : "Freezing declines every purchase until you unfreeze. The balance stays where it is."}
+            </p>
+            {problem ? (
+              <div className="mt-2">
+                <Note tone="error">{problem}</Note>
+              </div>
+            ) : null}
+          </Sheet>
+        </div>
 
         <Sheet>
           <div className="space-y-5">
@@ -588,7 +611,7 @@ function Loaded({ wallet }: { wallet: string }) {
             ? "Vibed refunds a load that did not reach a virtual card. Your next cash-out orders a new one."
             : "Your first cash-out orders one: sell a token, then load the virtual card with what the sale brought in."}
         </p>
-        <BtnLink href="/cash-out" tone="red">
+        <BtnLink href="/cash-out" tone="glow">
           Cash out
         </BtnLink>
       </Sheet>

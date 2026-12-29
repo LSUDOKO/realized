@@ -1,0 +1,14 @@
+{
+  "name": "realized-film",
+  "private": true,
+  "description": "Source of public/film/flow.mp4. Kept out of the app and its dependencies.",
+  "scripts": {
+    "render": "remotion render index.tsx Flow ../public/film/flow.mp4 --public-dir=../src/art --muted --crf=22 --color-space=bt709 --image-format=png"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.552",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.552"
+  }
+}

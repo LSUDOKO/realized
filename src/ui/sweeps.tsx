@@ -36,7 +36,7 @@ export function OpenSweeps({
         {open.map((sweep) => (
           <li
             key={sweep.id}
-            className="flex flex-wrap items-center justify-between gap-x-4 border-t border-dashed border-line py-1"
+            className="flex flex-wrap items-center justify-between gap-x-4 border-t border-line py-1"
           >
             <span className="text-sm">
               <span className="num">
