@@ -34,7 +34,7 @@ function Switch({
         checked={checked}
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
-        className="h-5 w-5 accent-[var(--ink)]"
+        className="h-5 w-5"
       />
       {label}
     </label>

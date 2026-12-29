@@ -73,7 +73,7 @@ function RuleSheet({ rule }: { rule: Rule }) {
         <div className="flex flex-wrap gap-2">
           {rule.state === "fired" ? (
             <>
-              <BtnLink href={`/cash-out?rule=${rule.id}`} tone="red">
+              <BtnLink href={`/cash-out?rule=${rule.id}`} tone="glow">
                 Sell and cash out
                 <span className="sr-only"> {rule.symbol}</span>
               </BtnLink>
@@ -175,7 +175,7 @@ function NewRule({ wallet }: { wallet: string }) {
   }
 
   return (
-    <Sheet torn className="max-w-xl">
+    <Sheet lit className="max-w-xl">
       <h2 className="text-lg font-semibold">New exit rule</h2>
       <label
         htmlFor="rule-token"
@@ -187,7 +187,7 @@ function NewRule({ wallet }: { wallet: string }) {
         id="rule-token"
         value={mint}
         onChange={(event) => setMint(event.target.value)}
-        className="num min-h-11 w-full border border-ink/60 bg-paper px-3"
+        className="num min-h-11 w-full field px-3"
       >
         {positions.map((p) => (
           <option key={p.mint} value={p.mint}>
@@ -217,8 +217,10 @@ function NewRule({ wallet }: { wallet: string }) {
                   setShare(template.share);
                 }}
                 className={cx(
-                  "border p-3 text-left text-xs hover:bg-ink/5",
-                  chosen ? "border-ink outline outline-ink" : "border-ink/60",
+                  "rounded-xl border p-4 text-left text-xs transition-colors hover:bg-white/5",
+                  chosen
+                    ? "border-accent bg-glow/20 shadow-[0_0_24px_-8px_#5a48ff]"
+                    : "border-line",
                 )}
               >
                 <span className="mb-1 block text-sm font-semibold">
@@ -251,7 +253,7 @@ function NewRule({ wallet }: { wallet: string }) {
                 setKind(option);
                 setValue(option === "multiple" ? "2" : "");
               }}
-              className="h-4 w-4 accent-[var(--ink)]"
+              className="h-4 w-4"
             />
             {label}
           </label>
@@ -272,7 +274,7 @@ function NewRule({ wallet }: { wallet: string }) {
             autoComplete="off"
             value={value}
             onChange={(event) => setValue(event.target.value)}
-            className="num min-h-11 w-full border border-ink/60 bg-paper px-3 text-right"
+            className="num min-h-11 w-full field px-3 text-right"
           />
         </div>
         <div>
@@ -288,7 +290,7 @@ function NewRule({ wallet }: { wallet: string }) {
             autoComplete="off"
             value={share}
             onChange={(event) => setShare(event.target.value)}
-            className="num min-h-11 w-full border border-ink/60 bg-paper px-3 text-right"
+            className="num min-h-11 w-full field px-3 text-right"
           />
         </div>
       </div>
@@ -309,7 +311,7 @@ function NewRule({ wallet }: { wallet: string }) {
         {saved ? <Note>{saved}</Note> : null}
       </div>
       <Btn
-        tone="red"
+        tone="glow"
         className="mt-3 w-full"
         disabled={working || typo !== null || !mint}
         onClick={save}

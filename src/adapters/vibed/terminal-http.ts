@@ -9,6 +9,8 @@ import {
 import { VibedError } from "@/ports/vibed-cards";
 import type {
   Candle,
+  Holder,
+  MarketTrade,
   Quote,
   TerminalToken,
   Timeframe,
@@ -162,6 +164,45 @@ export function createVibedTerminal(options: Options): VibedTerminal {
           return [];
         }
         return [{ t, o, h, l, c: close, v: num(c.v) ?? 0 }];
+      });
+    },
+    async trades(mint: string) {
+      const json = asObject(await call(`${tokenPath(mint)}/trades`), "trades");
+      const rows = Array.isArray(json.trades) ? json.trades : [];
+      return rows.flatMap((row, index): MarketTrade[] => {
+        const trade = row as Json;
+        const [usd, amount] = [trade.usd, trade.amount].map(num);
+        const { side } = trade;
+        if (
+          (side !== "buy" && side !== "sell") ||
+          usd === null ||
+          amount === null
+        ) {
+          return [];
+        }
+        const at = Date.parse(text(trade.at) ?? "");
+        return [
+          {
+            id: text(trade.id) ?? text(trade.tx) ?? String(index),
+            side,
+            usd,
+            amount,
+            wallet: text(trade.wallet),
+            at: Number.isNaN(at) ? null : at,
+          },
+        ];
+      });
+    },
+    async holders(mint: string) {
+      const json = asObject(
+        await call(`${tokenPath(mint)}/holders`),
+        "holders",
+      );
+      const rows = Array.isArray(json.holders) ? json.holders : [];
+      return rows.flatMap((row): Holder[] => {
+        const wallet = text((row as Json).wallet);
+        const percent = num((row as Json).pct);
+        return wallet && percent !== null ? [{ wallet, percent }] : [];
       });
     },
     async quote(request: TradeRequest) {

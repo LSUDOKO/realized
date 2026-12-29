@@ -14,7 +14,13 @@ export default defineConfig({
   fullyParallel: false,
   reporter: "list",
   timeout: 60_000,
-  use: { baseURL: URL, trace: "off", reducedMotion: "reduce" },
+  use: {
+    baseURL: URL,
+    trace: "off",
+    reducedMotion: "reduce",
+    // PW_CHANNEL=chrome uses the installed Chrome instead of a download.
+    channel: process.env.PW_CHANNEL,
+  },
   projects: [
     { name: "desktop", use: { viewport: { width: 1280, height: 800 } } },
     {

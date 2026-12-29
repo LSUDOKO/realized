@@ -218,6 +218,13 @@ export class FakeTerminal {
       const token = this.known(decodeURIComponent(candles[1]));
       return { candles: walk(token, url.searchParams.get("tf") ?? "5m") };
     }
+    const feed = /^\/tokens\/([^/]+)\/(trades|holders)$/.exec(path);
+    if (method === "GET" && feed) {
+      const token = this.known(decodeURIComponent(feed[1]));
+      return feed[2] === "trades"
+        ? { trades: crowd(token) }
+        : { holders: whales(token) };
+    }
     const one = /^\/tokens\/([^/]+)$/.exec(path);
     if (method === "GET" && one) {
       return this.tokenJson(this.known(decodeURIComponent(one[1])), null);
@@ -407,20 +414,60 @@ const STEP_SECONDS: Record<string, number> = {
   "1D": 86_400,
 };
 
-// A repeatable random walk that ends at the token's current price.
-// Chart data only: floats are fine here.
-function walk(token: FakeToken, timeframe: string) {
-  const step = STEP_SECONDS[timeframe] ?? 300;
-  let state = seed(token.mint + timeframe);
-  const random = () => {
+function dice(from: string): () => number {
+  let state = seed(from);
+  return () => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state / 2 ** 32;
   };
+}
+
+const LETTERS = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+const stranger = (random: () => number) =>
+  Array.from({ length: 43 }, () => LETTERS[Math.floor(random() * 58)]).join("");
+
+/** Trades by nobody in particular, newest first. */
+function crowd(token: FakeToken): Json[] {
+  const random = dice(`${token.mint}trades`);
+  const price = Number(priceToDecimal(token.price));
+  let at = END_SECONDS * 1000;
+  return Array.from({ length: 24 }, (_, index) => {
+    at -= Math.round(2_000 + random() * 40_000);
+    const usd = Math.round(100 * (8 + 900 * random() ** 3)) / 100;
+    return {
+      id: `trade_${index}`,
+      side: random() > 0.46 ? "buy" : "sell",
+      usd,
+      amount: usd / price,
+      price,
+      wallet: stranger(random),
+      tx: stranger(random),
+      at: new Date(at).toISOString(),
+    };
+  });
+}
+
+function whales(token: FakeToken): Json[] {
+  const random = dice(`${token.mint}holders`);
+  let pct = 5 + random() * 3;
+  return Array.from({ length: 10 }, () => {
+    pct *= 0.7 + random() * 0.25;
+    return { wallet: stranger(random), amount: pct * 1e7, pct };
+  });
+}
+
+// A repeatable random walk that ends at the token's current price.
+// Chart data only: floats are fine here.
+const END_SECONDS = 1_798_761_600;
+
+function walk(token: FakeToken, timeframe: string) {
+  const step = STEP_SECONDS[timeframe] ?? 300;
+  const random = dice(token.mint + timeframe);
   const count = 96;
   const moves = Array.from({ length: count }, () => (random() - 0.48) * 0.04);
   const end = Number(priceToDecimal(token.price));
   let close = end / moves.reduce((value, move) => value * (1 + move), 1);
-  const start = 1_798_761_600 - count * step;
+  const start = END_SECONDS - count * step;
   return moves.map((move, i) => {
     const open = close;
     close = i === count - 1 ? end : open * (1 + move);

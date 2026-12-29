@@ -7,7 +7,10 @@ export const metadata: Metadata = { title: "Receipts" };
 export default function ReceiptsPage() {
   return (
     <main>
-      <PageTitle lead="One receipt per purchase with your virtual card. A receipt is private until you share it.">
+      <PageTitle
+        art="receipt"
+        lead="One receipt per purchase with your virtual card. A receipt is private until you share it."
+      >
         Receipts
       </PageTitle>
       <ReceiptsView />

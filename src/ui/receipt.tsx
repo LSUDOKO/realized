@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { fmtDate, fmtMultiple, fmtUsd } from "@/domain/format";
-import { Line, Rule, Sheet } from "./kit";
+import { cx, Line, Rule } from "./kit";
 
 /** A receipt as the API or the server hands it over. */
 export type ReceiptData = {
@@ -33,8 +33,8 @@ export function ReceiptSlip({
   const Heading = heading;
   const refunded = BigInt(receipt.refunded) > 0n;
   return (
-    <Sheet torn feed={feed}>
-      <article>
+    <div className={cx("slip-wrap", feed && "feed")}>
+      <article className="slip px-6 pt-6">
         <div className="flex items-baseline justify-between gap-3">
           <Heading className="text-lg font-semibold">
             {link ? (
@@ -49,14 +49,14 @@ export function ReceiptSlip({
             )}
           </Heading>
           <time
-            className="num shrink-0 text-xs text-faded"
+            className="num shrink-0 text-xs text-[#c3c3e6]"
             dateTime={new Date(receipt.occurredAt).toISOString()}
           >
             {fmtDate(receipt.occurredAt)}
           </time>
         </div>
         {receipt.merchant ? (
-          <p className="num text-sm text-faded">{receipt.merchant}</p>
+          <p className="num text-sm text-[#c3c3e6]">{receipt.merchant}</p>
         ) : null}
         <Rule />
         <Line label="Spent">{fmtUsd(receipt.amount)}</Line>
@@ -73,11 +73,11 @@ export function ReceiptSlip({
           {fmtUsd(receipt.spentProfit, { sign: true })}
         </Line>
         {receipt.trader ? (
-          <p className="mt-2 text-sm text-faded">
+          <p className="mt-2 text-sm text-[#c3c3e6]">
             Spent by <span className="num text-ink">@{receipt.trader}</span>
           </p>
         ) : null}
       </article>
-    </Sheet>
+    </div>
   );
 }

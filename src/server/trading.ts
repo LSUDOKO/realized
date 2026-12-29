@@ -648,3 +648,15 @@ export async function tokenCandles(
     deps.terminal.candles(token.mint, timeframe as Timeframe),
   );
 }
+
+/** The latest trades of a token by anyone, and its largest holders. */
+export async function tokenMarket(deps: Pick<Deps, "terminal">, mint: unknown) {
+  const token = await knownToken(deps, mint);
+  const [trades, holders] = await viaTerminal(() =>
+    Promise.all([
+      deps.terminal.trades(token.mint),
+      deps.terminal.holders(token.mint),
+    ]),
+  );
+  return { trades, holders };
+}

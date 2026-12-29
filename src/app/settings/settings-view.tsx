@@ -58,7 +58,7 @@ function ProfileForm({ me }: { me: Me }) {
           autoCapitalize="none"
           spellCheck={false}
           aria-describedby="handle-note"
-          className="num min-h-11 w-full border border-ink/60 bg-paper px-3"
+          className="num min-h-11 w-full field px-3"
         />
       </div>
       <p id="handle-note" className="mt-1 text-xs text-faded">
@@ -73,7 +73,7 @@ function ProfileForm({ me }: { me: Me }) {
           type="checkbox"
           checked={isPublic}
           onChange={(event) => setIsPublic(event.target.checked)}
-          className="h-5 w-5 accent-[var(--ink)]"
+          className="h-5 w-5"
         />
         Show my handle on the leaderboard and give me a public page
       </label>
@@ -168,7 +168,7 @@ function TelegramForm({ me }: { me: Me }) {
         onChange={(event) => setChatId(event.target.value)}
         autoComplete="off"
         aria-describedby="chat-note"
-        className="num min-h-11 w-full border border-ink/60 bg-paper px-3"
+        className="num min-h-11 w-full field px-3"
       />
       <p id="chat-note" className="mt-1 text-xs text-faded">
         A number. Start a chat with the Realized bot first, then send it /start
@@ -208,7 +208,7 @@ function Loaded({ wallet }: { wallet: string }) {
         <ProfileForm me={me} />
         <TelegramForm me={me} />
       </div>
-      <Sheet torn>
+      <Sheet lit>
         <h2 className="num text-sm font-semibold">Your numbers, in USD</h2>
         <Rule />
         <Line label="Profit from eligible sales">

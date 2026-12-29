@@ -12,6 +12,7 @@ import {
   submitTrade,
   type TradeInput,
   tokenCandles,
+  tokenMarket,
 } from "@/server/trading";
 import { addUser, one, WALLET, type World, world } from "./helpers";
 
@@ -278,6 +279,15 @@ describe("trading", () => {
       unrealized: parseUsd("189.312"),
     });
     expect(view.trades).toHaveLength(1);
+  });
+
+  it("returns the market's trades and holders of a known token", async () => {
+    const market = await tokenMarket(w, WIF.mint);
+    expect(market.trades.length).toBeGreaterThan(0);
+    expect(market.holders.length).toBeGreaterThan(0);
+    await expect(
+      tokenMarket(w, "NotAToken1111111111111111111111111111111111"),
+    ).rejects.toMatchObject({ status: 404, code: "unknown_token" });
   });
 
   it("returns candles, and answers 404 for a token the terminal does not know", async () => {

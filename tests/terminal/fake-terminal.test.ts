@@ -240,6 +240,55 @@ describe("the fake Vibed terminal", () => {
     expect(await terminal.candles(WIF.mint, "1h")).toEqual(candles);
   });
 
+  it("reads the latest trades and the top holders", async () => {
+    const trades = await terminal.trades(WIF.mint);
+    expect(trades.length).toBeGreaterThan(5);
+    for (let i = 1; i < trades.length; i++) {
+      expect(trades[i].at).toBeLessThan(trades[i - 1].at ?? 0);
+    }
+    const holders = await terminal.holders(WIF.mint);
+    for (let i = 1; i < holders.length; i++) {
+      expect(holders[i].percent).toBeLessThan(holders[i - 1].percent);
+    }
+  });
+
+  it("reads the documented trade and leaves out rows it can't", async () => {
+    const answer = (body: unknown) =>
+      createVibedTerminal({
+        terminalKey: "pk_term_x",
+        fetch: async () => Response.json(body),
+      });
+    const good = {
+      id: "a",
+      side: "buy",
+      usd: 120.5,
+      amount: 5_700_000,
+      price: 0.000021,
+      wallet: "W",
+      tx: "T",
+      at: "2026-12-15T12:00:00Z",
+    };
+    expect(
+      await answer({
+        trades: [good, { ...good, side: "burn" }, { ...good, usd: null }],
+      }).trades("m"),
+    ).toEqual([
+      {
+        id: "a",
+        side: "buy",
+        usd: 120.5,
+        amount: 5_700_000,
+        wallet: "W",
+        at: Date.parse("2026-12-15T12:00:00Z"),
+      },
+    ]);
+    expect(
+      await answer({
+        holders: [{ wallet: "W", amount: 1, pct: 2.4 }, { amount: 1 }],
+      }).holders("m"),
+    ).toEqual([{ wallet: "W", percent: 2.4 }]);
+  });
+
   it("reads the terminal's name and fee", async () => {
     expect(await terminal.config()).toMatchObject({
       name: "Realized (fake)",
