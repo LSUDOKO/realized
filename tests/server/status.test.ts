@@ -13,6 +13,7 @@ it("keeps private values out of a successful snapshot and reuses it for a minute
     simulated: true,
     sandbox: true,
     terminal: true,
+    brand: { name: "Realized (fake)", feePercent: 0.7, hostedUrl: null },
     cards: true,
     slot: 1,
     database: true,
@@ -57,4 +58,20 @@ it("requests a confirmed slot and rejects malformed replies", async () => {
     params: [{ commitment: "confirmed" }],
   });
   await expect(chain.confirmedSlot()).rejects.toThrow();
+});
+
+it("keeps non-Vibed destinations out of the terminal link", async () => {
+  const w = await world();
+  vi.spyOn(w.terminal, "config").mockResolvedValue({
+    name: "Realized",
+    logoUrl: null,
+    accentColor: null,
+    feePpm: 2000n,
+    hostedUrl: "https://vibed.cards.example/t/realized",
+  });
+  expect((await serviceStatus(w)).brand).toEqual({
+    name: "Realized",
+    feePercent: 0.2,
+    hostedUrl: null,
+  });
 });

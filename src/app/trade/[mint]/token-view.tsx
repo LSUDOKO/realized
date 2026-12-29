@@ -48,13 +48,17 @@ function parseAmount(
 }
 
 function TradePanel({ token }: { token: Token & { decimals: number } }) {
-  const { ready, wallet, signTransaction } = useWallet();
+  const { ready, wallet, signTransaction, config } = useWallet();
   const [side, setSide] = useState<Side>("buy");
   const [text, setText] = useState("");
   const [quote, setQuote] = useState<Quote | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [working, setWorking] = useState<string | null>(null);
-  const [done, setDone] = useState<{ side: Side; text: string } | null>(null);
+  const [done, setDone] = useState<{
+    side: Side;
+    text: string;
+    signature: string;
+  } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
   const portfolio = useLoad(wallet ? `portfolio:${wallet}` : null, () =>
@@ -135,6 +139,7 @@ function TradePanel({ token }: { token: Token & { decimals: number } }) {
         const tokens = `${fmtTokens(fill.tokenAmount, fill.decimals)} ${fill.symbol}`;
         setDone({
           side: fill.side,
+          signature: result.signature,
           text: `${fill.side === "buy" ? "Bought" : "Sold"} ${tokens} for ${fmtUsd(fill.usdcAmount)} USDC.`,
         });
         setText("");
@@ -294,7 +299,21 @@ function TradePanel({ token }: { token: Token & { decimals: number } }) {
         <ConnectButton tone="glow" />
       )}
       <div className="mt-3 space-y-2">
-        {done ? <Note>{done.text}</Note> : null}
+        {done ? (
+          <Note>
+            <span>{done.text}</span>
+            {config?.fakes === false && (
+              <a
+                className="ml-2 text-accent underline underline-offset-4"
+                href={`https://solscan.io/tx/${encodeURIComponent(done.signature)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                View on Solscan ↗
+              </a>
+            )}
+          </Note>
+        ) : null}
         {done?.side === "buy" ? (
           <BtnLink
             tone="quiet"

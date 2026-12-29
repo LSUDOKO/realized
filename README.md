@@ -79,7 +79,7 @@ This is the [browser test’s journey](e2e/journey.e2e.ts). It uses a partial sa
 | [Market discovery](docs/screenshots/market.webp) | [Token detail](docs/screenshots/chart.webp) |
 | --- | --- |
 | ![Demo market and token prices](docs/screenshots/market.webp) | ![Demo price history and trading controls](docs/screenshots/chart.webp) |
-| Search a ticker, compare prices and inspect recent trades and holders. | Switch between candles, area and line. Inspect volume, moving averages, personal fills and average cost. Review the quote and fee before signing. |
+| Browse Trending, New and Stocks, save a Watchlist on this device, search a ticker and compare prices, volume and market cap. | Switch between candles, area and line. Inspect volume, moving averages, personal fills and average cost. Review the quote and fee before signing. Open a confirmed live swap on Solscan. |
 
 ### Explore the rest of the product
 

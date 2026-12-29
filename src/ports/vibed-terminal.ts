@@ -25,6 +25,8 @@ export type TerminalToken = {
   holders: number | null;
   trendingRank: number | null;
   stock: boolean;
+  /** Listing time in milliseconds since the Unix epoch. */
+  listedAt: number | null;
   spark: number[];
 };
 

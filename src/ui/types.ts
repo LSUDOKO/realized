@@ -11,6 +11,9 @@ export type Token = {
   mcap: number | null;
   volume24h: number | null;
   holders: number | null;
+  stock: boolean;
+  listedAt: number | null;
+  trendingRank: number | null;
   spark: number[];
 };
 
