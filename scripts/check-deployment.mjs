@@ -56,6 +56,10 @@ await check("/api/config", (data) => {
   return typeof data.fakes === "boolean" && (local || !data.fakes);
 });
 await check("/", (html) => html.includes('id="calculator"'));
+await check(
+  "/replay",
+  (html) => html.includes("Receipt replay") && html.includes("Sample data"),
+);
 await check("/trade", (html) => html.includes("Realized"));
 await check("/api/leaderboard", (data) => Array.isArray(data.rows));
 await check("/api/public/receipts", (data) => Array.isArray(data.receipts));

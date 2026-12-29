@@ -88,3 +88,6 @@ Read [DESIGN.md](DESIGN.md) and `.claude/skills/frontend-design/SKILL.md` before
 
 - [x] **27. Refresh the app and make the scoring rule testable before sign-in.** Review the responsive landing page, navigation, trading chart, token list and calculator. Keep demo receipts separate from live activity.
   Check: change the original cost, refund a purchase, and recover from an unavailable token list in desktop and phone tests.
+
+- [x] **28. Show how each funding source changes a receipt.** Replay purchases, duplicates and refunds without connecting a wallet. Include the walkthrough and operator usage query in the judge guide.
+  Check: reload a mixed-funding step on desktop and phone, then verify the refund and losing trade both leave zero credit.

@@ -253,13 +253,18 @@ function Hero() {
               </svg>
             </BtnLink>
           </div>
-          <a
-            href="#calculator"
-            className="arrive mt-3 inline-flex min-h-11 items-center gap-2 text-sm text-faded transition-colors hover:text-accent"
-            style={nth(4)}
-          >
-            <span aria-hidden="true">↓</span> Try the score calculator
-          </a>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 min-[56rem]:justify-start">
+            <BtnLink href="/replay" className="mt-3" tone="quiet">
+              Replay a sample receipt
+            </BtnLink>
+            <a
+              href="#calculator"
+              className="arrive mt-3 inline-flex min-h-11 items-center gap-2 text-sm text-faded transition-colors hover:text-accent"
+              style={nth(4)}
+            >
+              <span aria-hidden="true">↓</span> Try the score calculator
+            </a>
+          </div>
         </div>
         <HeroScene />
       </div>
