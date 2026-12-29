@@ -36,6 +36,16 @@ describe("the token gate", () => {
       ruleLimit(w, session),
     );
 
+  it("keeps the free tier when a mint lacks a positive threshold", async () => {
+    await setup({ tokenMint: TOKEN, tokenMinHold: 0n });
+    w.chain.setBalance(WALLET, TOKEN, 1n);
+    expect(await gateFor(w, WALLET)).toMatchObject({
+      holder: false,
+      unlocked: false,
+      ruleLimit: FREE_RULES,
+    });
+  });
+
   describe("unset", () => {
     beforeEach(() => setup({ tokenMint: null, tokenMinHold: 0n }));
 

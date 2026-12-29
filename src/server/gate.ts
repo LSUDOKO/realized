@@ -23,7 +23,8 @@ export async function gateFor(deps: GateDeps, wallet: string): Promise<Gate> {
     return { enabled: false, holder: false, unlocked: true, ruleLimit: null };
   // If the chain can't be read, the trader keeps the free tier. Nothing breaks.
   const balance = await deps.chain.tokenBalance(wallet, mint).catch(() => 0n);
-  const holder = balance >= deps.config.tokenMinHold;
+  const holder =
+    deps.config.tokenMinHold > 0n && balance >= deps.config.tokenMinHold;
   return {
     enabled: true,
     holder,

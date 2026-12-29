@@ -1,0 +1,31 @@
+import { expect } from "@playwright/test";
+import { expectAccessible, test } from "./helpers";
+
+test("replays a mixed purchase, duplicate, refund and shared step without a wallet", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByText("Replay a sample receipt").click();
+  const credit = page.locator("main strong");
+  await expect(credit).toHaveText("$15.00");
+  await page.getByText("Mixed funds").click();
+  await expect(credit).toHaveText("$5.00");
+  await page.getByText("Next event").click();
+  await expect(page).toHaveURL(/#mixed-5$/);
+  await expect(credit).toHaveText("$5.00");
+  await page.reload();
+  await expect(credit).toHaveText("$5.00");
+  await expectAccessible(page);
+  await page.getByText("Next event").click();
+  await expect(credit).toHaveText("$0.00");
+  await page.getByText("Back", { exact: true }).click();
+  await page.getByText("Losing trade").click();
+  await expect(credit).toHaveText("$0.00");
+  await page.getByText("Next event").click();
+  await page.getByText("Next event").click();
+  await page.getByText("Start over").click();
+  await expect(page).toHaveURL(/#loss-1$/);
+  expect(
+    await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+  ).toBe(true);
+});
