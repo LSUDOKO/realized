@@ -26,6 +26,12 @@ const short = (value: number | null) =>
 const tabs = ["Trending", "New", "Stocks", "Watchlist"] as const;
 type Tab = (typeof tabs)[number];
 const watchKey = "realized:watchlist";
+const listed = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
 function discover(tokens: Token[], tab: Tab, saved: string[]) {
   switch (tab) {
@@ -290,6 +296,10 @@ export function TokenList() {
           )}
           <div className="mt-2 overflow-x-auto">
             <table className="w-full text-xs sm:text-sm">
+              <caption className="sr-only">
+                {searching ? "Search results" : tab} · Prices, market cap and
+                24-hour volume in USD
+              </caption>
               <thead>
                 <tr className="border-y border-line text-left text-faded">
                   <th scope="col" className="py-2 font-normal">
@@ -350,6 +360,7 @@ export function TokenList() {
                           />
                           <Link
                             href={`/trade/${encodeURIComponent(token.mint)}`}
+                            prefetch={false}
                             className="group flex min-h-16 items-center gap-2 sm:gap-3 [overflow-wrap:anywhere]"
                           >
                             <TokenBadge
@@ -367,13 +378,20 @@ export function TokenList() {
                                   ? ". Profit from this token does not score."
                                   : ""}
                               </span>
+                              {!searching &&
+                                tab === "New" &&
+                                token.listedAt !== null && (
+                                  <span className="text-xs text-accent">
+                                    Listed {listed.format(token.listedAt)}
+                                  </span>
+                                )}
                             </span>
                           </Link>
                         </div>
                       </th>
                       <td className="num py-1 pl-2 text-right">
                         {fmtPrice(token.price)}
-                        <span className="mt-1 block whitespace-nowrap text-[10px] text-faded lg:hidden">
+                        <span className="mt-1 block whitespace-nowrap text-[11px] text-faded lg:hidden">
                           Cap {short(token.mcap)}
                         </span>
                       </td>
@@ -390,7 +408,7 @@ export function TokenList() {
                         >
                           {change(token.change24h)}
                         </span>
-                        <span className="mt-1 block whitespace-nowrap text-[10px] text-faded lg:hidden">
+                        <span className="mt-1 block whitespace-nowrap text-[11px] text-faded lg:hidden">
                           Vol {short(token.volume24h)}
                         </span>
                       </td>

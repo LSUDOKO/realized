@@ -94,3 +94,6 @@ Read [DESIGN.md](DESIGN.md) and `.claude/skills/frontend-design/SKILL.md` before
 
 - [x] **29. Verify services separately.** Expose read-only integration checks with no private values. Link from Trade and offer a sample receipt during an outage.
   Check: a failing refresh clears prior success indicators. Desktop and phone visitors can open the replay while market data is unavailable.
+
+- [x] **30. Make a trade and its costs easier to inspect.** Add keyboard-accessible market tabs, watchlists on this device, listing dates, Solscan links and exact cash-out totals.
+  Check: filter by market, reload favorites, inspect fee components and run the demo journey on desktop and phone.

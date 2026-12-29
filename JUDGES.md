@@ -19,7 +19,7 @@ The [replay](src/app/replay/model.ts) calls the same [cost basis](src/domain/cos
 
 ## 1. Real users and usage
 
-On 29 December 2026 UTC, the [configured Worker](https://realized.adoranto737.workers.dev/) returned an empty [weekly board](https://realized.adoranto737.workers.dev/api/leaderboard) and no [public receipts](https://realized.adoranto737.workers.dev/api/public/receipts). Private usage and live settlement remain unverified. The deployed calculator and replay worked on desktop and phone. At 20:01 UTC five market reads returned HTTP 502 following an upstream authorization refusal. Recheck with `node scripts/check-deployment.mjs` after deployment.
+On 29 December 2026 UTC, the [configured Worker](https://realized.adoranto737.workers.dev/) returned an empty [weekly board](https://realized.adoranto737.workers.dev/api/leaderboard) and no [public receipts](https://realized.adoranto737.workers.dev/api/public/receipts). Private usage and live settlement remain unverified. The deployed calculator and replay worked on desktop and phone. After configuring the Terminal key, all five market checks returned usable data on 29 December 2026 UTC. The public market feed does not prove customer usage. Recheck with `node scripts/check-deployment.mjs` after deployment.
 
 Use the [read-only usage report](scripts/usage.sql) against a production-only database with team and test accounts excluded. It measures settled trades, completed loads, purchases after refunds, repeat purchasing wallets and profit spent. Wallet counts cannot establish unique people. Share only consented receipts and privacy-safe aggregates. Demo activity never qualifies.
 
