@@ -301,10 +301,10 @@ function TradePanel({ token }: { token: Token & { decimals: number } }) {
       <div className="mt-3 space-y-2">
         {done ? (
           <Note>
-            {done.text}{" "}
+            <span>{done.text}</span>
             {config?.fakes === false && (
               <a
-                className="text-accent underline underline-offset-4"
+                className="ml-2 text-accent underline underline-offset-4"
                 href={`https://solscan.io/tx/${encodeURIComponent(done.signature)}`}
                 target="_blank"
                 rel="noopener noreferrer"
