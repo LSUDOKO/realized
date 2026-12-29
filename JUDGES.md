@@ -8,9 +8,9 @@ A $30 ticket earns $15, $5 or nothing. The difference is which money paid for it
 
 ## Try it in a minute
 
-Run the [local demo](README.md#run-it). Choose **Replay a sample receipt** on the home page. No wallet is needed.
+Open [Realized](https://realized.adoranto737.workers.dev/) or run the [local demo](README.md#run-it). Choose **Replay a sample receipt** on the home page. No wallet is needed.
 
-1. Open [Winning trade](http://localhost:3000/replay#gain-4). The trader spent $100 to get $200 back. Half the $80 load is profit. Half the $30 ticket counts.
+1. Open [Winning trade](https://realized.adoranto737.workers.dev/replay#gain-4). The trader spent $100 to get $200 back. Half the $80 load is profit. Half the $30 ticket counts.
 2. Choose **Mixed funds**. An older $20 balance pays first. The sale covers only $10, so the score falls to $5.
 3. Select **Next event** twice. A duplicate leaves $5 intact. A $10 refund restores the trade funds and reverses all $5.
 4. Return to **Spend $30** and select **Losing trade**. The same ticket earns zero because the original cost was $250. Use **Copy link** to share this exact step.
@@ -19,7 +19,7 @@ The [replay](src/app/replay/model.ts) calls the same [cost basis](src/domain/cos
 
 ## 1. Real users and usage
 
-On 29 December 2026 UTC, the [configured Worker](https://realized.adoranto737.workers.dev/) returned an empty [weekly board](https://realized.adoranto737.workers.dev/api/leaderboard) and no [public receipts](https://realized.adoranto737.workers.dev/api/public/receipts). Private usage and live settlement remain unverified. The deployed build lacked the calculator and replay. Five market reads returned HTTP 500. Recheck with `node scripts/check-deployment.mjs` after deployment.
+On 29 December 2026 UTC, the [configured Worker](https://realized.adoranto737.workers.dev/) returned an empty [weekly board](https://realized.adoranto737.workers.dev/api/leaderboard) and no [public receipts](https://realized.adoranto737.workers.dev/api/public/receipts). Private usage and live settlement remain unverified. The deployed calculator and replay worked on desktop and phone. At 20:01 UTC five market reads returned HTTP 502 following an upstream authorization refusal. Recheck with `node scripts/check-deployment.mjs` after deployment.
 
 Use the [read-only usage report](scripts/usage.sql) against a production-only database with team and test accounts excluded. It measures settled trades, completed loads, purchases after refunds, repeat purchasing wallets and profit spent. Wallet counts cannot establish unique people. Share only consented receipts and privacy-safe aggregates. Demo activity never qualifies.
 

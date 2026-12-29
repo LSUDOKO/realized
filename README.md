@@ -21,7 +21,7 @@ Realized connects a confirmed Solana sale to a Vibed virtual card purchase. A pr
 Built for the [Vibed Hackathon](https://vibed.cards/hackathon) in **Social trading** and **Cards**. [Static overview](docs/screenshots/overview.webp) · [Phone layout](docs/screenshots/mobile.webp)
 
 > [!IMPORTANT]
-> The recordings use simulated prices, traders, money and purchases. The [configured Worker](cloudflare.config.ts) was running an earlier build on 29 December 2026. Use the local demo for this walkthrough. A working calculator proves the local arithmetic only. Production activity, token details and a real purchase receipt require separate evidence in [JUDGES.md](JUDGES.md).
+> The recordings use simulated prices, traders, money and purchases. Try the [public calculator](https://realized.adoranto737.workers.dev/#calculator) or [receipt replay](https://realized.adoranto737.workers.dev/replay) without connecting a wallet. Use the local demo for the complete simulated journey. A working calculator proves the local arithmetic only. Production activity, token details and a real purchase receipt require separate evidence in [JUDGES.md](JUDGES.md).
 
 ## See what counts
 
@@ -39,9 +39,9 @@ Open [the local replay](http://localhost:3000/replay) after starting the demo. C
 
 | Replay a $30 train ticket | At purchase | Duplicate delivery | After a $10 refund | Full refund |
 | --- | ---: | ---: | ---: | ---: |
-| [Winning trade](http://localhost:3000/replay#gain-4) | $15 | $15 | $10 | $0 |
-| [Losing trade](http://localhost:3000/replay#loss-4) | $0 | $0 | $0 | $0 |
-| [Mixed funds](http://localhost:3000/replay#mixed-4) | $5 | $5 | $0 | $0 |
+| [Winning trade](https://realized.adoranto737.workers.dev/replay#gain-4) | $15 | $15 | $10 | $0 |
+| [Losing trade](https://realized.adoranto737.workers.dev/replay#loss-4) | $0 | $0 | $0 | $0 |
+| [Mixed funds](https://realized.adoranto737.workers.dev/replay#mixed-4) | $5 | $5 | $0 | $0 |
 
 In the mixed case, $20 of older outside funds pays for the first part of the ticket. Only $10 comes from the sale. The refund restores that $10 first, removing all $5 of credit. The [replay tests](tests/replay.test.ts) check every row against the same ledger functions as the server.
 
@@ -132,6 +132,12 @@ The browser signs locally. Realized keeps provider credentials on the server. Th
 **Privacy boundaries** · Realized never holds wallet keys or user funds. Virtual card numbers, expiry, CVV, sensitive links and verification codes stay out of storage and logs. The trader controls publication. Public receipts can be copied by viewers, so review the preview before sharing. Realized gives no investment advice.
 
 [Detailed architecture](docs/ARCHITECTURE.md) · [Vibed contracts and open questions](docs/VIBED.md#unknowns) · [Design system](docs/DESIGN.md)
+
+## Check the integrations
+
+Open **Trade → Service status** to see the time of the most recent check, a confirmed Solana slot and separate results for market data, virtual card account access and the trade database. The [status page screenshot](docs/screenshots/service-status.webp) uses the local simulator. On a live Worker the page labels sandbox virtual card reads separately.
+
+These are read-only provider checks. They cannot prove swap execution, payment settlement, webhook delivery or user adoption. See the [release checks](docs/DEPLOY.md#service-checks) and [privacy tests](tests/server/status.test.ts).
 
 ## When something goes wrong
 

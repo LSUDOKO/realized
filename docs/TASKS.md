@@ -91,3 +91,6 @@ Read [DESIGN.md](DESIGN.md) and `.claude/skills/frontend-design/SKILL.md` before
 
 - [x] **28. Show how each funding source changes a receipt.** Replay purchases, duplicates and refunds without connecting a wallet. Include the walkthrough and operator usage query in the judge guide.
   Check: reload a mixed-funding step on desktop and phone, then verify the refund and losing trade both leave zero credit.
+
+- [x] **29. Verify services separately.** Expose read-only integration checks with no private values. Link from Trade and offer a sample receipt during an outage.
+  Check: a failing refresh clears prior success indicators. Desktop and phone visitors can open the replay while market data is unavailable.

@@ -124,3 +124,14 @@ Run `node scripts/check-deployment.mjs` against the configured public Worker aft
 When the five market endpoints fail together, check the Worker log for `[Vibed Terminal]` and the operation. A 401 or 403 from Vibed calls for checking the terminal's publishable key and account access. A 429 calls for checking the provider quota. A 502, 503 or 504 gets one retry on public reads unless the provider specifies a delay. Trades and payments are never retried by this handler. For a persistent failure, verify the upstream response before claiming the market is live.
 
 A passing public check cannot verify private integrations. Use the existing sandbox contract tests with a test key, verify the signed webhook in the dashboard and confirm the scheduled tick in Worker logs. Never use production funds for a smoke test.
+
+## Service checks
+
+Open `/status` or run `node scripts/check-deployment.mjs`. The script checks the status snapshot and independently verifies list, search, detail, candles and market responses. HTTP 200 on the status endpoint means a report was produced. Inspect each result.
+
+- **Vibed Terminal** requires a positive token price. If the Worker logs an upstream 401, check the active terminal in the partner dashboard. Update the **secret** named `VIBED_TERMINAL_KEY` on the production Worker with the publishable `pk_term_` value, without shell quotes. Deploy and confirm the new version serves all traffic. The Cards API bearer key is separate.
+- **Vibed Cards API** authenticates a balance read. The probe discards the value. A sandbox label means the server is in test mode. Verify signed webhook delivery separately.
+- **Solana RPC** calls `getSlot` with confirmed commitment. It sends no transaction or wallet address.
+- **Postgres** reads a constant from the trades table. No trade contents are returned. A database outage can prevent the whole check because the global limit uses Postgres.
+
+Workers reuse completed results for up to one minute per isolate. The database caps new snapshots at 20 per minute across visitors at the default scale. After a refusal, wait for the next window. Each provider check stops waiting after 6.5 seconds. Only the service name and a numeric Vibed status or a generic failure marker are logged by the probes.
