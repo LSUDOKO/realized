@@ -76,13 +76,15 @@ async function call(
   );
 }
 
+// Boot the isolated in-memory database once, before seeding route fixtures.
+vi.stubEnv("REALIZED_FAKES", "1");
+vi.stubEnv("REALIZED_DEMO_SEED", "");
+vi.stubEnv("TOKEN_MINT", "");
+const { getDeps } = await import("@/server/runtime");
+const deps = await getDeps();
+
 beforeAll(async () => {
-  vi.stubEnv("REALIZED_FAKES", "1");
-  vi.stubEnv("REALIZED_DEMO_SEED", "");
-  vi.stubEnv("TOKEN_MINT", "");
-  const { getDeps } = await import("@/server/runtime");
   const { sealSession, SESSION_COOKIE } = await import("@/server/auth");
-  const deps = await getDeps();
   const now = deps.clock.now();
   const seal = async (id: string, wallet: string) => {
     await deps.db.query(
