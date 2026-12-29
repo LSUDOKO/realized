@@ -16,6 +16,7 @@ export type TransactionStatus =
   | { status: "pending" };
 
 export interface Chain {
+  confirmedSlot(): Promise<number>;
   tokenBalances(wallet: string): Promise<TokenBalance[]>;
   tokenBalance(wallet: string, mint: string): Promise<TokenAmount>;
   /** The token balance changes of a signature, summed per owner and mint. */

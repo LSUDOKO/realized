@@ -84,6 +84,12 @@ export function createRpcChain(options: Options): Chain {
   }
 
   return {
+    async confirmedSlot() {
+      const slot = await rpc("getSlot", [{ commitment: "confirmed" }]);
+      if (typeof slot !== "number" || !Number.isSafeInteger(slot) || slot <= 0)
+        throw new RpcError(-1, "Invalid confirmed slot");
+      return slot;
+    },
     async tokenBalances(wallet: string) {
       const lists = await Promise.all(
         TOKEN_PROGRAMS.map((programId) => accounts(wallet, { programId })),

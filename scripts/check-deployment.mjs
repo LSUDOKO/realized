@@ -88,3 +88,26 @@ await check(
     Array.isArray(data.holders) &&
     (list(data.trades) || list(data.holders)),
 );
+await check("/status", (html) => html.includes("Service status"));
+await check("/api/status", (data) => {
+  console.log(
+    "Terminal:",
+    data.terminal,
+    "Cards:",
+    data.cards,
+    "Sandbox:",
+    data.sandbox,
+    "Solana:",
+    data.slot > 0,
+    "Database:",
+    data.database,
+  );
+  return (
+    (local || data.simulated === false) &&
+    data.terminal === true &&
+    data.cards === true &&
+    Number.isSafeInteger(data.slot) &&
+    data.slot > 0 &&
+    data.database === true
+  );
+});

@@ -71,9 +71,12 @@ export function TokenList() {
       </PageTitle>
       {error ? (
         <div className="mb-6 space-y-3">
-          <Note tone="error">Market data is unavailable. {error}</Note>
+          <Note tone="error">{error}</Note>
           <div className="flex flex-wrap gap-2">
             <Btn onClick={reload}>Retry market data</Btn>
+            <BtnLink tone="quiet" href="/replay">
+              Replay a sample receipt
+            </BtnLink>
             <BtnLink tone="quiet" href="/#calculator">
               Try the score calculator
             </BtnLink>
@@ -244,6 +247,12 @@ export function TokenList() {
           </p>
         ) : null}
       </Sheet>
+      <Link
+        href="/status"
+        className="mt-5 inline-block text-sm text-accent underline underline-offset-4"
+      >
+        Service status
+      </Link>
     </>
   );
 }
