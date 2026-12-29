@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { loadMigrations } from "@/adapters/db/load-migrations";
 import { migrate, splitStatements } from "@/adapters/db/migrate";
 import { createPgliteDb, type PgliteDb } from "@/adapters/db/pglite";
@@ -30,12 +30,15 @@ async function schema(db: PgliteDb) {
   );
 }
 
+// Keep one in-memory Postgres per file and give each test an empty schema.
+const db = await createPgliteDb();
+
 describe("migrations", () => {
-  let db: PgliteDb;
   beforeEach(async () => {
-    db = await createPgliteDb();
+    await db.query("DROP SCHEMA public CASCADE");
+    await db.query("CREATE SCHEMA public");
   });
-  afterEach(() => db.close());
+  afterAll(() => db.close());
 
   it("creates every table in the architecture on a fresh database", async () => {
     const migrations = await loadMigrations();
