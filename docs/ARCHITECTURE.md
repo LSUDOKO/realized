@@ -1,18 +1,50 @@
 # Architecture
 
+[← Realized](../README.md) · [The number](#the-number) · [Cash-out states](#sweep-states) · [Recovery](#failure-and-recovery) · [Deployment](DEPLOY.md)
+
 ## Shape
 
-One Next.js app (App Router, TypeScript). Server code talks to Vibed, Postgres and a Solana RPC. The browser talks to the wallet and to our server only.
+Realized joins two independent records. Solana establishes what a trade cost and what the wallet received. Vibed reports what reached the virtual card and what the owner spent. The database connects those records through a cash-out, called a **sweep** in the code.
 
+```mermaid
+sequenceDiagram
+    actor W as Wallet
+    participant A as Realized
+    participant T as Vibed Terminal
+    participant S as Solana RPC
+    participant V as Vibed Cards
+    participant D as Postgres
+    W->>A: Request sale
+    A->>T: Quote and build
+    T-->>A: Transaction and fingerprint
+    A-->>W: Review transaction
+    W->>A: Signed sale
+    A->>D: Track signature when available
+    A->>T: Submit
+    A->>S: Check confirmed balance changes
+    A->>D: Record fill, position and sale proceeds
+    W->>A: Choose load amount
+    A->>V: Create payment
+    A-->>W: Amount and destination
+    W->>S: Authorize USDC transfer on Solana
+    V-->>A: Signed payment completion
+    A->>D: Record load and profit share once
+    V-->>A: Signed purchase event
+    A->>D: Apply draws and create private receipt
+    W->>A: Publish receipt by choice
 ```
-browser ── wallet (signs)                 Vibed Terminal API   (quote, build, submit)
-   │                                      Vibed Cards API      (cards, payments, pricing)
-   └── Next.js server ── ports ──────────  Solana RPC           (balances, confirmed fills)
-            │                              Telegram Bot API     (alerts)
-            └── Postgres                   ▲
-                 ▲                         │
-   Vibed webhooks ┘        cron ── /api/cron/tick (rule checks, payment and activation polls)
-```
+
+The diagram follows a successful cash-out after a known buy. The payment may also complete through polling. The purchase requires a webhook. Signing stays in the wallet. The server handles provider credentials and checks the session before accepting money requests.
+
+### What each view proves
+
+| View | Source | Limits |
+| --- | --- | --- |
+| Calculator and replay | Local examples using [cost basis](../src/domain/cost-basis.ts) and [attribution](../src/domain/attribution.ts) | No wallet activity or public credit |
+| Seeded demo | In-memory providers and SQL tables | Shared simulated clock, prices and balances. Restart clears the process. |
+| Market chart | Terminal prices plus the signed-in trader’s recorded fills | A quote cannot establish the final cost. |
+| Receipt | Approved purchase and its draws from known loads | An attributed merchant purchase is a provider record. Its details are not written on Solana. |
+| Ranking and recap | Aggregated spent profit after refunds | Profiles control identity. The weekly token list uses shared receipts only. |
 
 ## Ports
 
@@ -69,7 +101,7 @@ This section is the single definition of profit and spend. Change it here first,
 - A loss realizes `0`. It does not reduce profit from other sells.
 - Rounding never adds profit. Every amount is a whole number of micro-dollars: cost rounds up, and proceeds and shares round down.
 
-**Eligibility.** Profit counts only for a token whose liquidity at the time of the sell was at least `MIN_LIQUIDITY_USD` (default 50,000), read from the terminal's token data. This stops a trader from faking profit in a pool they control. Ineligible sells can still load the card.
+**Eligibility.** Profit counts only for a token whose liquidity at the time of the sell was at least `MIN_LIQUIDITY_USD` (default 50,000), read from the terminal's token data. This limits scoring from thin pools. It cannot establish who controls a pool. Ineligible sells can still load the card.
 
 **Loads.** When a sweep's payment completes, add a load of the amount that reached the card with `profit_share = realized_profit / sold_proceeds`, between 0 and 1. A load that did not come from a sweep has `profit_share = 0`. So does a load from a sweep whose sell was not eligible.
 
@@ -79,7 +111,7 @@ This section is the single definition of profit and spend. Change it here first,
 
 **Leaderboard.** A trader's score is the sum of `spent_profit` over their purchases, for the week and for all time. The week starts on Monday at 00:00 UTC and a purchase belongs to the week it happened in. A refund lowers the score of the week of its purchase. Ties go to the trader whose first counted purchase is older. A trader with a private profile is ranked without a name.
 
-**A sent trade.** Once the wallet has signed and the trade was sent, only a refusal means it did not happen. It is on record before it leaves. If the answer is late or lost, Realized follows the signature inside the signed transaction until the network confirms it or three minutes pass. A cash-out can't be signed again or cancelled in that time.
+**A sent trade.** Once the wallet has signed and the trade was sent, only a refusal means it did not happen. When the wallet signature can be extracted, the server records it before submission. Otherwise it needs the signature in the submission response. A lost response in that fallback path requires independent verification. If the answer is late or lost, Realized follows the signature inside the signed transaction until the network confirms it or three minutes pass. A cash-out can't be signed again or cancelled in that time.
 
 **Weekly recap.** The leaderboard's numbers for one trader and one finished or running week. Its tokens come only from receipts the trader shared.
 
@@ -87,11 +119,27 @@ This section is the single definition of profit and spend. Change it here first,
 
 ## Sweep states
 
+```mermaid
+stateDiagram-v2
+    [*] --> quoted
+    quoted --> abandoned : abandon
+    quoted --> sold : sell_confirmed
+    sold --> kept : keep
+    sold --> paying : payment_created
+    paying --> loading : transfer_confirmed
+    paying --> loaded : payment_completed
+    loading --> loaded : payment_completed
+    paying --> expired : payment_expired
+    paying --> underpaid : payment_underpaid
+    loading --> underpaid : payment_underpaid
+    paying --> failed : payment_failed
+    loading --> failed : payment_failed
+    loaded --> failed : card_cancelled
 ```
-quoted ─sell signed and confirmed→ sold ─payment created→ paying ─transfer confirmed→ loading ─payment.completed→ loaded
-   │                                 │                       │                          │
-   └→ abandoned                      └→ kept (not loaded)    └→ expired | underpaid     └→ failed (Vibed refunded our balance)
-```
+
+[Transition table](../src/domain/sweep-state.ts) · [State machine tests](../tests/domain/state-machines.test.ts)
+
+A completion can arrive while the browser still shows `paying`. Both the webhook and the poll use [the same transition handler](../src/server/webhook.ts). It locks the sweep and creates a load only when the state moves. A unique sweep ID on the load protects against duplicate credit.
 
 - Every transition is a single database update guarded by the current state, so a retry or a duplicate webhook lands in the same end state.
 - After `sold`, the USDC is in the trader's wallet. Nothing is lost if they stop there.
@@ -133,7 +181,20 @@ Realized loads a card only through a payment, so a load is created on `payment.c
 
 ## Token gate
 
-When `TOKEN_MINT` is set, wallets holding at least `TOKEN_MIN_HOLD` unlock more than two exit rules and a holder mark on their profile. When it is unset, everyone has everything. The balance is read from the chain when it is needed and is not stored. If the chain can't be read, the trader is treated as not holding. Rules that are cancelled or done don't count towards the two.
+When `TOKEN_MINT` is set, wallets holding at least `TOKEN_MIN_HOLD` unlock more than two exit rules and a holder mark on their profile. When it is unset, everyone has everything. The balance is read from the chain when it is needed and is not stored. A failed balance read returns zero. Set a positive threshold in base units before enabling the gate. A missing, malformed or zero threshold keeps everyone on the free tier while the mint is configured. Rules that are cancelled or done don't count towards the two.
+
+## Failure and recovery
+
+| Boundary | Behavior and recovery | Regression coverage |
+| --- | --- | --- |
+| Public market read | A transient 502, 503 or 504 can trigger one retry unless the provider specifies a delay. The retry policy excludes trades and payments. Check provider credentials, quota and wire format before assuming there are no trades. | [Market routes](../tests/server/market-routes.test.ts) |
+| Lost submit response | Recheck the tracked signature on Solana. After three minutes pending, settlement can mark it unconfirmed. Check the chain before asking for another signature. | [Lost answers](../tests/server/lost-answers.test.ts) |
+| Concurrent scheduler runs | Each tick checks pending signatures, open payments and activating virtual cards in batches of up to 100 per category. A failure in one step leaves the other steps running. Inspect the error names in the tick result. | [Overlap](../tests/server/overlap.test.ts) |
+| Webhook delivery | An invalid signature returns 401. A malformed signed event or test event in live mode returns 400. Successful duplicates return 200. A failed transaction rolls back its event ID so delivery can be retried. | [Webhook tests](../tests/server/webhook.test.ts) |
+| Missing purchase | Confirm delivery with Vibed. The transaction list cannot safely backfill purchases until event and list IDs are known to match. | [Unconfirmed provider assumptions](VIBED.md#unknowns) |
+| Sensitive data | Preserve status, operation and non-sensitive references when investigating errors. Exclude payloads, credentials, verification codes and virtual card links. | [Leak checks](../tests/server/leaks.test.ts) |
+
+The [release probe](../scripts/check-deployment.mjs) reads public pages and endpoints, including anonymous denials on protected routes. It cannot verify signing, private balances, webhook delivery or scheduler health. Validate those separately using [the deployment runbook](DEPLOY.md).
 
 ## Where it runs
 

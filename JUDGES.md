@@ -1,32 +1,27 @@
-# For the judges
+# Realized · A leaderboard for profit you actually spend
 
-Realized is a Solana trading app where profit counts only once it is spent with a virtual card. It enters **Social trading** and also fits **Cards**.
+**Social trading · Cards** · [Vibed Hackathon](https://vibed.cards/hackathon) · [Architecture](docs/ARCHITECTURE.md) · [Run the demo](README.md#run-it)
 
-## Try it in under a minute
+A $30 ticket earns $15, $5 or nothing. The difference is which money paid for it. Realized traces a virtual card purchase back to confirmed Solana trades, then corrects the score when money comes back.
 
-Open the **score calculator** on the home page. A sale for $200 after a $100 cost makes half the proceeds profit. Spend $30 from the $80 load and $15 counts. Select **Refund this purchase** to reverse it. Increase the original cost to $200 and clear the refund. The purchase still scores zero. This example runs the same attribution logic as the leaderboard and never changes a wallet or the public ranking.
+![Sample receipt and refund sequence](docs/screenshots/replay-demo.gif)
 
-[See the calculator](docs/screenshots/calculator.webp) · [See the chart](docs/screenshots/chart.webp)
+## Try it in a minute
 
-- [Configured Worker](https://realized.adoranto737.workers.dev/). Verify the deployed revision and market data before the live walkthrough.
-- Our own first receipt: [link to a public receipt from a real trade and a real purchase]
-- Token: [name and mint address]
-- No wallet at hand? The [README](README.md#run-it) runs the whole product on your computer in two minutes, without a key.
+Run the [local demo](README.md#run-it). Choose **Replay a sample receipt** on the home page. No wallet is needed.
+
+1. Open [Winning trade](http://localhost:3000/replay#gain-4). The trader spent $100 to get $200 back. Half the $80 load is profit. Half the $30 ticket counts.
+2. Choose **Mixed funds**. An older $20 balance pays first. The sale covers only $10, so the score falls to $5.
+3. Select **Next event** twice. A duplicate leaves $5 intact. A $10 refund restores the trade funds and reverses all $5.
+4. Return to **Spend $30** and select **Losing trade**. The same ticket earns zero because the original cost was $250. Use **Copy link** to share this exact step.
+
+The [replay](src/app/replay/model.ts) calls the same [cost basis](src/domain/cost-basis.ts) and [ledger](src/domain/attribution.ts) functions as settlement. It simulates events locally and writes nothing. The [full journey](e2e/journey.e2e.ts) covers the surrounding product using simulated services.
 
 ## 1. Real users and usage
 
-As of [date], read from the production database:
+On 29 December 2026 UTC, the [configured Worker](https://realized.adoranto737.workers.dev/) returned an empty [weekly board](https://realized.adoranto737.workers.dev/api/leaderboard) and no [public receipts](https://realized.adoranto737.workers.dev/api/public/receipts). Private usage and live settlement remain unverified. The deployed build lacked the calculator and replay. Five market reads returned HTTP 500. Recheck with `node scripts/check-deployment.mjs` after deployment.
 
-| | |
-|---|---|
-| Traders who signed in | [number] |
-| Trades settled on chain | [number] |
-| Cash-outs that reached a virtual card | [number] |
-| Virtual card purchases | [number] |
-| Profit spent | [amount] USD |
-| Public receipts | [number] |
-
-Every shared receipt and every public trader's week is a page and a picture made to be posted, with "Make your own" on it. On a phone without a wallet, the app offers to open in Phantom or Solflare.
+Use the [read-only usage report](scripts/usage.sql) against a production-only database with team and test accounts excluded. It measures settled trades, completed loads, purchases after refunds, repeat purchasing wallets and profit spent. Wallet counts cannot establish unique people. Share only consented receipts and privacy-safe aggregates. Demo activity never qualifies.
 
 ## 2. Product quality
 
@@ -58,26 +53,15 @@ The join between the two is the product: a virtual card purchase knows which tra
 - Profit is computed from confirmed balance changes on chain, not from what our own app says happened.
 - The wallet signs every trade and every USDC transfer. Realized never holds keys or funds.
 - Payments can also be made from a phone with a Solana Pay code.
-- Built on a Solana token: holders of [number] [token] get more than two exit rules and a mark on their profile. The balance is read from the chain.
+- [Token eligibility](src/server/gate.ts) reads the configured mint balance. A positive threshold unlocks more than two rules for qualifying holders. The deployed gate was off at review time.
 
 ## 5. Originality
 
-Other leaderboards rank paper profit, which is easy to lose and easy to fake. Realized ranks profit that left the market and bought something.
+The ranking measures tracked profit spent. It cannot establish overall trading performance. Outside funds and holdings with unknown cost earn zero credit. The [tests](tests/replay.test.ts) show how the purchase score changes across funding sources, duplicate delivery and refunds.
 
-The idea comes from research on how people treat money. Recent gains feel like "house money" and tend to be bet again (Thaler and Johnson, 1990). Money kept in a different account is treated differently (Thaler, 1999). A rule set in advance helps people keep to it (Ashraf, Karlan and Yin, 2006). So Realized moves the gain to another account and lets you decide the exit before the price moves.
+## Eligibility and limits
 
-## The rules of the hackathon
-
-| Rule | How |
-|---|---|
-| Use a Vibed white-label | Terminal API and Cards API |
-| Built during the hackathon | The commit history starts on 27 December 2026 |
-| Built on a Solana token | [token link], used in section 4 |
-| Call it a "virtual card" | In every text of the product |
-
-## What it doesn't do yet
-
-- Tokens bought outside Realized have no known cost, so their profit counts as zero.
-- Exit rules alert you. They don't sell for you, because that would mean holding a key.
-- A purchase becomes a receipt when Vibed's webhook arrives. If that webhook never arrives, there is no receipt.
-- [anything the first real users ran into]
+- The [commit history](https://github.com/LSUDOKO/realized/commits/main/) and [Vibed adapters](src/adapters/vibed/) document the build and white-label integrations.
+- The event requires a Solana token. Project mint and eligibility remain unverified. Confirm them before submission.
+- Exit rules notify traders. Selling still requires a wallet signature.
+- A purchase receipt depends on a verified transaction event. Payment polling alone cannot recover a missing purchase notification.
