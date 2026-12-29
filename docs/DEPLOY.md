@@ -115,3 +115,4 @@ Everyone who opens it shares the demo controls: prices, the clock and test purch
 - `worker/index.ts` is the entry. Its `scheduled` handler calls `POST /api/cron/tick` with `CRON_SECRET`, inside the Worker.
 - A tick may start before the last one ends. Row locks and state checks make that safe, and `tests/server/overlap.test.ts` tests it.
 - `npm run dev`, `npm run build` and the page tests use Next.js. `npm run worker:build` and `npm run worker:preview` build and run the Worker on your computer, with secrets from `.dev.vars`.
+- If `worker:build` or `worker:deploy` stops with `Unknown file extension ".ts"`, your shell sets `NODE_OPTIONS=--no-experimental-strip-types`. Put `NODE_OPTIONS=` in front of the command.

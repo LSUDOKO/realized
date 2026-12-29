@@ -6,6 +6,7 @@ import { leaderboard } from "@/server/leaderboard";
 import { latestSharedReceipts } from "@/server/profiles";
 import { getDeps } from "@/server/runtime";
 import { Art } from "@/ui/art";
+import { Film } from "@/ui/film";
 import { ConnectButton } from "@/ui/header";
 import { HeroScene } from "@/ui/hero-scene";
 import { BtnLink, Eyebrow, Line, Rule, Sheet } from "@/ui/kit";
@@ -419,10 +420,15 @@ export default function Home() {
 
           <section
             aria-labelledby="start"
-            className="relative overflow-hidden rounded-[2rem] border border-[#8f8cff80] bg-[linear-gradient(160deg,#3a27e6,#1a1080_55%,#0b0833)] px-6 py-16 text-center sm:py-24"
+            className="relative overflow-hidden rounded-[2rem] border border-[#8f8cff80] bg-void bg-[radial-gradient(90%_70%_at_50%_110%,#4a36ff,#1a1080_45%,transparent)] pb-16 text-center sm:pb-24"
           >
             <div className="floor" aria-hidden="true" />
-            <div className="relative mx-auto max-w-2xl">
+            <Film
+              src="/film/flow.mp4"
+              still="/film/flow.webp"
+              className="aspect-[1600/520] w-full mix-blend-screen"
+            />
+            <div className="relative mx-auto max-w-2xl px-6 pt-6">
               <h2 id="start" className="display text-4xl sm:text-6xl">
                 Take one gain off the screen.
               </h2>

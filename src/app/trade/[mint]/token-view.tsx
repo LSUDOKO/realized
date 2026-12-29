@@ -531,10 +531,13 @@ export function TokenView() {
               </ul>
             </Sheet>
           ) : null}
-          <Market mint={info.mint} />
         </div>
-        <div className="lg:sticky lg:top-24">
+        {/* On a phone the order form comes before the market, not after it. */}
+        <div className="lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <TradePanel token={info} />
+        </div>
+        <div className="min-w-0">
+          <Market mint={info.mint} />
         </div>
       </div>
     </>

@@ -75,13 +75,30 @@ export function shareImage(slip: ReactNode): ImageResponse {
         >
           <div
             style={{
-              width: 34,
-              height: 34,
-              borderRadius: 10,
+              display: "flex",
+              alignItems: "flex-end",
+              justifyContent: "center",
+              width: 40,
+              height: 40,
+              paddingBottom: 9,
+              borderRadius: 11,
               background: "linear-gradient(135deg, #8f7dff, #3a26ea)",
               marginRight: 14,
             }}
-          />
+          >
+            {[9, 15, 22].map((height) => (
+              <div
+                key={height}
+                style={{
+                  width: 6,
+                  height,
+                  margin: "0 1px",
+                  borderRadius: 2,
+                  background: "#fff",
+                }}
+              />
+            ))}
+          </div>
           Realized
         </div>
         <div

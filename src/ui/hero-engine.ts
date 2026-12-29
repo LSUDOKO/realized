@@ -248,12 +248,13 @@ export function startHero(
         toneMapped: false,
       }),
     );
-    icon.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
+    icon.rotation.x = -Math.PI / 2;
     icon.position.y = 0.165;
     const shine = new THREE.Mesh(spot, glow);
     shine.rotation.x = -Math.PI / 2;
     // Where the beam lands, at the far corner, so it leaves the icon clear.
     shine.position.set(-0.5, 0.18, -0.5);
+    shine.renderOrder = 1;
     tile.add(
       new THREE.Mesh(block, glass),
       new THREE.Mesh(shell, rim),

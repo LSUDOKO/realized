@@ -26,6 +26,7 @@ Every shared receipt and every public trader's week is a page and a picture made
 
 - **One path, no dead ends.** Buy, set an exit from a template, sell, load, spend, share. If you close the browser halfway through a cash-out, it is there when you come back.
 - **Honest states.** A trade is shown as done when the chain confirms it. A virtual card is shown as loaded when Vibed says so.
+- **A real terminal.** A full chart with volume, averages and your own buys, sells and average cost on it, next to the latest trades and the top holders.
 - **Works on a phone and with a keyboard.** The page tests run at both sizes and check accessibility with axe.
 - **The number can be checked.** 300 random histories of loads, purchases and refunds are tested to never create profit. The same events applied twice change nothing.
 - **Your data stays yours.** Card details are never stored or logged, and a test plants fake ones and searches every table and log line. Shop names on receipts are hidden until you show them.
@@ -36,7 +37,7 @@ Realized uses both APIs, and neither could be taken out.
 
 | Vibed | What Realized does with it |
 |---|---|
-| Terminal API: tokens, search, candles | The trade pages. Liquidity also decides whether a profit counts |
+| Terminal API: tokens, search, candles, latest trades, top holders | The trade pages. Liquidity also decides whether a profit counts |
 | Terminal API: quote, build, submit | Every buy and every sell, signed by the trader's wallet |
 | Cards API: payments | Orders the first virtual card and tops it up, straight from the sale |
 | Cards API: card, freeze, details, codes, wallet link | The virtual card page. Sensitive parts go to the owner and nowhere else |

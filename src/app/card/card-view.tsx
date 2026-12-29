@@ -159,7 +159,6 @@ function PhoneWallet() {
   const [working, setWorking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [touch, setTouch] = useState(false);
-  useEffect(() => setTouch(window.matchMedia("(pointer: coarse)").matches), []);
   useEffect(() => {
     if (!url) return;
     const timer = setTimeout(() => setUrl(null), SHOWN_FOR * 2);
@@ -170,7 +169,10 @@ function PhoneWallet() {
     setWorking(true);
     setProblem(null);
     try {
-      setUrl((await api<{ url: string }>("/api/card/wallet-link", {})).url);
+      const { url } = await api<{ url: string }>("/api/card/wallet-link", {});
+      // Asked now, not at load: a tablet can gain or lose its mouse.
+      setTouch(matchMedia("(pointer: coarse)").matches);
+      setUrl(url);
     } catch (cause) {
       setProblem(messageOf(cause));
     } finally {

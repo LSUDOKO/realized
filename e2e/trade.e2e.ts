@@ -42,6 +42,14 @@ test.describe("terminal pages", () => {
       page.getByRole("img", { name: /WIF price, 1h candles/ }),
     ).toBeVisible();
 
+    // Everyone's trades and the largest holders, next to the chart.
+    await expect(
+      page.getByRole("heading", { name: "Latest trades" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Top holders" }),
+    ).toBeVisible();
+
     // Signed out: the quote is promised, nothing can be bought.
     await expect(
       page.getByText(
