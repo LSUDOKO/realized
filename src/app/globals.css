@@ -225,13 +225,7 @@ select:enabled {
   background-size: 11px 11px;
 }
 
-/* The live scene fades into the page at its sides. */
-.scene {
-  mask-image: linear-gradient(90deg, transparent, #000 16%);
-}
-
-/* The pictures are lit objects on black. Screen drops the black, and the
-   mask hides the edge of the picture, where its own beam is cut off. */
+/* The images use black as the transparent background. */
 .art {
   mix-blend-mode: screen;
 

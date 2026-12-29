@@ -147,10 +147,10 @@ export function PageTitle({
         <Art
           name={art}
           eager
-          className="floating absolute top-1/2 -right-12 -mt-32 h-64 w-64 opacity-20 sm:right-10 sm:-mt-24 sm:h-48 sm:w-48 sm:opacity-100"
+          className="floating absolute top-1/2 right-1 -mt-14 h-28 w-28 opacity-90 sm:right-10 sm:-mt-24 sm:h-48 sm:w-48 sm:opacity-100"
         />
       ) : null}
-      <div className="relative sm:max-w-[58%]">
+      <div className="relative max-w-[67%] sm:max-w-[58%]">
         <h1 className="display arrive text-4xl sm:text-6xl">{children}</h1>
         {lead ? (
           <p

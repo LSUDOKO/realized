@@ -2,15 +2,15 @@
   position: relative;
   width: min(100%, 40rem);
   margin: 0 auto;
-  isolation: isolate;
+  mix-blend-mode: screen;
   background: radial-gradient(ellipse closest-side, #145b4388, transparent);
 }
 
 .hero-threads {
   position: absolute;
   top: -4%;
-  left: -43%;
-  width: 175%;
+  left: -24%;
+  width: 150%;
   height: 120%;
   pointer-events: none;
 }
@@ -20,7 +20,7 @@
 }
 
 .hero-product .art {
-  mask-image: none;
+  mix-blend-mode: normal;
   aspect-ratio: 4 / 3;
   object-fit: contain;
 }

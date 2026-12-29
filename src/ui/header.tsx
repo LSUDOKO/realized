@@ -32,7 +32,7 @@ function WalletMenu() {
   if (!wallet) return <ConnectButton />;
   return (
     <div className="flex items-center gap-2">
-      <span className="num text-sm" title={wallet}>
+      <span className="num text-sm max-[370px]:sr-only" title={wallet}>
         <span className="sr-only">Connected wallet </span>
         {shortWallet(wallet)}
       </span>
@@ -156,7 +156,7 @@ function NavList({ here }: { here: string | null }) {
       aria-label="Main"
       className="order-3 -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 [scrollbar-width:none] xl:order-none xl:mx-auto xl:w-auto xl:px-0"
     >
-      <div className="flex w-max gap-1 rounded-full border border-line bg-panel/80 p-1">
+      <div className="mx-auto flex w-max gap-1 rounded-full border border-line bg-panel/80 p-1">
         {links.map((item) => {
           const current =
             here === item.href || here?.startsWith(`${item.href}/`);

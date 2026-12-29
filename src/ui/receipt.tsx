@@ -16,8 +16,7 @@ export type ReceiptData = {
 };
 
 /**
- * One purchase, printed. The red number is the profit that was spent: the
- * only number the leaderboard counts.
+ * Only the profit share of the purchase counts toward the leaderboard.
  */
 export function ReceiptSlip({
   receipt,

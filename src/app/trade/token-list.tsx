@@ -176,7 +176,7 @@ export function TokenList() {
                     key={token.mint}
                     className="border-b border-line transition-colors last:border-b-0 hover:bg-accent/5 focus-within:bg-accent/5"
                   >
-                    <th scope="row" className="py-1 text-left font-normal">
+                    <th scope="row" className="py-1 pr-2 text-left font-normal">
                       <Link
                         href={`/trade/${token.mint}`}
                         className="group flex min-h-16 items-center gap-2 sm:gap-3"
@@ -195,7 +195,7 @@ export function TokenList() {
                         </span>
                       </Link>
                     </th>
-                    <td className="num py-1 text-right">
+                    <td className="num py-1 pl-2 text-right">
                       {fmtPrice(token.price)}
                     </td>
                     <td className="num py-1 pl-1 text-right sm:pl-3">

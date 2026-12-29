@@ -205,8 +205,8 @@ const nth = (index: number) => ({ "--i": index }) as CSSProperties;
 
 function Hero() {
   return (
-    <section className="bleed relative -mt-6 overflow-hidden sm:-mt-8">
-      <div className="mx-auto grid max-w-7xl items-center gap-y-7 px-4 py-10 sm:px-6 sm:py-14 min-[56rem]:grid-cols-[.95fr_1.05fr] min-[56rem]:py-16 xl:py-20">
+    <section className="bleed relative -mt-6 overflow-hidden bg-void sm:-mt-8">
+      <div className="mx-auto grid max-w-7xl items-center gap-y-3 px-4 py-6 sm:px-6 sm:py-14 min-[56rem]:grid-cols-[.95fr_1.05fr] min-[56rem]:py-16 xl:py-20">
         <div className="relative z-10 text-center min-[56rem]:text-left">
           <p className="arrive num inline-flex items-center gap-3 text-xs uppercase tracking-[.14em] text-accent">
             <svg
@@ -226,7 +226,7 @@ function Hero() {
             <em>don&rsquo;t count.</em>
           </h1>
           <p
-            className="arrive mx-auto mt-6 max-w-[43ch] text-lg leading-relaxed text-faded min-[56rem]:mx-0 xl:text-xl"
+            className="arrive mx-auto mt-4 max-w-[43ch] text-base sm:mt-6 sm:text-lg leading-relaxed text-faded min-[56rem]:mx-0 xl:text-xl"
             style={nth(2)}
           >
             Sell a token, load your virtual card with USDC and see which trade
@@ -234,13 +234,23 @@ function Hero() {
             leaderboard.
           </p>
           <div
-            className="hero-actions arrive mt-8 flex flex-wrap items-center justify-center gap-3 min-[56rem]:justify-start"
+            className="hero-actions arrive mt-5 sm:mt-8 flex flex-wrap items-center justify-center gap-3 min-[56rem]:justify-start"
             style={nth(3)}
           >
             <ConnectButton tone="glow" />
             <BtnLink href="/trade" tone="quiet">
               Open the terminal
-              <span aria-hidden="true">↗</span>
+              <svg
+                aria-hidden="true"
+                width="15"
+                height="15"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+              >
+                <path d="M3 13L13 3M3 3h10v10" />
+              </svg>
             </BtnLink>
           </div>
           <a
