@@ -10,6 +10,12 @@ Built for the [Vibed Hackathon](https://vibed.cards/hackathon) on Vibed's Termin
 
 **Status:** every feature runs on built-in fakes of Vibed, Solana and Telegram. Nothing is live yet. [docs/OWNER.md](docs/OWNER.md) lists the steps that need keys and real money.
 
+## See every page
+
+The whole path in 35 seconds, recorded in demo mode. The market, the money and the virtual card are simulated.
+
+![Every page of Realized in demo mode: front page, trade, exit rules, positions, cash-out, virtual card, receipts, leaderboard, profile, weekly recap and settings](docs/screenshots/tour.gif)
+
 ## Run it
 
 You need Node 22 or newer. No key, no account and no wallet.
