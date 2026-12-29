@@ -22,7 +22,9 @@ export default defineConfig({
       ASSETS: bindings.assets(),
 
       // The https address people open. Until it is set the app answers 500.
-      NEXT_PUBLIC_APP_URL: bindings.text(""),
+      NEXT_PUBLIC_APP_URL: bindings.text(
+        "https://realized.adoranto737.workers.dev",
+      ),
       // Project token. Empty turns the token gate off.
       TOKEN_MINT: bindings.text(""),
       TOKEN_MIN_HOLD: bindings.text(""),
