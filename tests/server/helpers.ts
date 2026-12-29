@@ -14,21 +14,19 @@ import { type Config, readConfig } from "@/server/config";
 import type { Deps } from "@/server/deps";
 import { handleVibedWebhook, type WebhookResult } from "@/server/webhook";
 
-let shared: PgliteDb | null = null;
+// Finish the cold WebAssembly startup and migrations before any test can
+// see the database. A failed migration must never leave a partial fixture.
+const shared = await createPgliteDb();
+await migrate(shared, await loadMigrations());
 
 /** One database per test file, emptied before each test. */
 export async function freshDb(): Promise<PgliteDb> {
-  if (!shared) {
-    shared = await createPgliteDb();
-    await migrate(shared, await loadMigrations());
-  } else {
-    const tables = await shared.query<{ tablename: string }>(
-      "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'",
-    );
-    await shared.query(
-      `TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(", ")} CASCADE`,
-    );
-  }
+  const tables = await shared.query<{ tablename: string }>(
+    "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'",
+  );
+  await shared.query(
+    `TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(", ")} CASCADE`,
+  );
   return shared;
 }
 
