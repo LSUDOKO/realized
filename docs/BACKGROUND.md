@@ -31,7 +31,7 @@ Realized enters **Social trading** and also fits **Cards**.
 
 ## The field
 
-- 60 teams had applied and 1 had submitted. That entry is a spending guard for AI agents with a sample-data demo, not connected to the Cards API.
+- On 29 December the [project gallery](https://vibed.cards/hackathon) listed 102 applicants and 16 submissions. Mirror audits copy trades. Call Receipts scores signed predictions. Tare estimates tax reserves before spending. Realized follows a sale through a virtual card purchase and reverses the score on refunds.
 - Vibed's own idea list names: a community or DAO card, a holders' card, a gift link that loads a card, a freelancer card, a group trip card, a community terminal, copy trading or signals, a trading agent, and funding a card from another chain. Expect many entries on that list. Realized is not on it.
 - Tools that move trading profit out of a wallet exist: MintPay (to Cash App or an exchange), UPLOCK (rules that set profit aside), BagSweep. None issues its own card or ranks traders by verified spend.
 

@@ -2,7 +2,13 @@
 
 Realized is a Solana trading app where profit counts only once it is spent with a virtual card. It enters **Social trading** and also fits **Cards**.
 
-- Live app: [link]
+## Try it in under a minute
+
+Open the **score calculator** on the home page. A sale for $200 after a $100 cost makes half the proceeds profit. Spend $30 from the $80 load and $15 counts. Select **Refund this purchase** to reverse it. Increase the original cost to $200 and clear the refund. The purchase still scores zero. This example runs the same attribution logic as the leaderboard and never changes a wallet or the public ranking.
+
+[See the calculator](docs/screenshots/calculator.webp) · [See the chart](docs/screenshots/chart.webp)
+
+- [Configured Worker](https://realized.adoranto737.workers.dev/). Verify the deployed revision and market data before the live walkthrough.
 - Our own first receipt: [link to a public receipt from a real trade and a real purchase]
 - Token: [name and mint address]
 - No wallet at hand? The [README](README.md#run-it) runs the whole product on your computer in two minutes, without a key.
@@ -33,7 +39,7 @@ Every shared receipt and every public trader's week is a page and a picture made
 
 ## 3. How deeply it uses Vibed
 
-Realized uses both APIs, and neither could be taken out.
+The table describes the production adapters. The local demo uses fakes and does not demonstrate a live settlement.
 
 | Vibed | What Realized does with it |
 |---|---|
