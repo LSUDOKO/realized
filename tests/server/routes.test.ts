@@ -16,6 +16,7 @@ const at = (path: string) => `../../src/app/api/${path}/route.ts`;
 const ACCESS: Record<string, "public" | "session" | "secret" | "demo"> = {
   "GET shared/[slug]": "public",
   "GET config": "public",
+  "GET status": "public",
   "GET auth/me": "public",
   "POST auth/signout": "public",
   "POST auth/nonce": "public",
