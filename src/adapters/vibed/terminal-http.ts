@@ -48,6 +48,7 @@ export function parseToken(value: unknown): TerminalToken {
   if (!mint) throw new WireError('"mint" is missing');
   const price = num(json.price);
   const liquidity = num(json.liquidity);
+  const listedAt = Date.parse(text(json.listedAt) ?? "");
   return {
     mint,
     symbol: text(json.symbol) ?? "?",
@@ -63,6 +64,7 @@ export function parseToken(value: unknown): TerminalToken {
     holders: num(json.holders),
     trendingRank: num(json.trendingRank),
     stock: json.stock === true,
+    listedAt: Number.isFinite(listedAt) ? listedAt : null,
     spark: Array.isArray(json.spark)
       ? json.spark.filter((point): point is number => num(point) !== null)
       : [],

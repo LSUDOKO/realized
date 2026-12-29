@@ -8,6 +8,7 @@ export type ServiceStatus = {
   simulated: boolean;
   sandbox: boolean;
   terminal: boolean;
+  brand: { name: string; feePercent: number; hostedUrl: string | null } | null;
   cards: boolean;
   slot: number | null;
   database: boolean;
@@ -50,7 +51,7 @@ export async function serviceStatus(deps: Deps): Promise<ServiceStatus> {
   )
     return previous;
   await limitStatus(deps);
-  const [terminal, cards, slot, database] = await Promise.all([
+  const [terminal, cards, slot, database, brand] = await Promise.all([
     probe("terminal", async () =>
       (await deps.terminal.tokens()).some(
         (t) => t.price !== null && t.price > 0n,
@@ -65,12 +66,25 @@ export async function serviceStatus(deps: Deps): Promise<ServiceStatus> {
       await deps.db.query("SELECT 1 FROM trades LIMIT 1");
       return true;
     }),
+    probe("brand", async () => {
+      const { name, hostedUrl, feePpm } = await deps.terminal.config();
+      return {
+        name,
+        feePercent: Number(feePpm) / 10000,
+        hostedUrl:
+          hostedUrl &&
+          /^https:\/\/vibed\.cards\/t\/[a-zA-Z0-9_-]+$/.test(hostedUrl)
+            ? hostedUrl
+            : null,
+      };
+    }),
   ]);
   const result = {
     checkedAt,
     simulated: deps.config.fakes,
     sandbox: !deps.config.production,
     terminal: !!terminal,
+    brand,
     cards: !!cards,
     slot,
     database: !!database,

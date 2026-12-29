@@ -4,7 +4,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fmtDate, fmtTokens, fmtUsd } from "@/domain/format";
-import { parseTokenDecimal, parseUsd, type Usd } from "@/domain/money";
+import {
+  formatDecimal,
+  parseTokenDecimal,
+  parseUsd,
+  parseUsdUnits,
+  type Usd,
+} from "@/domain/money";
 import { paymentCost } from "@/domain/pricing";
 import { unitsToText } from "@/ui/amount";
 import { api, mayHaveHappened, messageOf } from "@/ui/api";
@@ -15,6 +21,7 @@ import { Qr } from "@/ui/qr";
 import { refreshAll } from "@/ui/refresh";
 import { OpenSweeps } from "@/ui/sweeps";
 import type {
+  CardOption,
   CashOutQuote,
   Rule as ExitRule,
   Portfolio,
@@ -334,6 +341,27 @@ async function signAndSell(
 
 /* ---------- a cash-out that exists ---------- */
 
+// Preserve sub-cent USDC in payment instructions. A truncated transfer can underpay.
+function exact(value: string | bigint | null) {
+  return value !== null && BigInt(value) % 10_000n !== 0n
+    ? formatDecimal(BigInt(value), 6)
+    : fmtUsd(value);
+}
+
+function cardPrices({ prices }: CardOption) {
+  return {
+    cardIssue: parseUsdUnits(prices.cardIssue),
+    topupFeePpm: BigInt(prices.topupFeePpm),
+    topupFixedFee: parseUsdUnits(prices.topupFixedFee),
+    topupMin: parseUsdUnits(prices.topupMin),
+    firstTopupMin: parseUsdUnits(prices.firstTopupMin),
+  };
+}
+
+function minimumCost(option: CardOption, first: boolean) {
+  return paymentCost(cardPrices(option), parseUsdUnits(option.minLoad), first);
+}
+
 function LoadForm({
   sweep,
   quote,
@@ -354,19 +382,21 @@ function LoadForm({
   const [problem, setProblem] = useState<string | null>(null);
   const cards = Object.values(quote.options);
   const none = cards.every((card) => card.maxLoad === null);
-  const smallest = cards.reduce(
-    (least, card) =>
-      BigInt(card.minLoad) < least ? BigInt(card.minLoad) : least,
-    BigInt(cards[0]?.minLoad ?? 0),
-  );
 
   if (none || !option) {
     return (
       <>
         <Note>
-          This sale brought in {fmtUsd(quote.proceeds)} USDC. The smallest load
-          is {fmtUsd(smallest)} USD plus fees, so it can&rsquo;t go on the
-          virtual card. The USDC is in your wallet.
+          The sale brought in {exact(quote.proceeds)} USDC. The available
+          balance from this sale cannot cover the minimum load and fees. No
+          transfer was made.
+          {Object.entries(quote.options).map(([type, card]) => (
+            <span key={type} className="mt-2 block">
+              {type === "online" ? "Online" : "Standard"} virtual card ·{" "}
+              {exact(card.minLoad)} USD minimum load · about{" "}
+              {exact(minimumCost(card, quote.first))} USDC including Vibed fees.
+            </span>
+          ))}
         </Note>
         <Btn
           tone="quiet"
@@ -384,29 +414,25 @@ function LoadForm({
     );
   }
 
-  const prices = {
-    cardIssue: BigInt(option.prices.cardIssue) as Usd,
-    topupFeePpm: BigInt(option.prices.topupFeePpm),
-    topupFixedFee: BigInt(option.prices.topupFixedFee) as Usd,
-    topupMin: BigInt(option.prices.topupMin) as Usd,
-    firstTopupMin: BigInt(option.prices.firstTopupMin) as Usd,
-  };
+  const prices = cardPrices(option);
+  const issue = quote.first ? prices.cardIssue : 0n;
+  const rate = formatDecimal(prices.topupFeePpm, 4);
   let amount: Usd | null = null;
   let typo: string | null = null;
-  try {
-    if (text.trim() !== "") amount = parseUsd(text.trim());
-  } catch {
-    typo = "Enter a number, like 50 or 50.25.";
+  const input = text.trim();
+  if (input !== "") {
+    if (/^\d{1,9}(?:\.\d{1,6})?$/.test(input)) amount = parseUsd(input);
+    else typo = "Use up to 9 digits and 6 decimal places, like 50.25.";
   }
   if (amount !== null && amount < BigInt(option.minLoad)) {
-    typo = `The smallest load is ${fmtUsd(option.minLoad)} USD.`;
+    typo = `The smallest load is ${exact(option.minLoad)} USD.`;
   } else if (amount !== null && most !== null && amount > BigInt(most)) {
-    typo = `The most this sale can load is ${fmtUsd(most)} USD.`;
+    typo = `The most this sale can load is ${exact(most)} USD.`;
   }
   const valid = amount !== null && typo === null && most !== null;
   const cost =
     valid && amount !== null ? paymentCost(prices, amount, quote.first) : null;
-  const needsPhone = quote.first && cardType === "standard";
+  const needsPhone = quote.first && cardType === "standard" && most !== null;
   const phoneOk = /^\+[1-9]\d{6,14}$/.test(phone.trim());
 
   async function pay() {
@@ -450,7 +476,12 @@ function LoadForm({
           ).map(([value, name, detail]) => (
             <label
               key={value}
-              className="flex min-h-11 cursor-pointer items-start gap-3 border-t border-line py-2"
+              className={cx(
+                "mt-2 flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border p-3",
+                cardType === value
+                  ? "border-accent/50 bg-accent/5"
+                  : "border-line hover:bg-white/5",
+              )}
             >
               <input
                 type="radio"
@@ -467,12 +498,19 @@ function LoadForm({
               <span>
                 <span className="block text-sm font-semibold">{name}</span>
                 <span className="block text-sm text-faded">{detail}</span>
+                {quote.options[value] ? (
+                  <span className="mt-1 block text-xs text-accent">
+                    {exact(quote.options[value].minLoad)} USD minimum load ·
+                    about {exact(minimumCost(quote.options[value], true))} USDC
+                    total at minimum
+                  </span>
+                ) : null}
               </span>
             </label>
           ))}
           <p className="mt-1 text-xs text-faded">
-            Vibed sets each virtual card&rsquo;s price. It is part of the total
-            below.
+            Minimum estimates include the one-time issue fee and Vibed load
+            fees.
           </p>
         </fieldset>
       ) : null}
@@ -507,42 +545,59 @@ function LoadForm({
       </label>
       <input
         id="load-amount"
+        disabled={most === null || working}
         inputMode="decimal"
         autoComplete="off"
         value={text}
         onChange={(event) => setText(event.target.value)}
-        aria-describedby="load-range"
+        aria-describedby="load-range load-estimate"
+        aria-invalid={typo !== null}
         className="num min-h-11 w-full field px-3 text-right text-lg"
       />
       <p id="load-range" className="num mt-1 text-right text-xs text-faded">
         {most === null
-          ? `This sale can't cover this virtual card. The smallest load is ${fmtUsd(option.minLoad)} USD plus the virtual card's price.`
-          : `From ${fmtUsd(option.minLoad)} to ${fmtUsd(most)}`}
+          ? "This option exceeds the available USDC. Choose another virtual card."
+          : `From ${exact(option.minLoad)} to ${exact(most)} USD`}
       </p>
 
-      <div aria-live="polite" className="mt-2">
+      <div
+        id="load-estimate"
+        aria-live="polite"
+        className="mt-3 rounded-2xl border border-line bg-void/50 p-3 [&>div]:flex-wrap [&>div]:gap-y-0 [&>div>span:last-child]:ml-auto"
+      >
         {valid && amount !== null && cost !== null ? (
           <>
-            <Line label="Goes on the virtual card">{fmtUsd(amount)} USD</Line>
-            <Line
-              label={
-                quote.first
-                  ? "Vibed's fees and the virtual card's price"
-                  : "Vibed's fees"
-              }
-            >
-              {fmtUsd(cost - amount)} USDC
+            <Line label="Virtual card load">{exact(amount)} USD</Line>
+            {quote.first ? (
+              <Line label="One-time issue fee">{exact(issue)} USDC</Line>
+            ) : null}
+            <Line label={`Load fee · ${rate}%`}>
+              {exact(cost - amount - issue - prices.topupFixedFee)} USDC
             </Line>
-            <Line label="You pay, about" strong>
-              {fmtUsd(cost)} USDC
+            {prices.topupFixedFee > 0n ? (
+              <Line label="Fixed load fee">
+                {exact(prices.topupFixedFee)} USDC
+              </Line>
+            ) : null}
+            <hr className="my-2 border-line" />
+            <Line label="Total Vibed fees">{exact(cost - amount)} USDC</Line>
+            <Line label="You pay, about" strong accent>
+              {exact(cost)} USDC
             </Line>
           </>
         ) : (
           <p className="py-1 text-sm text-faded">
-            {typo ?? "Enter the amount to load."}
+            {most === null
+              ? "No payment available."
+              : (typo ?? "Enter the amount to load.")}
           </p>
         )}
       </div>
+      <p className="mt-2 text-xs text-faded">
+        The estimate rounds up to the next cent when needed. It excludes any
+        partner fee and the Solana network fee. Review the exact USDC total
+        before approving the transfer.
+      </p>
       {problem ? (
         <div className="mt-2">
           <Note tone="error">{problem}</Note>
@@ -605,12 +660,29 @@ function PayPanel({
 
   return (
     <>
-      <Line label="Send exactly" strong accent>
-        {fmtUsd(sweep.payAmount)} USDC
-      </Line>
-      <Line label="Goes on the virtual card">
-        {fmtUsd(sweep.loadAmount)} USD
-      </Line>
+      <div className="[&>div]:flex-wrap [&>div]:gap-y-0 [&>div>span:last-child]:ml-auto">
+        <Line label="Virtual card load">{exact(sweep.loadAmount)} USD</Line>
+        {sweep.payAmount !== null && sweep.loadAmount !== null ? (
+          <Line label="Total fees">
+            {exact(BigInt(sweep.payAmount) - BigInt(sweep.loadAmount))} USDC
+          </Line>
+        ) : null}
+        <Line label="Send exactly" strong accent>
+          {exact(sweep.payAmount)} USDC
+        </Line>
+      </div>
+      <p className="my-2 text-xs text-faded">
+        The total includes any partner fee. The Solana network fee is separate.
+      </p>
+      {sweep.payAmount &&
+      sweep.soldProceeds &&
+      BigInt(sweep.payAmount) > BigInt(sweep.soldProceeds) ? (
+        <Note>
+          This payment needs{" "}
+          {exact(BigInt(sweep.payAmount) - BigInt(sweep.soldProceeds))} USDC
+          beyond the sale proceeds. Check your wallet balance before sending.
+        </Note>
+      ) : null}
       {sweep.paymentExpiresAt ? (
         <Line label="Pay before">
           {fmtDate(sweep.paymentExpiresAt, "time")}
@@ -810,7 +882,7 @@ function SweepSteps({
           ) : null}
           {sweep.state === "loading" ? (
             <Note>
-              Your payment of {fmtUsd(sweep.payAmount)} USDC arrived. Vibed is
+              Your payment of {exact(sweep.payAmount)} USDC arrived. Vibed is
               loading the virtual card. This usually takes under a minute, and
               this page updates by itself.
             </Note>
@@ -818,9 +890,9 @@ function SweepSteps({
           {sweep.state === "loaded" ? (
             <>
               <Line label="On your virtual card" strong accent>
-                {fmtUsd(sweep.loadedAmount ?? sweep.loadAmount)} USD
+                {exact(sweep.loadedAmount ?? sweep.loadAmount)} USD
               </Line>
-              <Line label="You paid">{fmtUsd(sweep.payAmount)} USDC</Line>
+              <Line label="You paid">{exact(sweep.payAmount)} USDC</Line>
               <p className="mt-2 text-sm">
                 Done. The profit in this load scores when you spend it with the
                 virtual card.

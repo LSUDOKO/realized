@@ -33,7 +33,9 @@ export function Checks() {
               [
                 [
                   "Vibed Terminal",
-                  "Market list with at least one priced token",
+                  data.brand
+                    ? `${data.brand.name} · ${data.brand.feePercent}% total trade fee`
+                    : "Market list with at least one priced token",
                   data.terminal,
                 ],
                 [
@@ -67,6 +69,16 @@ export function Checks() {
               </li>
             ))}
           </ul>
+          {data.brand?.hostedUrl ? (
+            <a
+              href={data.brand.hostedUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-accent underline underline-offset-4"
+            >
+              Open {data.brand.name} on Vibed ↗
+            </a>
+          ) : null}
           <p className="mt-3 text-sm text-faded">
             Results may be reused for one minute. These checks do not sign
             trades, move funds or confirm webhook delivery.
