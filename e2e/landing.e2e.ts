@@ -72,3 +72,21 @@ test("a wrong link leads somewhere", async ({ page }, info) => {
   await expectAccessible(page);
   await shoot(page, info, "30-not-found");
 });
+
+test("explains the score and reverses a refund without a wallet", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Try the score calculator" }).click();
+  const calculator = page.getByRole("region", { name: "How much counts?" });
+  const score = calculator.locator("output");
+  await expect(score).toHaveText("$15.00");
+  await calculator
+    .getByRole("slider", { name: "Original cost" })
+    .press("ArrowRight");
+  await expect(score).toHaveText("$13.50");
+  await calculator.getByRole("checkbox").check();
+  await expect(score).toHaveText("$0.00");
+  await page.getByRole("button", { name: /Sell it/ }).click();
+  await expect(page.getByText(/sale confirmed · no score yet/)).toBeVisible();
+});

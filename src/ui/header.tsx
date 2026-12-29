@@ -32,7 +32,7 @@ function WalletMenu() {
   if (!wallet) return <ConnectButton />;
   return (
     <div className="flex items-center gap-2">
-      <span className="num text-sm" title={wallet}>
+      <span className="num text-sm max-[370px]:sr-only" title={wallet}>
         <span className="sr-only">Connected wallet </span>
         {shortWallet(wallet)}
       </span>
@@ -65,14 +65,18 @@ function DemoDesk() {
   }
 
   return (
-    <div className="border-b border-line bg-glow/20">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-0.5 text-xs sm:px-6">
+    <div className="border-b border-line bg-panel/70 text-faded">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 text-xs sm:px-6">
         <p>
-          Demo mode. The market, the money and the virtual card are simulated.
+          <span className="mr-2 font-semibold text-beam">Demo mode</span>{" "}
+          <span className="hidden sm:inline">
+            The market, money and virtual card are simulated.
+          </span>
+          <span className="sm:hidden">Simulated funds</span>
         </p>
         <button
           type="button"
-          className="min-h-11 underline underline-offset-4"
+          className="min-h-11 shrink-0 font-medium text-accent hover:underline"
           aria-expanded={open}
           aria-controls="demo-desk"
           onClick={() => setOpen(!open)}
@@ -152,7 +156,7 @@ function NavList({ here }: { here: string | null }) {
       aria-label="Main"
       className="order-3 -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 [scrollbar-width:none] xl:order-none xl:mx-auto xl:w-auto xl:px-0"
     >
-      <div className="flex w-max gap-x-1 rounded-full border border-line bg-panel/80 px-2 shadow-[inset_0_1px_0_#ffffff1a] backdrop-blur">
+      <div className="mx-auto flex w-max gap-1 rounded-full border border-line bg-panel/80 p-1">
         {links.map((item) => {
           const current =
             here === item.href || here?.startsWith(`${item.href}/`);
@@ -162,12 +166,25 @@ function NavList({ here }: { here: string | null }) {
               href={item.href}
               aria-current={current ? "page" : undefined}
               className={cx(
-                "relative flex min-h-11 shrink-0 items-center px-3 text-sm transition-colors",
+                "flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm transition-colors",
                 current
-                  ? "text-white after:absolute after:inset-x-3 after:bottom-1.5 after:h-0.5 after:rounded-full after:bg-accent after:shadow-[0_0_12px_2px_#5a48ff]"
-                  : "text-faded hover:text-white",
+                  ? "bg-accent/15 text-accent"
+                  : "text-faded hover:bg-white/5 hover:text-white",
               )}
             >
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                fill="none"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d={item.icon} />
+              </svg>
               {item.label}
             </Link>
           );
@@ -187,10 +204,10 @@ export function Header() {
     <>
       <DemoDesk />
       <header className="z-20 xl:sticky xl:top-0 xl:bg-void/85 xl:backdrop-blur-lg">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-3 px-4 py-3 sm:px-6">
           <Link
             href="/"
-            className="flex min-h-11 items-center gap-2.5 text-lg font-semibold tracking-tight"
+            className="flex min-h-11 items-center gap-2 text-xl font-semibold tracking-tight"
           >
             <Logo className="h-8 w-8" />
             Realized

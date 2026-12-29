@@ -91,7 +91,7 @@ test.describe("leaderboard, profiles and settings", () => {
     page,
     browser,
   }, info) => {
-    const handle = `lead_${info.project.name}`;
+    const handle = `lead_${info.project.name}_${info.repeatEachIndex}`;
     await page.goto("/");
     await connect(page);
     await fund(page);
@@ -113,11 +113,12 @@ test.describe("leaderboard, profiles and settings", () => {
     const context = await browser.newContext();
     const visitor = await context.newPage();
     await visitor.goto(`/u/${handle}`);
+    const exits = visitor.getByRole("region", { name: "Exit rules" });
+    await expect(exits.getByRole("listitem")).toHaveText([
+      "BONK: sell 40% at 900x average cost",
+    ]);
     await expect(
-      visitor.getByText("BONK: sell 40% at 900x average cost"),
-    ).toBeVisible();
-    await expect(
-      visitor.getByText("Connect a wallet to copy these exits."),
+      exits.getByText("Connect a wallet to copy these exits."),
     ).toBeVisible();
 
     // Holding none of the token, there is nothing to copy onto.

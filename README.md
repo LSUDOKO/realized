@@ -4,17 +4,19 @@
 
 You sell part of a winning position. The USDC loads a virtual card. Each purchase with the card prints a receipt that names the trade that paid for it. The leaderboard ranks traders by the profit they spent, not by what their screen says.
 
-![A shared receipt from the demo: transport, 30.00 spent, paid by $WIF at 1.97x, 14.78 of profit spent](docs/screenshots/21-share-image.png)
+![Realized trading and spending in demo mode](docs/screenshots/overview.webp)
 
 Built for the [Vibed Hackathon](https://vibed.cards/hackathon) on Vibed's Terminal API and Cards API. Judges can start with [JUDGES.md](JUDGES.md).
 
-**Status:** every feature runs on built-in fakes of Vibed, Solana and Telegram. Nothing is live yet. [docs/OWNER.md](docs/OWNER.md) lists the steps that need keys and real money.
+**Try the score calculator** on the home page without connecting a wallet. Set the original cost to $100 and the purchase to $30. See $15 count toward the leaderboard, then refund the purchase to reverse it.
 
-## See every page
+![The score calculator](docs/screenshots/calculator.webp)
 
-The whole path in under 30 seconds, recorded in demo mode. The market, the money and the virtual card are simulated.
+## Market and chart
 
-![Every page of Realized in demo mode: front page, trade, exit rules, positions, cash-out, virtual card, receipts, leaderboard, profile, weekly recap and settings](docs/screenshots/tour.webp)
+The local demo uses simulated markets, money and virtual cards. The production adapters require separate configuration. See [the owner checklist](docs/OWNER.md) before using real funds.
+
+[Market overview](docs/screenshots/market.webp) · [Price chart](docs/screenshots/chart.webp) · [Phone layout](docs/screenshots/mobile.webp)
 
 ## Run it
 
@@ -57,7 +59,7 @@ The leaderboard shows one number: **profit you spent**. Code computes it from th
 - A refund takes its profit back out.
 - A loss counts as zero.
 - Tokens bought elsewhere have no known cost, so they add zero.
-- A token needs at least 50,000 USD of liquidity when you sell it. Nobody can score with a pool they control.
+- A token needs at least 50,000 USD of liquidity when you sell it. This limits scoring from thin pools.
 - Rounding never adds profit. Amounts are whole millionths of a dollar, never floating point.
 
 The full rules are in ["The number"](docs/ARCHITECTURE.md#the-number). `tests/domain/readme.test.ts` runs the example above.

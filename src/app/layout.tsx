@@ -1,19 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Hanken_Grotesk } from "next/font/google";
 import { Header } from "@/ui/header";
 import { Logo } from "@/ui/logo";
 import { WalletProvider } from "@/ui/wallet";
 import "./globals.css";
-
-const grotesk = Hanken_Grotesk({
-  variable: "--font-grotesk",
-  subsets: ["latin"],
-});
-
-const mono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: { default: "Realized", template: "%s · Realized" },
@@ -22,16 +11,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#03030d",
+  themeColor: "#040e0c",
   colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${grotesk.variable} ${mono.variable} h-full antialiased`}
-    >
+    <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
         <a
           href="#main"

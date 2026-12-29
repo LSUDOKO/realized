@@ -16,8 +16,7 @@ export type ReceiptData = {
 };
 
 /**
- * One purchase, printed. The red number is the profit that was spent: the
- * only number the leaderboard counts.
+ * Only the profit share of the purchase counts toward the leaderboard.
  */
 export function ReceiptSlip({
   receipt,
@@ -49,14 +48,14 @@ export function ReceiptSlip({
             )}
           </Heading>
           <time
-            className="num shrink-0 text-xs text-[#c3c3e6]"
+            className="num shrink-0 text-xs text-[#caded4]"
             dateTime={new Date(receipt.occurredAt).toISOString()}
           >
             {fmtDate(receipt.occurredAt)}
           </time>
         </div>
         {receipt.merchant ? (
-          <p className="num text-sm text-[#c3c3e6]">{receipt.merchant}</p>
+          <p className="num text-sm text-[#caded4]">{receipt.merchant}</p>
         ) : null}
         <Rule />
         <Line label="Spent">{fmtUsd(receipt.amount)}</Line>
@@ -73,7 +72,7 @@ export function ReceiptSlip({
           {fmtUsd(receipt.spentProfit, { sign: true })}
         </Line>
         {receipt.trader ? (
-          <p className="mt-2 text-sm text-[#c3c3e6]">
+          <p className="mt-2 text-sm text-[#caded4]">
             Spent by <span className="num text-ink">@{receipt.trader}</span>
           </p>
         ) : null}

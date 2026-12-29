@@ -1,0 +1,97 @@
+.hero-scene {
+  position: relative;
+  width: min(100%, 40rem);
+  margin: 0 auto;
+  mix-blend-mode: screen;
+  background: radial-gradient(ellipse closest-side, #145b4388, transparent);
+}
+
+.hero-threads {
+  position: absolute;
+  top: -4%;
+  left: -24%;
+  width: 150%;
+  height: 120%;
+  pointer-events: none;
+}
+
+.hero-product {
+  mix-blend-mode: screen;
+}
+
+.hero-product .art {
+  mix-blend-mode: normal;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+}
+
+.hero-title {
+  font-size: clamp(3rem, min(16vw, 6.75rem), 6.75rem);
+  letter-spacing: -0.055em;
+  line-height: 1;
+  font-weight: 400;
+}
+
+.hero-title em {
+  padding-right: 0.08em;
+  font-family: var(--font-display, Georgia), serif;
+  letter-spacing: -0.055em;
+  background: linear-gradient(
+    112deg,
+    #9afad2 20%,
+    #fff2cf,
+    #edcd90,
+    #9afad2 80%
+  );
+  background-size: 230% 100%;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-actions > * {
+  min-height: 3.2rem;
+  border-radius: 100px;
+  padding-inline: 1.4rem;
+  font-size: 1rem;
+}
+
+@media (min-width: 56rem) {
+  .hero-title {
+    font-size: clamp(4rem, 7.4vw, 6.3rem);
+  }
+}
+
+@media (max-width: 30rem) {
+  .hero-actions > * {
+    min-height: 2.875rem;
+    padding-inline: 0.85rem;
+    font-size: 0.85rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-title em {
+    animation: glint 10s ease-in-out infinite alternate;
+  }
+  .hero-threads {
+    animation: tide 10s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes glint {
+  to {
+    background-position: 100% 0;
+  }
+}
+
+@keyframes tide {
+  to {
+    transform: translateY(4%) rotate(-8deg);
+  }
+}
+
+@media (forced-colors: active) {
+  .hero-title em {
+    color: CanvasText;
+  }
+}

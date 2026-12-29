@@ -504,7 +504,7 @@ function LiveCard({
               </div>
               <span
                 aria-hidden="true"
-                className="h-9 w-12 rounded-md bg-[linear-gradient(135deg,#f2f3ff,#a9acd6_45%,#e4e6ff)] shadow-[inset_0_0_0_1px_#5d609a,inset_16px_0_0_-15px_#5d609a,inset_-16px_0_0_-15px_#5d609a]"
+                className="h-9 w-12 rounded-md bg-[linear-gradient(135deg,#ffe7a3,#c09451_45%,#f8db9c)] shadow-[inset_0_0_0_1px_#745023,inset_16px_0_0_-15px_#745023,inset_-16px_0_0_-15px_#745023]"
               />
               <div>
                 <p className="num text-lg tracking-[0.14em] sm:text-xl">

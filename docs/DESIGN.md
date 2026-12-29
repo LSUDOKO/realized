@@ -1,49 +1,32 @@
 # Design
 
-## The one idea
+## Visual language
 
-**Profit is light until it is spent.** Everything sits in near-black space. Glass objects are lit from above by one beam: a chart, a virtual card, a receipt, in the order a profit goes through. The receipt is still the proof, so it stays the brightest sheet on every page it appears on.
+Outfit sets the interface. GFS Didot gives the headlines contrast, while JetBrains Mono aligns prices and totals. All three fonts ship with their licenses in `public/fonts`. The brand mark in `src/app/icon.svg` is an R with a rising stroke. Use the same silhouette on the favicon and share images.
 
-This file fixes the direction. The tokens live in `src/app/globals.css`, the shared parts in `src/ui/kit.tsx`.
+Dark emerald surfaces use mint for actions and champagne for highlights. Keep positive and negative changes signed so price direction is clear without color. Use the tokens in `src/app/globals.css` and controls in `src/ui/kit.tsx`.
 
-## Fixed choices
+## Art direction
 
-- **Dark only.** `void` behind everything, `panel` and `raised` for sheets, `line` for hairlines, `ink` for text and `faded` for second-rank text.
-- **One hue.** `accent` for text and lines, `glow` for the filled main button, `beam` for light. One `glow` button per view.
-- **Green and red mean price direction and nothing else.** Charts, 24-hour changes, buy and sell. `danger` is for errors.
-- **Type.** Hanken Grotesk for words, light and large in headlines. Geist Mono for numbers, tickers and totals. Both load with `next/font`, so nothing is fetched from another site.
-- **Numbers line up.** Tabular figures, right-aligned amounts, a fixed number of decimals per column.
-- **A receipt keeps its shape.** A narrow slip, dotted leaders between label and amount, a torn lower edge.
+- **Hero.** A landscape virtual card in thick emerald glass with fine gold guilloche waves, a small chip and three orbiting Solana coins. Use a three-quarter view, mint caustics and a black studio background. Keep the silhouette clear at phone size. No account details or text.
+- **Objects.** Nine isolated sculptures in a three by three grid. Ascending candles, chip, coins, wallet, podium, receipt, shield, virtual card and target. Use consistent isometric projection, green glass and polished gold edges. Leave a black gutter around each object.
+- **Packaging.** Each object ships as a separate WebP under 50 KB. The larger 4:3 hero is eager. Screen blending drops the black background. Decorative images have empty alt text. Token badges use local icons from Dexscreener matched by full Solana mint address. Unknown tokens fall back to letters.
 
-## Pictures
+## Interaction
 
-The objects in `src/art/` were generated with Codex image generation from one shared description: dark indigo glass, bright rim, one beam from above, black background. `Art` in `src/ui/art.tsx` blends the black away, so a picture sits on any dark sheet without a box. They are decoration and hidden from screen readers. A new picture has to match that description and stay under about 50 KB as WebP.
-
-## The live scene
-
-`src/ui/hero-engine.ts` draws the front page scene with three.js and moves it with GSAP. The picture `stack.webp` is what shows first. It stays when WebGL is missing, when the visitor asks for reduced motion, and when the computer can't keep up. The scene draws only while it is on screen.
+The hero tilts toward the pointer over moving SVG curves. The four-step guide changes pictures when the visitor selects a step. The calculator uses the cost basis and attribution modules without persisting anything. Receipts appear as glass panels. Reduced motion disables decorative movement. Keep touch and keyboard paths independent of hover.
 
 ## Charts
 
 `src/ui/price-chart.tsx` uses TradingView's open-source Lightweight Charts, with the credit link its licence asks for. Candles, line or area, volume, 20 and 50 bar averages, a log scale and full screen. The trader's own buys, sells and average cost are drawn on the chart, because they are what an exit is measured from.
 
-## The film
-
-The closing panel of the front page plays `public/film/flow.mp4` once: one gain travels from the chart to the sale, the virtual card and the receipt. It was made with Remotion from `film/index.tsx`. That folder has its own `package.json`, so the app does not depend on Remotion. To change it, run `npm install` and `npm run render` in `film/`, then save the last frame as `flow.webp`, which is the still for reduced motion.
-
-## Motion
-
-- Sections rise into place once as they scroll into view.
-- The four-step story changes its picture with the step being read.
-- Cards tilt a few degrees towards the mouse. Touch and keyboard users miss nothing.
-- three.js, GSAP and the chart library load only on the pages that use them.
-- `prefers-reduced-motion` turns all of it off, and every page is complete without it.
+The candle slider exposes time, prices and volume to keyboard users. Token search supports sorting by change or volume. A failed request offers a retry and a link back to the calculator.
 
 ## Screens
 
 | Screen | The job it does |
 |---|---|
-| Landing | Explain the one rule, show three real public receipts and the top of the leaderboard, then one button: connect wallet |
+| Landing | Explain the rule, try the calculator, browse shared receipts and see the leaderboard |
 | Terminal | Find a token and trade it, with the quote and the fee stated before the signature |
 | Positions | Each holding with its cost, its gain, a "cash out" button and its exit rules |
 | Cash-out | Two numbered steps, sell then load, with the state of each always visible and a way to resume |

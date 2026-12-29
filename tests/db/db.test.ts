@@ -1,15 +1,18 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createPgliteDb, type PgliteDb } from "@/adapters/db/pglite";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { createPgliteDb } from "@/adapters/db/pglite";
+
+// Keep one in-memory Postgres per file and give each test an empty schema.
+const db = await createPgliteDb();
 
 describe("the PGlite Db", () => {
-  let db: PgliteDb;
   beforeEach(async () => {
-    db = await createPgliteDb();
+    await db.query("DROP SCHEMA public CASCADE");
+    await db.query("CREATE SCHEMA public");
     await db.query(
       "CREATE TABLE t (id TEXT PRIMARY KEY, n BIGINT, q NUMERIC(40, 0))",
     );
   });
-  afterEach(() => db.close());
+  afterAll(() => db.close());
 
   it("takes bigint parameters and returns BIGINT and NUMERIC as text", async () => {
     const big = 18_446_744_073_709_551_615n;

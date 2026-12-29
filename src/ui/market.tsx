@@ -72,7 +72,7 @@ export function Market({ mint }: { mint: string }) {
             {data.trades.slice(0, 12).map((trade) => (
               <tr
                 key={trade.id}
-                className="border-b border-line last:border-b-0"
+                className="border-b border-line last:border-b-0 hover:brightness-125"
                 style={{
                   // The bar behind a row is its size next to the largest one.
                   background: `linear-gradient(90deg, ${trade.side === "buy" ? "#35d6a01f" : "#ff6f851f"} ${(trade.usd / deepest) * 100}%, transparent 0)`,
@@ -80,7 +80,7 @@ export function Market({ mint }: { mint: string }) {
               >
                 <td
                   className={cx(
-                    "py-2 pl-2",
+                    "py-2 pl-2 font-semibold",
                     trade.side === "buy" ? "text-up" : "text-down",
                   )}
                 >
@@ -118,7 +118,7 @@ export function Market({ mint }: { mint: string }) {
               </span>
               <span
                 aria-hidden="true"
-                className="mt-1.5 block h-1 rounded-full bg-gradient-to-r from-glow to-beam"
+                className="mt-1.5 block h-1 rounded-full bg-linear-to-r from-accent/40 to-accent transition-[width] motion-reduce:transition-none"
                 style={{ width: `${(holder.percent / most) * 100}%` }}
               />
             </li>
