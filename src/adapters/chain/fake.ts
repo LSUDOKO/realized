@@ -8,6 +8,9 @@ import type {
 
 /** Balances and fills a test scripts by hand. */
 export class FakeChain implements Chain {
+  async confirmedSlot() {
+    return 1;
+  }
   private balances = new Map<string, bigint>();
   private decimals = new Map<string, number>();
   private transactions = new Map<string, TransactionStatus>();

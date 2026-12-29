@@ -10,6 +10,7 @@ import { HttpError } from "./http";
  * otherwise anyone could lock a trader out by typing their wallet.
  */
 const LIMITS = {
+  status: { max: 20, window: MINUTE },
   /** Nonce and verify each count one. */
   signIn: { max: 20, window: 15 * MINUTE },
   /** Public reads that we pass on to Vibed. */
@@ -92,4 +93,9 @@ export async function deleteOldLimits(
   await deps.db.query("DELETE FROM rate_limits WHERE window_start < $1", [
     deps.clock.now() - 24 * 60 * MINUTE,
   ]);
+}
+
+// Cap origin checks across all visitors and all isolates.
+export function limitStatus(deps: LimitDeps) {
+  return count(deps, "status", "global");
 }
