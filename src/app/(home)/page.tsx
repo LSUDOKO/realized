@@ -8,7 +8,8 @@ import { describeError } from "@/server/log";
 import { latestSharedReceipts } from "@/server/profiles";
 import { getDeps } from "@/server/runtime";
 import { Art } from "@/ui/art";
-import { Film } from "@/ui/film";
+import { ProfitPreview } from "@/ui/profit-preview";
+import "./home.css";
 import { ConnectButton } from "@/ui/header";
 import { HeroScene } from "@/ui/hero-scene";
 import { BtnLink, Eyebrow, Line, Rule, Sheet } from "@/ui/kit";
@@ -33,41 +34,34 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/** How a profit gets counted, one scroll at a time. */
+/** How a profit gets counted, from sale to purchase. */
 const STEPS: Step[] = [
   {
     title: "Buy a token",
     state: "cost recorded",
-    says: "Your wallet signs the trade. Realized reads what you paid from the chain, not from its own notes.",
+    says: "Your wallet signs the trade. Realized reads the confirmed purchase on Solana to record your cost.",
     art: "coins",
   },
   {
     title: "Sell it",
-    state: "profit, on paper",
-    says: "An exit rule can tell you when. The gain is worked out from the confirmed sale, and it still scores nothing.",
+    state: "sale confirmed · no score yet",
+    says: "An exit rule alerts you when the price hits your target. You sign the sale. Realized subtracts your cost from the proceeds.",
     art: "candles",
   },
   {
     title: "Load your virtual card",
-    state: "still on paper",
-    says: "The USDC from the sale goes onto a virtual card, out of reach of the next trade.",
+    state: "virtual card loaded · no score yet",
+    says: "Choose how much USDC to load. Realized tracks the share of each load that came from profit.",
     art: "slab",
   },
   {
     title: "Buy something with it",
     state: "profit, realized",
-    says: "Coffee, a flight, rent. The purchase prints a receipt that names the token that paid for it.",
+    says: "Buy a coffee or book a flight. Your receipt shows which trade paid for it. Only the share funded by profit counts toward your score.",
     art: "receipt",
   },
 ];
 
-const FACTS = [
-  ["0", "keys or funds of yours that Realized holds"],
-  ["2", "signatures from a token to a loaded virtual card: the sale, the load"],
-  ["1 min", "between two checks of your exit rules and your payments"],
-] as const;
-
-/** What the terminal is trading now. The page is whole without it. */
 /** Null when it fails: one source that is down must not take the page along. */
 async function attempt<T>(
   name: string,
@@ -83,7 +77,9 @@ async function attempt<T>(
 }
 
 function Down() {
-  return <p className="text-faded">This is not answering just now.</p>;
+  return (
+    <p className="text-faded">Data is unavailable. Refresh to try again.</p>
+  );
 }
 
 async function Tape() {
@@ -210,64 +206,53 @@ const nth = (index: number) => ({ "--i": index }) as CSSProperties;
 function Hero() {
   return (
     <section className="bleed relative -mt-6 overflow-hidden sm:-mt-8">
-      <div className="mx-auto grid max-w-7xl items-center px-4 sm:px-6 lg:min-h-[min(46rem,calc(100vh-5rem))] lg:grid-cols-[1fr_1.05fr]">
-        <div className="relative z-10 pt-12 lg:py-16">
-          <div className="arrive">
-            <Eyebrow>Solana trading, scored by spending</Eyebrow>
-          </div>
-          <h1
-            className="display arrive mt-6 text-6xl leading-[0.98] sm:text-7xl xl:text-[5.5rem]"
-            style={nth(1)}
-          >
+      <div className="mx-auto grid max-w-7xl items-center gap-y-7 px-4 py-10 sm:px-6 sm:py-14 min-[56rem]:grid-cols-[.95fr_1.05fr] min-[56rem]:py-16 xl:py-20">
+        <div className="relative z-10 text-center min-[56rem]:text-left">
+          <p className="arrive num inline-flex items-center gap-3 text-xs uppercase tracking-[.14em] text-accent">
+            <svg
+              aria-hidden="true"
+              width="19"
+              height="16"
+              viewBox="0 0 19 16"
+              fill="currentColor"
+            >
+              <path d="M3 0H19L16 4H0ZM0 6H16L19 10H3ZM3 12H19L16 16H0Z" />
+            </svg>
+            Solana trading &amp; spending
+          </p>
+          <h1 className="hero-title arrive mt-5" style={nth(1)}>
             Paper gains
             <br />
-            don&rsquo;t count.
+            <em>don&rsquo;t count.</em>
           </h1>
           <p
-            className="arrive mt-6 max-w-[46ch] text-lg text-faded"
+            className="arrive mx-auto mt-6 max-w-[43ch] text-lg leading-relaxed text-faded min-[56rem]:mx-0 xl:text-xl"
             style={nth(2)}
           >
-            Realized is a Solana trading app with one rule: a profit is scored
-            only once you spend it. Trade a token, load a virtual card with what
-            you made, buy something, and keep the receipt.
+            Sell a token, load your virtual card with USDC and see which trade
+            paid for each purchase. Only the profit you spend counts on the
+            leaderboard.
           </p>
           <div
-            className="arrive mt-10 flex flex-wrap items-center gap-5"
+            className="hero-actions arrive mt-8 flex flex-wrap items-center justify-center gap-3 min-[56rem]:justify-start"
             style={nth(3)}
           >
             <ConnectButton tone="glow" />
             <BtnLink href="/trade" tone="quiet">
               Open the terminal
+              <span aria-hidden="true">↗</span>
             </BtnLink>
           </div>
-        </div>
-        <div className="relative mt-4 h-[25rem] sm:h-[32rem] lg:absolute lg:inset-y-0 lg:right-0 lg:mt-0 lg:h-auto lg:w-[58%]">
-          <HeroScene
-            still={
-              <Art
-                name="stack"
-                eager
-                className="absolute inset-0 m-auto h-full w-auto object-contain"
-              />
-            }
-          />
-        </div>
-      </div>
-      <ul className="relative z-10 mx-auto grid max-w-7xl gap-x-8 px-4 pb-10 sm:px-6 md:grid-cols-3">
-        {[
-          ["Your wallet signs", "Every trade and every transfer. No password."],
-          ["Exits set in advance", "Decide at 2x before the price is at 2x."],
-          ["A receipt as proof", "It says which token paid, and how much."],
-        ].map(([name, says]) => (
-          <li
-            key={name}
-            className="border-t border-line py-5 md:border-t-0 md:border-l md:py-1 md:pl-6"
+          <a
+            href="#calculator"
+            className="arrive mt-3 inline-flex min-h-11 items-center gap-2 text-sm text-faded transition-colors hover:text-accent"
+            style={nth(4)}
           >
-            <p className="font-semibold">{name}</p>
-            <p className="mt-1 text-sm text-faded">{says}</p>
-          </li>
-        ))}
-      </ul>
+            <span aria-hidden="true">↓</span> Try the score calculator
+          </a>
+        </div>
+        <HeroScene />
+      </div>
     </section>
   );
 }
@@ -280,7 +265,7 @@ function Why() {
       <div data-rise className="mb-10 max-w-3xl">
         <Eyebrow>Why it works this way</Eyebrow>
         <h2 id="why" className="display mt-4 text-4xl sm:text-6xl">
-          Money you moved out is harder to lose again.
+          Plan the exit. Trace every purchase.
         </h2>
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
@@ -312,10 +297,7 @@ function Why() {
                 Each load remembers the sale behind it. Each purchase uses up
                 the oldest load first. So a coffee knows which token bought it.
               </p>
-              <Art
-                name="chip"
-                className="my-auto w-full [mask-image:linear-gradient(transparent_12%,#000_30%)]"
-              />
+              <Art name="chip" className="my-auto w-full" />
               <p className="num text-sm font-semibold">
                 Score = profit you spent
               </p>
@@ -341,7 +323,9 @@ function Why() {
         </div>
         <div data-rise>
           <div className={TILE}>
-            <h3 className="text-xl font-semibold">A real terminal</h3>
+            <h3 className="text-xl font-semibold">
+              Trade with your history in view
+            </h3>
             <p className="mt-2 text-sm text-faded">
               Candles, volume, averages, your own buys and sells on the chart,
               and the fee before you sign.
@@ -350,9 +334,7 @@ function Why() {
         </div>
         <div data-rise>
           <div className={TILE}>
-            <h3 className="text-xl font-semibold">
-              Copy the exit, not the bet
-            </h3>
+            <h3 className="text-xl font-semibold">Copy an exit rule</h3>
             <p className="mt-2 text-sm text-faded">
               See how a public trader takes profit, and use the same rules on
               the tokens you hold.
@@ -383,27 +365,7 @@ export default function Home() {
             <Story steps={STEPS} />
           </section>
 
-          <Why />
-
-          <section aria-labelledby="facts">
-            <h2 id="facts" className="sr-only">
-              Realized in numbers
-            </h2>
-            <dl>
-              {FACTS.map(([number, says]) => (
-                <div
-                  key={says}
-                  data-rise
-                  className="flex flex-col-reverse items-baseline justify-between gap-x-10 border-t border-line py-8 sm:flex-row"
-                >
-                  <dt className="max-w-[34ch] text-lg text-faded">{says}</dt>
-                  <dd className="display text-7xl whitespace-nowrap sm:text-9xl">
-                    {number}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+          <ProfitPreview />
 
           <section aria-labelledby="latest">
             <div data-rise className="mb-10">
@@ -440,21 +402,18 @@ export default function Home() {
             </div>
           </section>
 
+          <Why />
+
           <section
             aria-labelledby="start"
-            className="relative overflow-hidden rounded-[2rem] border border-[#8f8cff80] bg-void bg-[radial-gradient(90%_70%_at_50%_110%,#4a36ff,#1a1080_45%,transparent)] pb-16 text-center sm:pb-24"
+            className="sheet sheet-lit overflow-hidden px-6 py-12 text-center sm:py-16"
           >
-            <div className="floor" aria-hidden="true" />
-            <Film
-              src="/film/flow.mp4"
-              still="/film/flow.webp"
-              className="aspect-[1600/520] w-full mix-blend-screen"
-            />
-            <div className="relative mx-auto max-w-2xl px-6 pt-6">
+            <Art name="coins" className="mx-auto w-48" />
+            <div className="relative mx-auto max-w-2xl pt-6">
               <h2 id="start" className="display text-4xl sm:text-6xl">
                 Take one gain off the screen.
               </h2>
-              <p className="mx-auto mt-4 max-w-[44ch] text-[#d6d6ff]">
+              <p className="mx-auto mt-4 max-w-[44ch] text-faded">
                 Find a token, set the exit, and see what the profit buys.
               </p>
               <div className="mt-9 flex justify-center">

@@ -33,6 +33,13 @@ type Parts = {
   colors: Record<"up" | "down" | "accent" | "beam" | "faded", string>;
 };
 
+const timestamp = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "UTC",
+});
 const FAST = 20;
 const SLOW = 50;
 const amount = new Intl.NumberFormat("en", {
@@ -48,7 +55,7 @@ function Toggle({
 }: {
   on: boolean;
   onClick: () => void;
-  children: string;
+  children: React.ReactNode;
 }) {
   return (
     <button
@@ -56,8 +63,10 @@ function Toggle({
       aria-pressed={on}
       onClick={onClick}
       className={cx(
-        "min-h-11 rounded-lg px-3 text-xs font-semibold transition-colors",
-        on ? "bg-glow/40 text-white" : "text-faded hover:bg-white/8",
+        "inline-flex items-center justify-center gap-1.5 min-h-11 rounded-lg px-2.5 text-xs font-semibold transition-colors",
+        on
+          ? "bg-accent/12 text-accent ring-1 ring-inset ring-accent/25"
+          : "text-faded hover:bg-white/8",
       )}
     >
       {children}
@@ -90,6 +99,7 @@ export function PriceChart({
   const [volume, setVolume] = useState(true);
   const [averages, setAverages] = useState(true);
   const [log, setLog] = useState(false);
+  const [selected, setSelected] = useState<number | null>(null);
   const [pointed, setPointed] = useState<number | null>(null);
   const bars = useMemo(() => tidyBars(candles), [candles]);
   const latest = bars[bars.length - 1] as Bar | undefined;
@@ -112,10 +122,10 @@ export function PriceChart({
         beam: color("--beam"),
         faded: color("--faded"),
       };
-      const grid = { color: "#8f8cff14" };
+      const grid = { color: "#acdfd01a", style: lib.LineStyle.Dotted };
       const cross = {
-        color: "#aca8ff99",
-        labelBackgroundColor: color("--glow"),
+        color: "#83efd099",
+        labelBackgroundColor: "#135744",
       };
       const chart = lib.createChart(element, {
         autoSize: true,
@@ -132,8 +142,8 @@ export function PriceChart({
           vertLine: cross,
           horzLine: cross,
         },
-        rightPriceScale: { borderColor: "#a5a6ff2e" },
-        timeScale: { borderColor: "#a5a6ff2e", timeVisible: true },
+        rightPriceScale: { borderColor: "#97cbbd2e" },
+        timeScale: { borderColor: "#97cbbd2e", timeVisible: true },
         // The page scrolls with one finger or a plain wheel.
         handleScale: { mouseWheel: false },
         handleScroll: { mouseWheel: false, vertTouchDrag: false },
@@ -153,8 +163,8 @@ export function PriceChart({
         Line: chart.addSeries(lib.LineSeries, line),
         Area: chart.addSeries(lib.AreaSeries, {
           lineColor: colors.accent,
-          topColor: "#5a48ff8c",
-          bottomColor: "#5a48ff00",
+          topColor: "#3cd7a366",
+          bottomColor: "#3cd7a300",
           lineWidth: 2,
         }),
       };
@@ -183,7 +193,7 @@ export function PriceChart({
         }),
         slow: chart.addSeries(lib.LineSeries, {
           ...thin,
-          color: colors.beam,
+          color: "#a8c9ff",
           lineWidth: 1,
         }),
         markers: SHAPES.map((name) => lib.createSeriesMarkers(price[name], [])),
@@ -295,6 +305,8 @@ export function PriceChart({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new view fits again, new data must not
   useEffect(() => {
+    setSelected(null);
+    setPointed(null);
     parts?.chart.timeScale().fitContent();
   }, [parts, view]);
 
@@ -306,7 +318,8 @@ export function PriceChart({
     );
   }
   const places = pricePlaces(latest.c);
-  const shown = bars.find((bar) => bar.t === pointed) ?? latest;
+  const shown = bars.find((bar) => bar.t === (pointed ?? selected)) ?? latest;
+  const date = timestamp.format(shown.t * 1000);
   const move = shown.o > 0 ? ((shown.c - shown.o) / shown.o) * 100 : 0;
   const high = Math.max(...bars.map((bar) => bar.h));
   const low = Math.min(...bars.map((bar) => bar.l));
@@ -314,10 +327,10 @@ export function PriceChart({
   return (
     <div
       ref={frame}
-      className="flex flex-col bg-panel [&:fullscreen]:p-4 [&:fullscreen_.plot]:h-auto [&:fullscreen_.plot]:grow"
+      className="flex flex-col [&:fullscreen]:bg-panel [&:fullscreen]:p-4 [&:fullscreen_.plot]:h-auto [&:fullscreen_.plot]:grow"
     >
       <div className="flex flex-wrap items-center gap-1 border-b border-line pb-2">
-        <fieldset className="flex">
+        <fieldset className="flex rounded-lg bg-void/60">
           <legend className="sr-only">Chart type</legend>
           {SHAPES.map((name) => (
             <Toggle
@@ -325,6 +338,31 @@ export function PriceChart({
               on={shape === name}
               onClick={() => setShape(name)}
             >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                aria-hidden="true"
+              >
+                {name === "Candles" ? (
+                  <path d="M4 1v3m0 7v4M2 4h4v7H2zM12 0v2m0 6v5m-2-11h4v6h-4z" />
+                ) : (
+                  <>
+                    {name === "Area" && (
+                      <path
+                        d="M1 12l5-6 4 3 5-7v13H1z"
+                        fill="currentColor"
+                        opacity=".35"
+                        stroke="none"
+                      />
+                    )}
+                    <path d="M1 12l5-6 4 3 5-7" />
+                  </>
+                )}
+              </svg>
               {name}
             </Toggle>
           ))}
@@ -361,7 +399,7 @@ export function PriceChart({
         </span>
       </div>
       <p
-        className="num flex flex-wrap gap-x-3 pt-3 text-xs text-faded"
+        className="num flex flex-wrap gap-x-3 gap-y-1.5 py-3 text-xs text-faded"
         aria-hidden="true"
       >
         {(
@@ -387,7 +425,7 @@ export function PriceChart({
         {averages ? (
           <>
             <span className="text-[#ffd479]">MA {FAST}</span>
-            <span className="text-beam">MA {SLOW}</span>
+            <span className="text-[#a8c9ff]">MA {SLOW}</span>
           </>
         ) : null}
       </p>
@@ -398,17 +436,35 @@ export function PriceChart({
       >
         <div ref={box} className="absolute inset-0" />
       </div>
-      <p className="pt-1 text-right text-xs text-faded">
-        Chart by{" "}
-        <a
-          href="https://www.tradingview.com/"
-          target="_blank"
-          rel="noreferrer"
-          className="underline underline-offset-4"
-        >
-          TradingView
-        </a>
-      </p>
+      <div className="flex flex-wrap items-center gap-x-4 text-xs text-faded">
+        <span className="num text-ink">{date} UTC</span>
+        {bars.length > 1 && (
+          <input
+            aria-label="Inspect candle"
+            aria-valuetext={`${date} UTC. Open ${shown.o.toFixed(places)}, high ${shown.h.toFixed(places)}, low ${shown.l.toFixed(places)}, close ${shown.c.toFixed(places)}, volume ${amount.format(shown.v)}`}
+            type="range"
+            min={0}
+            max={bars.length - 1}
+            value={bars.indexOf(shown)}
+            onChange={(event) => {
+              const bar = bars[event.target.valueAsNumber];
+              setSelected(bar === latest ? null : bar.t);
+            }}
+            className="h-11 min-w-24 flex-1 cursor-pointer accent-accent"
+          />
+        )}
+        <p className="ml-auto">
+          Chart by{" "}
+          <a
+            href="https://www.tradingview.com/"
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-4"
+          >
+            TradingView
+          </a>
+        </p>
+      </div>
     </div>
   );
 }

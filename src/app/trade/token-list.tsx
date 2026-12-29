@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fmtPrice, fmtUsd } from "@/domain/format";
 import { api } from "@/ui/api";
-import { cx, Note, PageTitle, Sheet } from "@/ui/kit";
+import { Btn, BtnLink, cx, Note, PageTitle, Sheet } from "@/ui/kit";
 import { Spark } from "@/ui/spark";
 import { TokenBadge } from "@/ui/token-badge";
 import type { Token } from "@/ui/types";
@@ -25,6 +25,7 @@ const short = (value: number | null) =>
 
 export function TokenList() {
   const { config } = useWallet();
+  const [sort, setSort] = useState("default");
   const [typed, setTyped] = useState("");
   const [query, setQuery] = useState("");
   useEffect(() => {
@@ -33,7 +34,7 @@ export function TokenList() {
   }, [typed]);
 
   const searching = query.length >= 2;
-  const { data, error, loading } = useLoad(
+  const { data, error, loading, reload } = useLoad(
     searching ? `search:${query}` : "trending",
     () =>
       api<{ tokens: Token[] }>(
@@ -42,41 +43,91 @@ export function TokenList() {
           : "/api/tokens",
       ),
   );
-  const tokens = data?.tokens ?? [];
+  const results = error || loading ? [] : (data?.tokens ?? []);
+  const metric = sort === "volume" ? "volume24h" : "change24h";
+  const tokens =
+    sort === "default"
+      ? results
+      : results.toSorted((a, b) => {
+          const first = a[metric];
+          const second = b[metric];
+          if (first === null || second === null)
+            return Number(first === null) - Number(second === null);
+          return sort === "losers" ? first - second : second - first;
+        });
   const floor = config ? BigInt(config.minLiquidity) : null;
 
   return (
     <>
       <PageTitle
         art="candles"
-        lead="Prices and trades come from the Vibed Terminal. Your wallet signs each trade."
+        lead={
+          config?.fakes
+            ? "Explore simulated Solana markets and try a trade with demo USDC."
+            : "Prices and trades come from the Vibed Terminal. Your wallet signs each trade."
+        }
       >
         Trade
       </PageTitle>
-      <div className="mb-4 max-w-md">
-        <label
-          htmlFor="token-search"
-          className="mb-1 block text-sm font-semibold"
-        >
-          Find a token
-        </label>
-        <input
-          id="token-search"
-          type="search"
-          value={typed}
-          onChange={(event) => setTyped(event.target.value)}
-          placeholder="Name, ticker or address"
-          autoComplete="off"
-          className="num min-h-11 w-full field px-3 placeholder:text-faded"
-        />
-      </div>
-      {error ? <Note tone="error">{error}</Note> : null}
+      {error ? (
+        <div className="mb-6 space-y-3">
+          <Note tone="error">Market data is unavailable. {error}</Note>
+          <div className="flex flex-wrap gap-2">
+            <Btn onClick={reload}>Retry market data</Btn>
+            <BtnLink tone="quiet" href="/#calculator">
+              Try the score calculator
+            </BtnLink>
+          </div>
+        </div>
+      ) : null}
       <Sheet>
-        <h2 className="num text-sm font-semibold">
-          {searching ? `Results for "${query}"` : "Trending tokens"}
-        </h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold break-all">
+            {searching ? `Results for "${query}"` : "Trending tokens"}
+          </h2>
+          <div className="flex flex-wrap grow items-center justify-end gap-2 sm:grow-0">
+            <div className="relative grow">
+              <label htmlFor="token-search" className="sr-only">
+                Find a token
+              </label>
+              <svg
+                aria-hidden="true"
+                className="absolute left-3 top-3.5 text-faded"
+                viewBox="0 0 20 20"
+                width="17"
+                height="17"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+              >
+                <circle cx="8" cy="8" r="6" />
+                <path d="M12 12l6 6" />
+              </svg>
+              <input
+                id="token-search"
+                type="search"
+                value={typed}
+                onChange={(event) => setTyped(event.target.value)}
+                placeholder="Name, ticker or address"
+                autoComplete="off"
+                className="min-h-11 w-full field pl-10 pr-3 placeholder:text-faded sm:w-64"
+              />
+            </div>
+            <select
+              className="field min-h-11 grow px-3 text-sm"
+              aria-label="Sort tokens"
+              value={sort}
+              onChange={(event) => setSort(event.target.value)}
+            >
+              <option value="default">Default order</option>
+              <option value="gainers">Top gainers</option>
+              <option value="losers">Top losers</option>
+              <option value="volume">Highest volume</option>
+            </select>
+          </div>
+        </div>
         <div className="mt-2 overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-xs sm:text-sm">
             <thead>
               <tr className="border-y border-line text-left text-faded">
                 <th scope="col" className="py-2 font-normal">
@@ -108,7 +159,7 @@ export function TokenList() {
                 </th>
                 <th
                   scope="col"
-                  className="hidden py-2 pl-8 font-normal sm:table-cell"
+                  className="hidden py-2 pl-8 text-right font-normal sm:table-cell"
                 >
                   Last day
                 </th>
@@ -123,16 +174,16 @@ export function TokenList() {
                 return (
                   <tr
                     key={token.mint}
-                    className="border-b border-line transition-colors last:border-b-0 hover:bg-glow/10"
+                    className="border-b border-line transition-colors last:border-b-0 hover:bg-accent/5 focus-within:bg-accent/5"
                   >
                     <th scope="row" className="py-1 text-left font-normal">
                       <Link
                         href={`/trade/${token.mint}`}
-                        className="group flex min-h-14 items-center gap-3"
+                        className="group flex min-h-16 items-center gap-2 sm:gap-3"
                       >
                         <TokenBadge mint={token.mint} symbol={token.symbol} />
                         <span className="flex flex-col">
-                          <span className="num font-semibold underline-offset-4 group-hover:underline">
+                          <span className="font-semibold text-sm transition-colors group-hover:text-accent sm:text-base">
                             {token.symbol}
                           </span>
                           <span className="text-xs text-faded">
@@ -147,7 +198,7 @@ export function TokenList() {
                     <td className="num py-1 text-right">
                       {fmtPrice(token.price)}
                     </td>
-                    <td className="num py-1 pl-3 text-right">
+                    <td className="num py-1 pl-1 text-right sm:pl-3">
                       <span
                         className={cx(
                           "inline-block rounded-md px-2 py-1",
@@ -173,7 +224,9 @@ export function TokenList() {
                         : fmtUsd(token.liquidity).replace(/\.\d\d$/, "")}
                     </td>
                     <td className="hidden py-1 pl-8 sm:table-cell">
-                      <Spark points={token.spark} />
+                      <div className="flex justify-end">
+                        <Spark points={token.spark} />
+                      </div>
                     </td>
                   </tr>
                 );

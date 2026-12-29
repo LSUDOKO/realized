@@ -114,3 +114,19 @@ test.describe("terminal pages", () => {
     ).toBeVisible();
   });
 });
+
+test("recovers from a market outage and sorts tokens", async ({ page }) => {
+  await page.route(
+    "**/api/tokens",
+    (route) => route.fulfill({ status: 500, json: { error: "server_error" } }),
+    { times: 1 },
+  );
+  await page.goto("/trade");
+  await page.getByRole("button", { name: "Retry market data" }).click();
+  await expect(page.getByRole("link", { name: /^WIF/ })).toBeVisible();
+  await page.getByLabel("Sort tokens").selectOption("losers");
+  const rows = page.getByRole("row");
+  const first = await rows.nth(1).innerText();
+  await page.getByLabel("Sort tokens").selectOption("gainers");
+  await expect(rows.nth(1)).not.toHaveText(first);
+});

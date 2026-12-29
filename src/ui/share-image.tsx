@@ -5,11 +5,11 @@ import type { ReactNode } from "react";
 
 export const SHARE_SIZE = { width: 1200, height: 630 };
 
-const INK = "#f3f3ff";
-const GLASS = "linear-gradient(170deg, #4a3be0, #17114f 45%, #231a78)";
-const ROOM = "linear-gradient(135deg, #03030d 40%, #1c1380)";
-const LIT = "#cfd9ff";
-export const FADED = "#c0c1e6";
+const INK = "#f5f7ee";
+const GLASS = "linear-gradient(170deg, #1c6955, #0a2a24 45%, #104236)";
+const ROOM = "linear-gradient(135deg, #040e0c 40%, #114d42)";
+const LIT = "#f5d59b";
+export const FADED = "#caded4";
 
 /** A line on the slip. */
 export function Row({
@@ -73,32 +73,19 @@ export function shareImage(slip: ReactNode): ImageResponse {
             fontWeight: 700,
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "flex-end",
-              justifyContent: "center",
-              width: 40,
-              height: 40,
-              paddingBottom: 9,
-              borderRadius: 11,
-              background: "linear-gradient(135deg, #8f7dff, #3a26ea)",
-              marginRight: 14,
-            }}
+          <svg
+            width="40"
+            height="40"
+            viewBox="0 0 32 32"
+            aria-hidden="true"
+            style={{ marginRight: 14 }}
           >
-            {[9, 15, 22].map((height) => (
-              <div
-                key={height}
-                style={{
-                  width: 6,
-                  height,
-                  margin: "0 1px",
-                  borderRadius: 2,
-                  background: "#fff",
-                }}
-              />
-            ))}
-          </div>
+            <rect width="32" height="32" rx="9" fill="#81f3cb" />
+            <path
+              fill="#06201a"
+              d="M6 25l4-18h10a6 6 0 0 1 .7 12L26 25h-6.4l-6.8-10H19a2 2 0 0 0 0-4h-5.2l-3.1 14z"
+            />
+          </svg>
           Realized
         </div>
         <div
@@ -121,7 +108,7 @@ export function shareImage(slip: ReactNode): ImageResponse {
           flexDirection: "column",
           width: 560,
           background: GLASS,
-          border: "2px solid #a9acff",
+          border: "2px solid #93d5ba",
           borderRadius: 28,
           padding: "40px 44px",
           boxShadow: "0 0 90px rgba(90,72,255,0.6)",

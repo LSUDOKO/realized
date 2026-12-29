@@ -316,8 +316,8 @@ function DemoPrice({ mint }: { mint: string }) {
   const move = (percent: number) =>
     api("/api/dev/price", { mint, percent }).then(refreshAll, () => {});
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-      <span className="text-faded">Demo: move the price</span>
+    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3 text-sm">
+      <span className="mr-auto text-faded">Demo: move the price</span>
       <Btn tone="quiet" onClick={() => move(200)}>
         Double it
       </Btn>
@@ -360,6 +360,9 @@ export function TokenView() {
     return (
       <div className="space-y-4">
         <Note tone="error">{token.error}</Note>
+        <Btn onClick={token.reload} className="mr-4">
+          Retry market data
+        </Btn>
         <Link href="/trade" className="underline underline-offset-4">
           Back to all tokens
         </Link>
@@ -389,8 +392,19 @@ export function TokenView() {
       <p className="mb-3 text-sm">
         <Link
           href="/trade"
-          className="inline-flex min-h-11 items-center underline underline-offset-4"
+          className="inline-flex min-h-11 items-center gap-2 text-faded hover:text-accent"
         >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 20 20"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          >
+            <path d="M17 10H3m6-6-6 6 6 6" />
+          </svg>
           All tokens
         </Link>
       </p>
@@ -408,8 +422,8 @@ export function TokenView() {
                 {info.name}
               </span>
             </h1>
-            <div className="flex items-baseline gap-3">
-              <p className="num text-3xl font-light">
+            <div className="flex flex-wrap items-baseline gap-3">
+              <p className="num text-2xl tracking-tight sm:text-3xl">
                 <span className="sr-only">Price </span>${fmtPrice(info.price)}
               </p>
               {info.change24h === null ? null : (
@@ -450,7 +464,7 @@ export function TokenView() {
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_23rem]">
         <div className="min-w-0 space-y-5">
           <Sheet>
-            <fieldset className="mb-1 flex flex-wrap gap-1">
+            <fieldset className="mb-2 flex flex-wrap gap-1 border-b border-line pb-2">
               <legend className="sr-only">Candle length</legend>
               {TIMEFRAMES.map((option) => (
                 <button
@@ -461,7 +475,7 @@ export function TokenView() {
                   className={cx(
                     "num min-h-11 min-w-11 rounded-lg px-2 text-sm transition-colors",
                     timeframe === option
-                      ? "bg-ink text-void"
+                      ? "bg-accent text-void"
                       : "text-faded hover:bg-white/8",
                   )}
                 >

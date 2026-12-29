@@ -67,7 +67,7 @@ export function Line({
 }
 
 const BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 const TONES = {
   ink: "bg-ink text-void transition-colors hover:bg-white",
   glow: "btn-glow",
@@ -120,13 +120,12 @@ export function Note({
   );
 }
 
-/** A small label over a heading, in square brackets. */
+/** A small label over a heading. */
 export function Eyebrow({ children }: { children: ReactNode }) {
   return (
-    <p className="num text-xs tracking-wide text-accent">
-      <span aria-hidden="true">[ </span>
+    <p className="num flex items-center gap-2 text-xs uppercase tracking-widest text-accent">
+      <span className="h-px w-6 bg-accent" aria-hidden="true" />
       {children}
-      <span aria-hidden="true"> ]</span>
     </p>
   );
 }
@@ -142,13 +141,13 @@ export function PageTitle({
   art?: ArtName;
 }) {
   return (
-    <header className="sheet relative mb-8 overflow-hidden px-6 py-8 sm:px-10 sm:py-12">
+    <header className="sheet page-title relative mb-8 overflow-hidden px-6 py-8 sm:px-10 sm:py-12">
       <div className="floor" aria-hidden="true" />
       {art ? (
         <Art
           name={art}
           eager
-          className="floating absolute top-1/2 -right-12 -mt-32 h-64 w-64 opacity-20 sm:right-6 sm:-mt-40 sm:h-80 sm:w-80 sm:opacity-100"
+          className="floating absolute top-1/2 -right-12 -mt-32 h-64 w-64 opacity-20 sm:right-10 sm:-mt-24 sm:h-48 sm:w-48 sm:opacity-100"
         />
       ) : null}
       <div className="relative sm:max-w-[58%]">

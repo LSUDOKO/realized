@@ -1,6 +1,15 @@
+import Image from "next/image";
 import { cx } from "./kit";
 
-/** A glass disc with the ticker's first letters. Its colour is the mint's own. */
+// Local icons from https://dd.dexscreener.com/ds-data/tokens/solana/{mint}.png.
+// Match by mint because a lookalike can use the same symbol.
+const icons = new Set([
+  "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+  "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+  "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+  "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr",
+]);
+
 export function TokenBadge({
   mint,
   symbol,
@@ -10,25 +19,26 @@ export function TokenBadge({
   symbol: string;
   className?: string;
 }) {
-  let hash = 0;
-  for (const letter of mint) {
-    hash = (hash * 31 + letter.charCodeAt(0)) >>> 0;
-  }
-  // From blue to violet, so every token belongs to the same room.
-  const hue = 205 + (hash % 95);
   return (
     <span
       aria-hidden="true"
       className={cx(
-        "num flex shrink-0 items-center justify-center rounded-full font-semibold text-white",
+        "num flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-linear-to-br from-accent/20 to-void font-semibold text-accent ring-1 ring-ink/15",
         className,
       )}
-      style={{
-        background: `radial-gradient(circle at 35% 20%, hsl(${hue} 95% 72%), hsl(${hue} 75% 38%) 55%, hsl(${hue} 80% 20%))`,
-        boxShadow: `inset 0 1px 1px #fff9, inset 0 -4px 8px hsl(${hue} 90% 60% / .5), 0 6px 14px -6px hsl(${hue} 90% 50%)`,
-      }}
     >
-      {symbol.slice(0, 2).toUpperCase()}
+      {icons.has(mint) ? (
+        <Image
+          src={`/tokens/${mint}.webp`}
+          width={64}
+          height={64}
+          alt=""
+          unoptimized
+          className="size-full object-cover"
+        />
+      ) : (
+        symbol.slice(0, 2).toUpperCase()
+      )}
     </span>
   );
 }

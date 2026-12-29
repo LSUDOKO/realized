@@ -1,20 +1,35 @@
 @import "tailwindcss";
 
-/*
- * A dark room with one light in it. Everything is glass, lit from above by a
- * white-blue beam, on a floor of thin grid lines. docs/DESIGN.md has the rules.
- */
+@font-face {
+  font-family: Outfit;
+  src: url("/fonts/outfit.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "GFS Didot";
+  src: url("/fonts/gfs-didot.ttf") format("truetype");
+  font-display: swap;
+}
+
 :root {
-  --void: #03030d;
-  --panel: #0a0a1d;
-  --raised: #12122b;
-  --ink: #f3f3ff;
-  --faded: #a5a6c8;
-  --line: #a5a6ff2e;
+  --font-display: "GFS Didot", Georgia, serif;
+  --void: #040e0c;
+  --panel: #0b1b18;
+  --raised: #132d28;
+  --ink: #f5f7ee;
+  --faded: #adc2bb;
+  --line: #9cd6c12e;
   /* Accent is for text and lines. Glow is for filled buttons, under white. */
-  --accent: #aca8ff;
-  --glow: #4a36ff;
-  --beam: #9cc2ff;
+  --accent: #83efd0;
+  --glow: #07614e;
+  --beam: #f5d59b;
   --danger: #ff8794;
   --up: #35d6a0;
   --down: #ff6f85;
@@ -33,8 +48,8 @@
   --color-danger: var(--danger);
   --color-up: var(--up);
   --color-down: var(--down);
-  --font-sans: var(--font-grotesk), system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: Outfit, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 html {
@@ -46,7 +61,7 @@ body {
   /* Clip, not hidden: a sticky header needs the window to scroll. */
   overflow-x: clip;
   background:
-    radial-gradient(60rem 30rem at 50% -14rem, #3a2bff40, transparent 70%),
+    radial-gradient(60rem 30rem at 50% -14rem, #11795b40, transparent 70%),
     var(--void);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -96,7 +111,7 @@ body {
 /* The panel that matters most on a screen: lit along its top edge. */
 .sheet-lit {
   background:
-    radial-gradient(26rem 9rem at 50% -3rem, #5a48ff66, transparent 75%),
+    radial-gradient(26rem 9rem at 50% -3rem, #36d6ac66, transparent 75%),
     var(--panel);
 }
 
@@ -109,27 +124,21 @@ body {
   box-shadow: 0 0 18px 1px var(--glow);
 }
 
-/* A receipt: a strip of the same glass with a torn edge. */
-.slip-wrap {
-  filter: drop-shadow(0 0 1px #b9b6ff) drop-shadow(0 22px 34px #2a1bff52);
-}
-
 .slip {
-  --tooth: 14px;
-  border-radius: 1rem 1rem 0 0;
-  padding-bottom: calc(var(--tooth) + 0.75rem);
+  border: 1px solid #b4e7c552;
+  border-radius: 1.25rem;
+  padding-bottom: 1.5rem;
   background:
-    radial-gradient(18rem 7rem at 50% -2rem, #8f9bff73, transparent 75%),
-    linear-gradient(175deg, #231a78, #100d36 65%, #17114f);
-  mask:
-    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
-    50% / var(--tooth) 100%;
+    radial-gradient(25rem 12rem at 90% 0%, #397a6052, transparent),
+    linear-gradient(140deg, #103b32, #061d18);
+  box-shadow:
+    inset 0 1px #f9efd130,
+    0 20px 36px -23px black;
 }
-
 .field {
-  border: 1px solid #8f90c4;
+  border: 1px solid #668e82;
   border-radius: 0.75rem;
-  background: #06061a;
+  background: #061310;
   color: var(--ink);
   transition:
     border-color 0.15s,
@@ -138,55 +147,41 @@ body {
 
 .field:focus-visible {
   border-color: var(--beam);
-  box-shadow: 0 0 0 4px #4a36ff4d;
+  box-shadow: 0 0 0 4px #07614e4d;
 }
 
 input[type="checkbox"],
 input[type="radio"] {
-  accent-color: #7c6cff;
+  accent-color: #6be4bb;
 }
 
 /* ---------- buttons ---------- */
 
+button:enabled,
+select:enabled {
+  cursor: pointer;
+}
 .btn-glow {
-  position: relative;
-  background: linear-gradient(180deg, #5b49ff, #3d29f0);
-  color: #fff;
+  background: linear-gradient(115deg, #bfffe0, #78e8c0 40%, #f8ddaa 80%);
+  background-size: 180% 100%;
+  color: var(--void);
   box-shadow:
-    inset 0 1px 0 #ffffff66,
-    0 0 26px -4px #5a48ffb3;
-  transition:
-    box-shadow 0.2s,
-    transform 0.2s;
+    inset 0 1px #fff9,
+    0 6px 25px -11px #57ffbd85;
+  transition: background-position 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
-
 .btn-glow:hover:not(:disabled) {
-  box-shadow:
-    inset 0 1px 0 #ffffff80,
-    0 0 42px 0 #5a48ffcc;
-  transform: translateY(-1px);
+  background-position: 100% 50%;
 }
-
-/* Two bright corners, set a little outside the button. */
-.btn-glow::after {
-  content: "";
-  position: absolute;
-  inset: -5px;
-  border: 1px solid #fff;
-  border-radius: 1.05rem;
-  mask: linear-gradient(
-    135deg,
-    #000 18px,
-    #0000 18px calc(100% - 18px),
-    #000 0
-  );
-  pointer-events: none;
+.page-title {
+  background:
+    radial-gradient(ellipse farthest-side at 85% 100%, #17543f80, transparent),
+    var(--panel);
 }
-
-.btn-glow:disabled::after {
-  opacity: 0.35;
+.page-title h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
 }
-
 /* ---------- lines, dots, light ---------- */
 
 .rule {
@@ -198,14 +193,14 @@ input[type="radio"] {
 .leader {
   flex: 1;
   min-width: 1rem;
-  border-bottom: 1px dotted #a5a6ff52;
+  border-bottom: 1px dotted #9cd6c152;
   transform: translateY(-0.3em);
 }
 
 .gridlines {
   background-image:
-    linear-gradient(#8f8cff24 1px, transparent 1px),
-    linear-gradient(90deg, #8f8cff24 1px, transparent 1px);
+    linear-gradient(#73d7ba24 1px, transparent 1px),
+    linear-gradient(90deg, #73d7ba24 1px, transparent 1px);
   background-size: 44px 44px;
   mask-image: radial-gradient(closest-side, #000, transparent);
 }
@@ -216,8 +211,8 @@ input[type="radio"] {
   inset: auto -30% -1px;
   height: 55%;
   background-image:
-    linear-gradient(#8f8cff66 1px, transparent 1px),
-    linear-gradient(90deg, #8f8cff66 1px, transparent 1px);
+    linear-gradient(#73d7ba66 1px, transparent 1px),
+    linear-gradient(90deg, #73d7ba66 1px, transparent 1px);
   background-size: 56px 56px;
   transform: perspective(420px) rotateX(62deg);
   transform-origin: bottom;
@@ -226,7 +221,7 @@ input[type="radio"] {
 }
 
 .dots {
-  background-image: radial-gradient(#8f8cff8c 1px, transparent 1.5px);
+  background-image: radial-gradient(#73d7ba8c 1px, transparent 1.5px);
   background-size: 11px 11px;
 }
 
@@ -239,7 +234,7 @@ input[type="radio"] {
    mask hides the edge of the picture, where its own beam is cut off. */
 .art {
   mix-blend-mode: screen;
-  mask-image: radial-gradient(closest-side, #000 72%, transparent);
+
   pointer-events: none;
   user-select: none;
 }
@@ -261,7 +256,7 @@ input[type="radio"] {
   border-radius: 1.25rem;
   background: radial-gradient(
     20rem 14rem at var(--mx, 50%) var(--my, 0%),
-    #a9b6ff2e,
+    #e7ffe72e,
     transparent 70%
   );
   opacity: var(--lit, 0);
@@ -273,15 +268,15 @@ input[type="radio"] {
   aspect-ratio: 1.586;
   border-radius: 1.4rem;
   background:
-    radial-gradient(18rem 9rem at 50% -4rem, #a9b8ff80, transparent 72%),
-    linear-gradient(140deg, #4a36f0, #2b1bb0 48%, #1b1180 72%, #3f2ce0);
+    radial-gradient(18rem 9rem at 50% -4rem, #cfffd980, transparent 72%),
+    linear-gradient(140deg, #126450, #0e463e 48%, #072826 72%, #16604d);
   box-shadow:
-    inset 0 0 0 1px #d3d5ff80,
+    inset 0 0 0 1px #bbe3c480,
     inset 0 2px 2px #fff9,
-    inset 0 -10px 26px #7d8bff73,
-    0 2px 0 #1b1170,
-    0 5px 0 #150d5c,
-    0 40px 70px -22px #4531ffb3;
+    inset 0 -10px 26px #48bc9773,
+    0 2px 0 #143831,
+    0 5px 0 #0a231c,
+    0 40px 70px -22px #165844b3;
 }
 
 .slab-frozen {
@@ -310,17 +305,6 @@ input[type="radio"] {
   }
 }
 
-@keyframes feed {
-  from {
-    clip-path: inset(0 0 100% 0);
-    transform: translateY(-1.5rem);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-    transform: translateY(0);
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .floating {
     animation: hover-in-air 7s ease-in-out infinite;
@@ -332,14 +316,19 @@ input[type="radio"] {
   .slide-by {
     animation: slide-by 48s linear infinite;
   }
-  /* A new receipt feeds out of the printer, line by line. */
   .feed {
-    animation: feed 1.1s steps(16, end) both;
+    animation: arrive 0.55s ease-out both;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tilt {
     transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-glow {
+    transition: none;
   }
 }
