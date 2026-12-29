@@ -12,9 +12,9 @@ Built for the [Vibed Hackathon](https://vibed.cards/hackathon) on Vibed's Termin
 
 ## See every page
 
-The whole path in 35 seconds, recorded in demo mode. The market, the money and the virtual card are simulated.
+The whole path in under 30 seconds, recorded in demo mode. The market, the money and the virtual card are simulated.
 
-![Every page of Realized in demo mode: front page, trade, exit rules, positions, cash-out, virtual card, receipts, leaderboard, profile, weekly recap and settings](docs/screenshots/tour.gif)
+![Every page of Realized in demo mode: front page, trade, exit rules, positions, cash-out, virtual card, receipts, leaderboard, profile, weekly recap and settings](docs/screenshots/tour.webp)
 
 ## Run it
 
