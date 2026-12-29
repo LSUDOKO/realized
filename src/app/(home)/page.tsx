@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { type CSSProperties, Suspense } from "react";
 import { fmtPrice, fmtUsd } from "@/domain/format";
+import type { Deps } from "@/server/deps";
 import { leaderboard } from "@/server/leaderboard";
+import { describeError } from "@/server/log";
 import { latestSharedReceipts } from "@/server/profiles";
 import { getDeps } from "@/server/runtime";
 import { Art } from "@/ui/art";
@@ -66,9 +68,27 @@ const FACTS = [
 ] as const;
 
 /** What the terminal is trading now. The page is whole without it. */
-async function Tape() {
+/** Null when it fails: one source that is down must not take the page along. */
+async function attempt<T>(
+  name: string,
+  run: (deps: Deps) => Promise<T>,
+): Promise<T | null> {
   await connection();
-  const tokens = await (await getDeps()).terminal.tokens().catch(() => []);
+  try {
+    return await run(await getDeps());
+  } catch (error) {
+    console.error(`[home] ${name} failed: ${describeError(error)}`);
+    return null;
+  }
+}
+
+function Down() {
+  return <p className="text-faded">This is not answering just now.</p>;
+}
+
+async function Tape() {
+  const tokens =
+    (await attempt("tokens", (deps) => deps.terminal.tokens())) ?? [];
   const shown = tokens.filter((token) => token.price !== null).slice(0, 12);
   if (shown.length < 4) return null;
   // Twice, so the strip can loop. It repeats the trade page, so it is hidden
@@ -106,8 +126,8 @@ async function Tape() {
 }
 
 async function LatestReceipts() {
-  await connection();
-  const receipts = await latestSharedReceipts(await getDeps());
+  const receipts = await attempt("receipts", latestSharedReceipts);
+  if (!receipts) return <Down />;
   if (receipts.length === 0) {
     return (
       <p className="max-w-[60ch] text-faded">
@@ -128,8 +148,10 @@ async function LatestReceipts() {
 }
 
 async function BoardPreview() {
-  await connection();
-  const board = await leaderboard(await getDeps(), "week");
+  const board = await attempt("leaderboard", (deps) =>
+    leaderboard(deps, "week"),
+  );
+  if (!board) return <Down />;
   const top = board.rows.slice(0, 5);
   return (
     <Sheet lit>

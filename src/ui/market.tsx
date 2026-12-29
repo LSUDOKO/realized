@@ -3,6 +3,7 @@
 import { shortWallet } from "@/domain/format";
 import { api } from "./api";
 import { cx, Sheet } from "./kit";
+import { useMarketClock } from "./refresh";
 import type { Holder, MarketTrade } from "./types";
 import { useLoad } from "./use-load";
 
@@ -23,11 +24,12 @@ const clock = new Intl.DateTimeFormat("en-GB", {
 
 /** Who trades this token now, and who holds most of it. From Vibed's feeds. */
 export function Market({ mint }: { mint: string }) {
-  const { data, error } = useLoad(`market:${mint}`, () =>
+  const { data, error, reload } = useLoad(`market:${mint}`, () =>
     api<{ trades: MarketTrade[]; holders: Holder[] }>(
       `/api/tokens/${encodeURIComponent(mint)}/market`,
     ),
   );
+  useMarketClock(reload);
   // Extra to the chart: when the feeds are down, the page says so and goes on.
   if (error && !data) {
     return (

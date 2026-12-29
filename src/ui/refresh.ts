@@ -15,3 +15,15 @@ export function useRefresh(reload: () => void): void {
     return () => window.removeEventListener(EVENT, reload);
   }, [reload]);
 }
+
+const EVERY = 15_000;
+
+/** The market moves by itself, so ask again while the page is on screen. */
+export function useMarketClock(reload: () => void): void {
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") reload();
+    }, EVERY);
+    return () => clearInterval(timer);
+  }, [reload]);
+}

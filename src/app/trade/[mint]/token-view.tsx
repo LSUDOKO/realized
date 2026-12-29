@@ -10,7 +10,7 @@ import { ConnectButton } from "@/ui/header";
 import { Btn, BtnLink, cx, Line, Note, Rule, Sheet } from "@/ui/kit";
 import { Market } from "@/ui/market";
 import { PriceChart } from "@/ui/price-chart";
-import { refreshAll } from "@/ui/refresh";
+import { refreshAll, useMarketClock } from "@/ui/refresh";
 import { TokenBadge } from "@/ui/token-badge";
 import type { Candle, Portfolio, Quote, Settlement, Token } from "@/ui/types";
 import { useLoad } from "@/ui/use-load";
@@ -353,17 +353,8 @@ export function TokenView() {
         .map((trade) => ({ side: trade.side, at: trade.createdAt })),
     [portfolio.data, mint],
   );
-  // The market moves by itself, so the page asks again while it is on screen.
-  const { reload: reloadToken } = token;
-  const { reload: reloadCandles } = candles;
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (document.visibilityState !== "visible") return;
-      void reloadToken();
-      void reloadCandles();
-    }, 15_000);
-    return () => clearInterval(timer);
-  }, [reloadToken, reloadCandles]);
+  useMarketClock(token.reload);
+  useMarketClock(candles.reload);
 
   if (token.error && !token.data) {
     return (
