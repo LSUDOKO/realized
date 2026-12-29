@@ -1,6 +1,7 @@
 import { badRequest, route } from "@/server/http";
 import { limitClient } from "@/server/limits";
 import { getDeps } from "@/server/runtime";
+import { readMarket } from "@/server/trading";
 
 export const GET = route(async (request) => {
   const query = (new URL(request.url).searchParams.get("q") ?? "").trim();
@@ -9,5 +10,7 @@ export const GET = route(async (request) => {
   }
   const deps = await getDeps();
   await limitClient(deps, request, "market");
-  return { tokens: await deps.terminal.search(query) };
+  return {
+    tokens: await readMarket("search", () => deps.terminal.search(query)),
+  };
 });

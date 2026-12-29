@@ -148,7 +148,40 @@ async function tradeRequest(
   };
 }
 
-/** Vibed's own refusals reach the user as they are. Anything else is ours. */
+/** Public reads must never forward a provider's refusal or connection details. */
+export async function readMarket<T>(
+  operation: "tokens" | "search" | "token" | "candles" | "market",
+  run: () => Promise<T>,
+): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await run();
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      // Only idempotent reads are safe to repeat. Respect provider backoff.
+      if (
+        attempt === 0 &&
+        error instanceof VibedError &&
+        [502, 503, 504].includes(error.status) &&
+        error.retryAfter === null
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        continue;
+      }
+      const reason =
+        error instanceof VibedError
+          ? `HTTP ${error.status}`
+          : "no usable response";
+      console.error(`[Vibed Terminal] ${operation}: ${reason}`);
+      throw new HttpError(
+        502,
+        "terminal_down",
+        "Market data from the Vibed Terminal is unavailable. Try again later.",
+      );
+    }
+  }
+}
+
 async function viaTerminal<T>(run: () => Promise<T>): Promise<T> {
   try {
     return await run();
@@ -644,19 +677,15 @@ export async function tokenCandles(
     throw badRequest("bad_timeframe", "That timeframe is not offered.");
   }
   const token = await knownToken(deps, mint);
-  return viaTerminal(() =>
-    deps.terminal.candles(token.mint, timeframe as Timeframe),
-  );
+  return deps.terminal.candles(token.mint, timeframe as Timeframe);
 }
 
 /** The latest trades of a token by anyone, and its largest holders. */
 export async function tokenMarket(deps: Pick<Deps, "terminal">, mint: unknown) {
   const token = await knownToken(deps, mint);
-  const [trades, holders] = await viaTerminal(() =>
-    Promise.all([
-      deps.terminal.trades(token.mint),
-      deps.terminal.holders(token.mint),
-    ]),
-  );
+  const [trades, holders] = await Promise.all([
+    deps.terminal.trades(token.mint),
+    deps.terminal.holders(token.mint),
+  ]);
   return { trades, holders };
 }
