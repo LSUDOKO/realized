@@ -1,189 +1,203 @@
 <div align="center">
-  <img src="src/app/icon.svg" width="66" height="66" alt="" />
-  <h1>Realized</h1>
-  <p><strong>Paper gains don’t count.</strong></p>
-  <p>Trade on Solana. Load a virtual card. See which trade paid for dinner.</p>
-  <p>
-    <a href="#see-what-counts">Try the calculator</a> ·
-    <a href="#run-it">Run the demo</a> ·
-    <a href="JUDGES.md">Judge’s guide</a> ·
-    <a href="docs/ARCHITECTURE.md">Architecture</a> ·
-    <a href="docs/DEPLOY.md">Deployment</a>
-  </p>
+
+<img src="docs/media/hero.webp" alt="The Realized home page: a crumpled paper gain beside a black virtual card in moving blue light, under the words Paper gains don't count" />
+
+# Realized
+
+**Paper gains don't count.**
+
+A Solana trading app where a profit reaches the leaderboard only after you spend it with a virtual card.
+
+[**Open the app**](https://realized.adoranto737.workers.dev) · [**Run a sandbox card, no wallet**](https://realized.adoranto737.workers.dev/try) · [**Replay a receipt**](https://realized.adoranto737.workers.dev/replay) · [Judge's guide](JUDGES.md) · [Architecture](docs/ARCHITECTURE.md)
+
+Built for the [Vibed Hackathon](https://vibed.cards/hackathon) · **Social trading** and **Cards**
+
 </div>
 
-![Realized home page in the simulated Solana trading demo](docs/screenshots/home-demo.gif)
+---
 
-A trader buys for **$100**, sells for **$200** and puts **$80** on a virtual card. Dinner costs **$30**. Half of that purchase came from profit, so the trader earns **$15** on the leaderboard. A full refund brings that score back to **$0**.
+## The problem
 
-Realized connects a confirmed Solana sale to a Vibed virtual card purchase. A private receipt shows the trade behind the purchase. A trader can share that receipt, publish a weekly recap or let a follower copy an exit rule.
+On 10 June 2026 one wallet bought a new coin on Solana. Half an hour later it was up about $4. An hour after that it went back in, and it ended down about $13. [Bitquery traced it](https://bitquery.io/investigations/solana-memecoin-traders-lose-money), and that wallet is the normal case:
 
-Built for the [Vibed Hackathon](https://vibed.cards/hackathon) in **Social trading** and **Cards**. [Static overview](docs/screenshots/overview.webp) · [Phone layout](docs/screenshots/mobile.webp)
+| What the data says | Source |
+|---|---|
+| **74%** of about 2.9 million ordinary wallets that bought new Solana memecoins had less SOL two weeks later. Together they lost **$269M** over ten weeks of launches. | [Bitquery, 15 October 2026](https://bitquery.io/investigations/solana-memecoin-traders-lose-money) |
+| Counted differently, **73%** of Pump.fun traders were in profit in April 2026. How you count decides who is winning. | [CoinGecko, 7 May 2026](https://www.coingecko.com/research/publications/pump-fun-traders-are-making-a-comeback) |
+| Stablecoin cards moved **$1.48B** in November 2026 across about 414,000 addresses. | [Paymentscan](https://paymentscan.xyz/cards) |
 
-> [!IMPORTANT]
-> The recordings use simulated prices, traders, money and purchases. Try the [public calculator](https://realized.adoranto737.workers.dev/#calculator) or [receipt replay](https://realized.adoranto737.workers.dev/replay) without connecting a wallet. Use the local demo for the complete simulated journey. A working calculator proves the local arithmetic only. Production activity, token details and a real purchase receipt require separate evidence in [JUDGES.md](JUDGES.md).
+Trading apps rank the first number a trader sees, the gain on the screen. People then hold on to protect that number. Money that left the market and paid for something is not ranked anywhere, although spending it is now easy.
 
-## See what counts
+**Realized ranks that instead.** A screenshot scores nothing. Dinner does.
 
-Open **Try the score calculator** on the home page. No wallet, signature or server write is involved. Move **Original cost** to $200 and the same dinner scores zero. Set the cost back to $100, then check **Refund this purchase** to see the credit reverse.
+## How it works
 
-![Changing cost, spending and refund status in the Realized calculator](docs/screenshots/calculator-demo.gif)
+You buy a token for **$100** and sell it for **$200**. You load **$80** on a virtual card and spend **$30** on dinner. Half of that money was profit, so **$15** counts. Get a refund, and the $15 comes off the board.
 
-[Static calculator](docs/screenshots/calculator.webp) · [Calculator code](src/ui/profit-preview.tsx) · [Calculator tests](tests/profit-preview.test.ts)
+<table>
+<tr>
+<td width="50%"><img src="docs/media/token.webp" alt="Token page with candles, volume, averages and an order form" /><br /><b>1. Trade.</b> Buy and sell through the Vibed Terminal. Your wallet signs. The fee is shown first.</td>
+<td width="50%"><img src="docs/media/rules.webp" alt="Exit rules page with templates and a rule that has fired" /><br /><b>2. Decide the exit early.</b> Pick a multiple and a share. When the price gets there you get an alert, and selling is still your signature.</td>
+</tr>
+<tr>
+<td><img src="docs/media/card.webp" alt="Virtual card page with balance, details and freeze button" /><br /><b>3. Load the virtual card.</b> The sale's USDC orders or tops up a Vibed virtual card. Each load remembers the sale behind it.</td>
+<td><img src="docs/media/receipts.webp" alt="A white till receipt: spent 30.00, paid by WIF, profit spent" /><br /><b>4. Spend it.</b> The purchase prints a receipt that names the trade that paid for it.</td>
+</tr>
+<tr>
+<td><img src="docs/media/leaderboard.webp" alt="Weekly leaderboard ranked by profit spent" /><br /><b>5. Climb.</b> The weekly board ranks profit spent. Balances, wallets and shop names stay private.</td>
+<td><img src="docs/media/profile.webp" alt="Public trader profile with shared receipts and a button to copy exit rules" /><br /><b>6. Copy the exits.</b> Follow how someone takes profit, not what they bought. The rule is rebuilt on your own cost.</td>
+</tr>
+</table>
 
-### Replay the ledger
+## Try it now
 
-Open [the local replay](http://localhost:3000/replay) after starting the demo. Compare a gain with a loss, then choose mixed funding to see a purchase span multiple loads. Replay a duplicate event and check that it leaves the total unchanged. Apply a partial refund, then share a link to that exact step.
+| You have | Do this | What you see |
+|---|---|---|
+| **No wallet** | Open [`/try`](https://realized.adoranto737.workers.dev/try) | A real virtual card on Vibed's sandbox: ordered, loaded with $80 and spent. Each signed webhook from Vibed shows as it arrives. The last step, a refund, is worked out by our own ledger |
+| **One minute** | Open [`/replay`](https://realized.adoranto737.workers.dev/replay#gain-4) | The same purchase paid by a winning trade, a losing trade and mixed money, with a duplicate event and a refund |
+| **A Solana wallet** | Open [`/trade`](https://realized.adoranto737.workers.dev/trade) | Live prices and real swaps, signed by your wallet |
+| **Node 22** | `npm ci && cp .env.example .env.local && npm run dev` | The whole journey with simulated money. No key needed |
 
-![Replaying simulated purchases and refunds in the ledger](docs/screenshots/replay-demo.gif)
+<img src="docs/media/try.webp" alt="The sandbox run: a sample trade, a virtual card order, a payment and a purchase, with verified webhooks beside it" />
 
-| Replay a $30 train ticket | At purchase | Duplicate delivery | After a $10 refund | Full refund |
-| --- | ---: | ---: | ---: | ---: |
-| [Winning trade](https://realized.adoranto737.workers.dev/replay#gain-4) | $15 | $15 | $10 | $0 |
-| [Losing trade](https://realized.adoranto737.workers.dev/replay#loss-4) | $0 | $0 | $0 | $0 |
-| [Mixed funds](https://realized.adoranto737.workers.dev/replay#mixed-4) | $5 | $5 | $0 | $0 |
+---
 
-In the mixed case, $20 of older outside funds pays for the first part of the ticket. Only $10 comes from the sale. The refund restores that $10 first, removing all $5 of credit. The [replay tests](tests/replay.test.ts) check every row against the same ledger functions as the server.
+# For the judges
 
-## Run it
+The page says judges look at *real users and usage, product quality, how deeply you use Vibed, your use of Solana and originality*. One section for each. Every claim names the code and a way to check it.
 
-Use Node.js 22 or newer and npm. Start from a fresh checkout. The example environment enables a seeded demo with an in-memory database. You can leave every provider key blank.
+## Real users and usage
 
-```bash
-git clone https://github.com/LSUDOKO/realized.git
-cd realized
-npm ci
-cp .env.example .env.local
-npm run dev
-```
+**The honest state on 31 December 2026: the app has no outside users yet**, and the leaderboard shows that. Nothing on the live site is seeded.
 
-Open [localhost:3000](http://localhost:3000). Restarting the process clears changes. Set `REALIZED_DEMO_SEED=0` before starting if you want an empty leaderboard. Anyone using the same demo process shares the market and clock. Use fictional details throughout.
+What is ready to measure it:
 
-### Follow one trade to dinner
+| Claim | Code | Check |
+|---|---|---|
+| Anyone can use the card flow without a wallet or money | [`src/app/try`](src/app/try) | [`/try`](https://realized.adoranto737.workers.dev/try) shows its own count of finished runs |
+| Real use is counted from settled trades, completed loads and purchases after refunds | [`scripts/usage.sql`](scripts/usage.sql) | Run it on the production database |
+| The public numbers come from the ledger | [`src/server/leaderboard.ts`](src/server/leaderboard.ts) | [`/api/leaderboard`](https://realized.adoranto737.workers.dev/api/leaderboard) |
 
-This is the [browser test’s journey](e2e/journey.e2e.ts). It uses a partial sale with fees, so its result differs from the calculator’s round numbers.
+Sharing is part of the product, so each use can bring the next one: receipts with a preview image, weekly recaps, and exit rules that a visitor can copy.
 
-| Step | In the demo | What to check |
-| --- | --- | --- |
-| 01 · Fund | Select **Connect demo wallet**, then **Open demo desk** → **Add 1,000 USDC**. Close the desk. | The demo balance appears. |
-| 02 · Buy | In **Trade**, open **WIF** and buy for 200 USDC. | **Positions** shows a holding with a cost basis. |
-| 03 · Plan | In **Rules**, save a multiple of 1.5 and a share of 50%. | The rule waits for the price. |
-| 04 · Trigger | Return to WIF, choose **Double it**, then **Run the tick** in the demo desk. | **Rules** shows the alert. You still own the tokens. |
-| 05 · Sell | Follow **Sell and cash out WIF**. Select **Sell and go to step 2**. | The proceeds reach the demo wallet. The virtual card is still unfunded. |
-| 06 · Load | Enter `+14155550100` and 100 USD. Select **Create the payment**, then **Pay from the demo wallet**. | The second approval funds the virtual card. |
-| 07 · Spend | Open **Virtual card** and advance **Clock +1 minute** in the desk. Close it. Enter NIGHT NOODLES and 40, then **Buy**. | The balance falls to $60. **Receipts** shows the profit portion. |
-| 08 · Share | Enable sharing on the receipt. Under **Settings**, set a handle and opt into public display. | Open the receipt, profile and weekly leaderboard in a private browser window. Compare the amounts. The merchant stays hidden by default. |
+## Product quality
 
-### Explore the terminal
+| Claim | Code | Check |
+|---|---|---|
+| A trade is done when Solana confirms it, never when a button was pressed | [`src/server/trading.ts`](src/server/trading.ts) | [`cash-out.e2e.ts`](e2e/cash-out.e2e.ts): "a lost answer is not called a sale that failed" |
+| Closing the browser halfway loses nothing | [`src/server/cashout.ts`](src/server/cashout.ts) | [`cashout.test.ts`](tests/server/cashout.test.ts) |
+| A slow price feed shows the last good prices with their time | [`src/server/market.ts`](src/server/market.ts) | "Prices as of" on [`/trade`](https://realized.adoranto737.workers.dev/trade) |
+| No random history of loads, purchases and refunds creates profit | [`src/domain/attribution.ts`](src/domain/attribution.ts) | [`attribution.test.ts`](tests/domain/attribution.test.ts), 300 histories |
+| Card numbers and codes never reach the database or a log | [`src/app/card`](src/app/card) | A test plants fake ones and searches every table and log line |
+| It works on a phone, with a keyboard and with less motion | [`e2e`](e2e) | 86 page tests at two sizes with axe. Text contrast was measured on rendered pixels, because axe cannot judge text on a gradient |
+| The state of every service is public | [`src/server/status.ts`](src/server/status.ts) | [`/status`](https://realized.adoranto737.workers.dev/status) |
 
-| [Market discovery](docs/screenshots/market.webp) | [Token detail](docs/screenshots/chart.webp) |
-| --- | --- |
-| ![Demo market and token prices](docs/screenshots/market.webp) | ![Demo price history and trading controls](docs/screenshots/chart.webp) |
-| Browse Trending, New and Stocks, save a Watchlist on this device, search a ticker and compare prices, volume and market cap. | Switch between candles, area and line. Inspect volume, moving averages, personal fills and average cost. Review the quote and fee before signing. Open a confirmed live swap on Solscan. |
+`npm run check` runs lint, types, 602 unit tests and the production build.
 
-### Explore the rest of the product
+## How deeply it uses Vibed
 
-| For | Where to go | What you control |
-| --- | --- | --- |
-| Traders | **Positions** · **Rules** | Track gains, choose a preset or custom price trigger, cancel or rearm alerts and decide whether to sign. Optional Telegram notifications complement the in-app alert. |
-| Virtual card owners | **Cash out** · **Virtual card** | Resume a sale, keep the USDC or load it. Use a wallet or Solana Pay QR. View details on demand, access wallet links and 3-D Secure codes, freeze or unfreeze. Vibed holds the virtual card balance. |
-| Creators | **Receipts** · **Settings** | Choose which receipts to publish, whether to show a merchant and whether to reveal a handle. Share a link or preview image. |
-| Followers | **Leaderboard** · public profiles | Compare weekly and all-time spent profit. Read a weekly recap. Copy the exit multiple and share to your own positions. Your wallet controls all trades. |
-| Token communities | Optional holder gate | When configured, two open rules are available to everyone. Eligible holders unlock more rules and a profile mark. An empty mint disables the gate. |
+Realized joins Vibed's two products. The Terminal knows how a profit was made. The Cards API knows where it went. **Only an app that uses both can print this receipt.**
+
+| Vibed | What Realized does with it | Code |
+|---|---|---|
+| Terminal: list, search, candles, trades, holders | The market and token pages. Liquidity also decides whether a profit may count | [`terminal-http.ts`](src/adapters/vibed/terminal-http.ts) |
+| Terminal: quote, build, submit | Every buy and sell | [`trading.ts`](src/server/trading.ts) |
+| Cards: payments and pricing | Orders the first virtual card and tops it up, straight from a sale | [`cashout.ts`](src/server/cashout.ts) |
+| Cards: details, codes, freeze, wallet link | The virtual card page. Sensitive parts go to the owner and nowhere else | [`src/app/card`](src/app/card) |
+| Webhooks | Signature checked, stored once, applied in one transaction. A check every minute also finds payments and new virtual cards whose webhook got lost | [`webhook.ts`](src/server/webhook.ts) · [`tick.ts`](src/server/tick.ts) |
+| Sandbox | A public run of the real test system, not a mock | [`src/app/try`](src/app/try) |
+
+What we learned from the real API, including what its reference does not say, is in [`docs/VIBED.md`](docs/VIBED.md).
+
+## Use of Solana
+
+| Claim | Code | Check |
+|---|---|---|
+| Sign-in is a message signed by the wallet. No email, no password | [`auth.ts`](src/server/auth.ts) | [`wallets.e2e.ts`](e2e/wallets.e2e.ts) |
+| Profit comes from confirmed balance changes on chain, not from the quote | [`src/adapters/chain`](src/adapters/chain) | [`rpc.test.ts`](tests/chain/rpc.test.ts) |
+| A load keeps its profit only when your own wallet sent the USDC. Money from anyone else counts as zero profit | [`payer.ts`](src/server/payer.ts) | [`webhook.test.ts`](tests/server/webhook.test.ts) |
+| You can pay from a phone with Solana Pay | [`src/app/cash-out`](src/app/cash-out) | [`cash-out.e2e.ts`](e2e/cash-out.e2e.ts) |
+| A project token can unlock more exit rules for its holders | [`gate.ts`](src/server/gate.ts) | Off until a mint is set |
+
+Realized never holds a key or a balance. The wallet signs every trade and every transfer.
+
+## Originality
+
+Other boards rank gains, volume or streaks. This one ranks **profit that was spent**, which changes what a trader is rewarded for:
+
+- **A receipt with a source.** A coffee knows which token paid for it.
+- **A score that goes down.** A refund takes its credit back, in the week of the purchase.
+- **Copy the exit, not the entry.** Copy trading copies what someone bought. Here you copy how they take money out.
+- **You cannot buy a rank.** Outside money, unknown cost, losses and thin markets all score zero.
+
+---
 
 ## How the number is computed
 
-| Evidence | Example | Leaderboard credit |
-| --- | --- | ---: |
-| Confirmed buy establishes cost | $100 including fees | $0 |
-| Confirmed sale establishes profit | $200 net proceeds less $100 cost → 50% profit share | $0 |
-| Completed payment establishes the load | $80 received × 50% → $40 profit available | $0 |
-| Approved purchase draws from that load | $30 × 50% → $15 spent profit | **$15** |
-| Full refund restores that draw | $15 removed from the original purchase week | **$0** |
+| Event | Example | Score |
+|---|---|---:|
+| Confirmed buy | $100 including fees | $0 |
+| Confirmed sale | $200 received, so half of it is profit | $0 |
+| Load | $80 loaded, $40 of it profit | $0 |
+| Purchase | $30 × 50% | **$15** |
+| Full refund | The $15 leaves the week it was earned | **$0** |
 
-Each purchase draws from the oldest available load first. A purchase can span several loads, each with its own profit share. A decline earns nothing. Losses, unknown cost and sales below the configured liquidity floor ($50,000 by default) contribute zero. Integer arithmetic rounds credits down to millionths of a dollar.
+The oldest load is spent first, and one purchase can span several loads. Amounts are integers in millionths of a dollar and round down. [A test](tests/domain/readme.test.ts) checks this table. [All rules](docs/ARCHITECTURE.md#the-number).
 
-The [worked example test](tests/domain/readme.test.ts) checks the first four rows. The [ledger tests](tests/domain/attribution.test.ts) cover reversals and repeated events. Read [the accounting rules](docs/ARCHITECTURE.md#the-number) for partial sales, external balances, rounding and ties.
+<img src="docs/media/replay.webp" alt="The replay page stepping through a purchase, a duplicate event and a refund" />
 
 ## Architecture
 
 ```mermaid
-flowchart TB
-  W["Trader · Solana wallet"] -->|Signs trades and transfers| A["Realized · Next.js routes"]
-  U["Visitor · public views"] -->|Reads shared results| A
-  C["Cloudflare schedule"] -->|Every minute| A
-  A --> T["Vibed Terminal API"]
-  A --> S["Solana RPC"]
-  A --> V["Vibed Cards API"]
-  V -->|Signed events| H["Webhook handler"]
-  S -->|Confirmed fills| L["Cost basis and spend ledger"]
-  H -->|Payments and purchases| L
-  L --> D[("Postgres")]
-  D -->|Receipts and rankings| A
-  A -.-> N["Optional Telegram alerts"]
-  classDef mint fill:#0a3029,stroke:#75efc0,color:#ebfff5
-  classDef gold fill:#362a19,stroke:#e8c98e,color:#fff3d6
-  class A,H,L mint
-  class D,W gold
+flowchart LR
+  W["Your wallet"] -->|signs every trade| A["Realized on Cloudflare Workers"]
+  A -->|quote, build, submit| T["Vibed Terminal API"]
+  T --> S["Solana"]
+  S -->|confirmed balance changes| L["One ledger"]
+  A -->|payments, cards| V["Vibed Cards API"]
+  V -->|signed webhooks| L
+  L --> D[("Neon Postgres")]
+  D --> R["Receipts and leaderboard"]
+  C["Every minute"] -->|late trades, payments, exit rules| A
+  classDef core fill:#2a5cff,stroke:#86bbff,color:#ffffff
+  class A,L core
 ```
 
-The browser signs locally. Realized keeps provider credentials on the server. The server records confirmed balance changes, payment status and verified events. Public views read the resulting ledger. The demo swaps each outside system for a simulator through the same [interfaces](src/ports).
+Outside systems sit behind [ports](src/ports), and each has a simulator. The demo, the tests and production run the same rules. Next.js 16, React 19, TypeScript, three.js, GSAP and TradingView Lightweight Charts. [Full description](docs/ARCHITECTURE.md) · [Design system](docs/DESIGN.md).
 
-**Privacy boundaries** · Realized never holds wallet keys or user funds. Virtual card numbers, expiry, CVV, sensitive links and verification codes stay out of storage and logs. The trader controls publication. Public receipts can be copied by viewers, so review the preview before sharing. Realized gives no investment advice.
+```
+src/domain     money rules: cost basis, attribution, states. No I/O
+src/server     what the app does: trades, cash-outs, webhooks, the minute check
+src/adapters   Vibed, Solana, Postgres, Telegram, and a fake of each
+src/app        pages and routes
+migrations     the database, one file per change
+```
 
-[Detailed architecture](docs/ARCHITECTURE.md) · [Vibed contracts and open questions](docs/VIBED.md#unknowns) · [Design system](docs/DESIGN.md)
+## What is proven and what is not
 
-## Check the integrations
+| | Status on 31 December 2026 |
+|---|---|
+| Live prices, sign-in, exit rules, the minute check | Running on the public site |
+| Virtual card order, load, purchase and signed webhooks | Verified on Vibed's sandbox from the public site on 31 December 2026: ordered in 2.0 s, five signed events, $30 spent, $15.00 credited. Open `/try` or run `node scripts/check-sandbox-run.mjs` to repeat it |
+| A purchase with a real virtual card | Not done. It needs a live Cards key |
+| A real swap signed on the public site | Not recorded yet |
+| How Vibed reports a refund | The format is not documented. [Our reading](docs/VIBED.md#unknowns) is marked as a guess |
+| A purchase whose webhook never arrives | Not recovered. Payments and new virtual cards are polled, purchases are not |
+| Card payments on the public site | Off on purpose. The site has a test key, and nobody should send real USDC for a test card |
 
-Open **Trade → Service status** to see the time of the most recent check, a confirmed Solana slot and separate results for market data, virtual card account access and the trade database. The [status page screenshot](docs/screenshots/service-status.webp) uses the local simulator. On a live Worker the page labels sandbox virtual card reads separately.
+Realized gives no investment advice and promises no profit.
 
-These are read-only provider checks. They cannot prove swap execution, payment settlement, webhook delivery or user adoption. See the [release checks](docs/DEPLOY.md#service-checks) and [privacy tests](tests/server/status.test.ts).
-
-## When something goes wrong
-
-| Symptom | Next step |
-| --- | --- |
-| No demo controls | Check `REALIZED_FAKES=1` in the local environment and restart. A production Worker should have no demo controls. |
-| Prices or candles disappear | Check the release probe and provider access. Verify the terminal key, quota and response shape. A missing price is unknown. |
-| A signed sale is pending | Keep the signature. Let reconciliation check Solana. Verify the result before signing again, even after a timeout. |
-| The browser closed after a sale | Return to **Cash out**. Check the saved state before paying. USDC stays in your wallet until you authorize the transfer. |
-| A payment expired, failed or was underpaid | Check its status and transaction history. Preserve the payment ID for support. Avoid sending a duplicate transfer. |
-| Virtual card is activating | Wait for the provider or advance the demo clock. A completed load and activation are separate events. |
-| Purchase missing from receipts | Confirm that the signed purchase event reached the webhook. Payment polling cannot recreate a missing purchase. |
-| Purchase visible but score unchanged | Check cost, liquidity, load order and refunds. A declined transaction adds nothing. |
-| Telegram alert missing | Check **Rules** and the saved chat. An alert failure cannot trigger a sale. |
-
-See the [failure and recovery guide](docs/ARCHITECTURE.md#failure-and-recovery) for status codes, retries and tests.
-
-## Check it
+## Run it and check it
 
 ```bash
-npm run check
-npx playwright install chromium
-npm run e2e
+git clone https://github.com/LSUDOKO/realized.git && cd realized
+npm ci && cp .env.example .env.local
+npm run dev                  # localhost:3000, simulated money, no keys
+npm run check                # lint, types, unit tests, build
+npx playwright install chromium && npm run e2e
+node scripts/check-deployment.mjs   # read-only checks of the live site
 ```
 
-| Verification | Scope |
-| --- | --- |
-| `npm run check` | Biome, Next.js route types, TypeScript, Vitest and the production Next.js build |
-| `npm run e2e -- journey.e2e.ts` | The dinner walkthrough in desktop and phone Chromium |
-| `npm run e2e` | Browser suite on a fresh simulated server at port 3200, including axe accessibility checks |
-| `npm run worker:build` | Separate vinext build for Cloudflare Workers |
-| `node scripts/check-deployment.mjs` | Read-only checks against the configured Worker. Pass `http://localhost:3000` to check a running local demo instead. |
+In the demo, **Open demo desk** adds USDC, moves the clock and runs the minute check. [`journey.e2e.ts`](e2e/journey.e2e.ts) is the whole path from an empty wallet to the leaderboard. To deploy your own, follow [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
-The [virtual card contract suite](tests/vibed/cards.contract.test.ts) runs against a fake by default. A `vbd_test_` key in the test process also runs sandbox operations that create test data. Keep production credentials out of tests. A green local build alone cannot establish live settlement or adoption.
-
-## Deployment and evidence
-
-1. **Demo** · Run one Node process with the simulated environment. In-memory state is process-local. See [public demo instructions](docs/DEPLOY.md#a-public-demo-on-the-fakes).
-2. **Provider validation** · Provision Neon, a Solana RPC endpoint, Vibed keys, the webhook secret and independent session and scheduler secrets. Confirm the HTTPS origin and set the webhook to `/api/webhooks/vibed`. Treat Terminal operations as potentially live even with sandbox virtual card credentials.
-3. **Worker** · Follow [the deployment runbook](docs/DEPLOY.md) to migrate the database, build and deploy. Check the release probe, webhook delivery and minute-by-minute scheduler logs separately. Keep sandbox data out of the production database.
-4. **Before submission** · Confirm the token mint and positive holder threshold. Verify a real purchase and its public receipt with permission. Update the evidence in [JUDGES.md](JUDGES.md) only with measured production counts and dated evidence. The [owner checklist](docs/OWNER.md) tracks the external steps.
-
-[Product plan](PLAN.md) · [Implementation history](docs/TASKS.md) · [Contributor guidance](AGENTS.md) · [Third-party skill licences](.claude/licenses/)
-
-### Purchase planning and partial market data
-
-Use **Before you spend** on [/replay](https://realized.adoranto737.workers.dev/replay) to preview a purchase and immediate refund with sample funds. On the virtual card page the estimate uses the owner's reconciled funding. Inputs stay in page memory. Only actual processed purchases can change a score. See [the judge walkthrough](JUDGES.md) for the arithmetic and limits.
-
-If one market feed is unavailable, the Trade page identifies it and keeps the successful feed visible. A missing feed is different from a market with no activity.
+[Failure and recovery](docs/ARCHITECTURE.md#failure-and-recovery) · [Product plan](PLAN.md) · [History](docs/TASKS.md) · [Contributor guide](AGENTS.md) · [Third-party skill licences](.claude/licenses/)

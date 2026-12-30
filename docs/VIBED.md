@@ -37,7 +37,7 @@ This file holds only what is easy to get wrong.
 
 Test keys work on every card route with a fake 1,000 USD balance. Extra routes: `POST /sandbox/payments/{id}/pay`, `POST /sandbox/cards/{id}/transactions`, `POST /sandbox/cards/{id}/activate`, `POST /sandbox/reset`. The fake `VibedCards` adapter copies this behaviour, including the 30 second activation wait (driven by the `Clock` port).
 
-`/try` uses the sandbox for real: `POST /payments` with `card_type: "online"`, `/sandbox/payments/{id}/pay`, then `/sandbox/cards/{id}/transactions`. After a deploy, `node scripts/check-sandbox-run.mjs [url]` walks one run and prints the events with their amounts. It answers unknowns 5 and 6 for the sandbox: compare the event types and the amounts it lists.
+`/try` uses the sandbox for real: `POST /payments` with `card_type: "online"`, `/sandbox/payments/{id}/pay`, then `/sandbox/cards/{id}/transactions`. After a deploy, `node scripts/check-sandbox-run.mjs [url]` walks one run and prints the events with their amounts. It settled unknowns 5 and 6 for the sandbox.
 
 A payment is expected to leave the 1,000 USD test balance as it was, because the money it brings pays for the virtual card. That is a guess. Compare the balance in Vibed's dashboard before and after a run.
 
@@ -58,8 +58,8 @@ Settle each one with a real response before trusting it, and write the answer he
 2. Whether a refund arrives as a new transaction id or as a change to the old one, and whether it names its purchase. The contract shows no such field. The guess is a new id. If one of `original_transaction_id`, `refunded_transaction_id`, `parent_transaction_id` or `purchase_id` is there, in the event or in the history row, the refund reverses that purchase. Otherwise it starts at the newest one, and the row says `refund_match = 'newest_purchase'`. The sandbox has no route that makes a refund.
 3. Whether the sandbox has any terminal support. The guess is no: terminal calls are live.
 4. Rate limits on any route.
-5. Whether `payment.completed` data carries the amount that reached the card. The guess is `amount_usd`.
-6. Whether a load made through a payment also sends `topup.completed`, and in which order. The code works either way: a cash-out takes one event of its own amount as its own. The cost of the guess is that a real outside top-up of exactly the same amount, within 10 minutes of a cash-out, is missed. Whether the event carries `amount_usd` is a guess too. An event without an amount is logged and adds nothing.
+5. Verified in the Vibed sandbox on 31 December 2026. `payment.completed` carries `amount_usd`, the amount that reached the virtual card: 80 for a payment of 93.19 USDC.
+6. Verified in the Vibed sandbox on 31 December 2026. A first load sent four events within one second, all signed: `card.issued`, `topup.completed` (80), `card.transaction` (a credit of 80) and `payment.completed` (80). The order may differ in live mode, so the code still works either way: a cash-out takes one event of its own amount as its own. The cost of the guess is that a real outside top-up of exactly the same amount, within 10 minutes of a cash-out, is missed. It carries `amount_usd`. An event without an amount is logged and adds nothing.
 7. The JSON shape of an error body. The guess is `{ "error": "CODE", "message": "…" }`. The adapter also reads `{ "error": { "code", "message" } }`.
 8. Whether `GET /pricing` has `topup_min_usd` and `first_topup_min_usd` at the top level. The guess is yes. The parser falls back to the documented 9 and 10.
 9. Whether a purchase has the same id in the `card.transaction` event and in `GET /cards/{id}/transactions`. Until that is known, a purchase becomes a receipt only through its webhook. Reading the list too would count it twice if the ids differ.

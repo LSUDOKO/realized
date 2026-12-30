@@ -2,7 +2,7 @@
 
 ## Start
 
-1. In a terminal, run `claude` and type `/web-setup` once. This connects GitHub, so the cloud can open this private repo.
+1. In a terminal, run `claude` and type `/web-setup` once. This connects GitHub, so the cloud can open this repo.
 2. From this folder, run:
 
 ```bash

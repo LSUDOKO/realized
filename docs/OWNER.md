@@ -2,28 +2,27 @@
 
 In order. Each line names what the app needs back.
 
-## Before 31 December 2026
+## Now
 
-1. **Apply** at https://vibed.cards/hackathon. Choose the trading terminal and the Cards API.
+1. **Apply** at https://vibed.cards/hackathon by 31 December 2026. Choose the trading terminal and the Cards API.
+2. **Make one real trade** on the live site with your own wallet: a small buy, then a sale. Send yourself the two Solscan links. They are the first proof of real use.
+3. **Submit** the live link by **7 January 2027, end of day UTC**, with the repo link and the film. Ask users to vote.
 
-## While the cloud session builds
+## To switch real virtual cards on
 
-2. **Vibed developer account** at https://vibed.cards/developers. Create a test key → `VIBED_API_KEY` (`vbd_test_…`). Set the webhook URL once the app is deployed → `VIBED_WEBHOOK_SECRET`.
-3. **Terminal key.** In the partner terminal panel, create the Realized terminal: name, logo, fee → `VIBED_TERMINAL_KEY` (`pk_term_…`).
-4. **Record the unknowns** in [VIBED.md](VIBED.md#unknowns): with the test key, issue a sandbox card, load it, and call `POST /sandbox/cards/{id}/transactions` with the webhook pointed at the app. Save one real `card.transaction` body and one refund to `tests/fixtures/vibed/`.
-5. **Database.** A Neon Postgres project → `DATABASE_URL`. `docs/DEPLOY.md` has the command that creates the tables.
-6. **Solana RPC.** Any mainnet RPC with a key → `SOLANA_RPC_URL`. Then record real responses over the hand-written ones in `tests/fixtures/solana/`: one `getTransaction` for a confirmed swap, one for a failed transaction, and one `getTokenAccountsByOwner`. Run `npm test` after.
+4. **Live key.** Create a `vbd_live_…` key and its webhook secret in Vibed's developer dashboard. Set both as Worker secrets, then deploy. Until then the site refuses card payments on purpose.
+5. **One real cash-out and one real purchase** by you. Check the receipt and unknown 12 in [VIBED.md](VIBED.md#unknowns): a real payment must not end as `payer = 'unverified'`. Fix what breaks before inviting anyone.
+6. **A refund**, if you can get one. Save the event with its private fields removed, and settle unknown 2.
+
+## Optional
+
 7. **Telegram.** Two bots from BotFather. Paste the first token into the Vibed partner panel for the branded card bot. Keep the second for alerts → `TELEGRAM_BOT_TOKEN`.
 8. **Token.** Launch one on the Vibed launchpad or bring an existing one → `TOKEN_MINT`, `TOKEN_MIN_HOLD`.
-9. **Secrets.** Put all of the above in Doppler. Generate `SESSION_SECRET` and `CRON_SECRET` with `openssl rand -hex 32`.
+9. **Real users.** See the launch list in [IDEAS.md](IDEAS.md#getting-real-users). Then put the counts from [`scripts/usage.sql`](../scripts/usage.sql) in the README.
 
-## After task 26
+## Done
 
-10. **Deploy** with [DEPLOY.md](DEPLOY.md). Check the webhook with the dashboard's "Send test event" button.
-11. **Go live.** Swap to a `vbd_live_…` key, set our fee in the dashboard, and make one real trade, one real cash-out and one real purchase yourself. Fix what breaks before inviting anyone.
-12. **Real users.** See the launch list in [IDEAS.md](IDEAS.md#getting-real-users).
-13. **Fill the brackets** in `JUDGES.md` with real counts: users, trades, cash-outs, purchases.
-14. **Submit** the live link on the hackathon page by **7 January 2027, end of day UTC**. Add the repo link, a short note and the token. Ask users to vote.
+The Vibed test key, the Terminal key, the Neon database, the Solana RPC, the webhook and the deploy with its check every minute.
 
 ## Costs to expect
 

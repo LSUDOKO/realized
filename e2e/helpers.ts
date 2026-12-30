@@ -56,7 +56,7 @@ export async function shoot(
     await Promise.allSettled(pictures.map((picture) => picture.decode()));
   });
   await page.screenshot({
-    path: `docs/screenshots/${name}-${info.project.name}.png`,
+    path: `test-results/shots/${name}-${info.project.name}.png`,
     fullPage: true,
   });
 }
