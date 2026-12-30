@@ -13,6 +13,7 @@ it("keeps private values out of a successful snapshot and reuses it for a minute
     simulated: true,
     sandbox: true,
     terminal: true,
+    feeds: { candles: true, trades: true, holders: true },
     brand: { name: "Realized (fake)", feePercent: 0.7, hostedUrl: null },
     cards: true,
     slot: 1,
@@ -74,4 +75,25 @@ it("keeps non-Vibed destinations out of the terminal link", async () => {
     feePercent: 0.2,
     hostedUrl: null,
   });
+});
+
+it("does not give a healthy list credit for failed detail feeds", async () => {
+  const w = await world();
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    vi.spyOn(w.terminal, "candles").mockRejectedValue(
+      new VibedError(502, "private", "private"),
+    );
+    vi.spyOn(w.terminal, "holders").mockResolvedValue([]);
+    const snapshot = await serviceStatus(w);
+    expect(snapshot.terminal).toBe(true);
+    expect(snapshot.feeds).toEqual({
+      candles: false,
+      trades: true,
+      holders: false,
+    });
+    expect(JSON.stringify([snapshot, log.mock.calls])).not.toContain("private");
+  } finally {
+    log.mockRestore();
+  }
 });
