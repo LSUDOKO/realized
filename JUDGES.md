@@ -65,3 +65,9 @@ The ranking measures tracked profit spent. It cannot establish overall trading p
 - The [event page](https://vibed.cards/hackathon) describes Solana token options. Confirm the project mint and the current eligibility rules before submission.
 - Exit rules notify traders. Selling still requires a wallet signature.
 - A purchase receipt depends on a verified transaction event. Payment polling alone cannot recover a missing purchase notification.
+
+### Try a purchase before signing in
+
+Open [Receipt replay](https://realized.adoranto737.workers.dev/replay) and find **Before you spend**. This separate sample starts with $20 of outside money followed by $80 with a 50% profit share. A $30 purchase uses $10 of the second load, so $5 counts. Enter a $6 refund to reduce that to $2. Enter $101 for the purchase and the preview stops. No payment or leaderboard update occurs.
+
+On an active virtual card, the same planner uses the signed-in owner's remaining loads, in order, only when their sum matches the provider balance and there are at most 100 open loads. The estimate assumes the next event is this purchase followed immediately by its refund. Actual events can arrive later. Refunds without a purchase reference unwind the newest open purchase first.

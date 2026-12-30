@@ -4,7 +4,7 @@ import { shortWallet } from "@/domain/format";
 import { api } from "./api";
 import { cx, Sheet } from "./kit";
 import { useMarketClock } from "./refresh";
-import type { Holder, MarketTrade } from "./types";
+import type { MarketFeeds } from "./types";
 import { useLoad } from "./use-load";
 
 const compact = new Intl.NumberFormat("en", {
@@ -25,13 +25,11 @@ const clock = new Intl.DateTimeFormat("en-GB", {
 /** Who trades this token now, and who holds most of it. From Vibed's feeds. */
 export function Market({ mint }: { mint: string }) {
   const { data, error, reload } = useLoad(`market:${mint}`, () =>
-    api<{ trades: MarketTrade[]; holders: Holder[] }>(
-      `/api/tokens/${encodeURIComponent(mint)}/market`,
-    ),
+    api<MarketFeeds>(`/api/tokens/${encodeURIComponent(mint)}/market`),
   );
   useMarketClock(reload);
   // Extra to the chart: when the feeds are down, the page says so and goes on.
-  if (error && !data) {
+  if (error) {
     return (
       <p className="text-sm text-faded">
         Latest trades and top holders are not answering just now.
@@ -101,7 +99,11 @@ export function Market({ mint }: { mint: string }) {
           </tbody>
         </table>
         {data.trades.length === 0 ? (
-          <p className="py-3 text-sm text-faded">No trades to show yet.</p>
+          <p className="py-3 text-sm text-faded">
+            {data.unavailable?.includes("trades")
+              ? "Latest trades are temporarily unavailable."
+              : "No trades to show yet."}
+          </p>
         ) : null}
       </Sheet>
       <Sheet>
@@ -125,7 +127,11 @@ export function Market({ mint }: { mint: string }) {
           ))}
         </ol>
         {data.holders.length === 0 ? (
-          <p className="py-3 text-sm text-faded">No holders to show yet.</p>
+          <p className="py-3 text-sm text-faded">
+            {data.unavailable?.includes("holders")
+              ? "Top holders are temporarily unavailable."
+              : "No holders to show yet."}
+          </p>
         ) : null}
       </Sheet>
     </div>

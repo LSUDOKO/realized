@@ -29,3 +29,21 @@ test("replays a mixed purchase, duplicate, refund and shared step without a wall
     await page.evaluate(() => document.body.scrollWidth <= innerWidth),
   ).toBe(true);
 });
+
+test("estimates mixed funding locally and unwinds the last draw first", async ({
+  page,
+}) => {
+  await page.goto("/replay");
+  const planner = page.getByRole("region", { name: "Purchase planner" });
+  await expect(planner).toContainText("$5.00");
+  await planner.getByLabel("Refund, USD").fill("6");
+  await expect(planner).toContainText("$2.00");
+  await expect(planner).toContainText("Refund removes $3.00");
+  await planner.getByLabel("Purchase, USD").fill("1.");
+  await expect(planner).toContainText("two decimal places");
+  await planner.getByLabel("Purchase, USD").fill("101");
+  await expect(planner).toContainText("exceeds");
+  await expect(planner).not.toContainText("Estimated profit spent");
+  await planner.getByLabel("Purchase, USD").fill("5");
+  await expect(planner).toContainText("Enter a refund");
+});

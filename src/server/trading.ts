@@ -150,35 +150,30 @@ async function tradeRequest(
 
 /** Public reads must never forward a provider's refusal or connection details. */
 export async function readMarket<T>(
-  operation: "tokens" | "search" | "token" | "candles" | "market",
+  operation:
+    | "tokens"
+    | "search"
+    | "token"
+    | "candles"
+    | "market"
+    | "trades"
+    | "holders",
   run: () => Promise<T>,
 ): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await run();
-    } catch (error) {
-      if (error instanceof HttpError) throw error;
-      // Only idempotent reads are safe to repeat. Respect provider backoff.
-      if (
-        attempt === 0 &&
-        error instanceof VibedError &&
-        [502, 503, 504].includes(error.status) &&
-        error.retryAfter === null
-      ) {
-        await new Promise((resolve) => setTimeout(resolve, 200));
-        continue;
-      }
-      const reason =
-        error instanceof VibedError
-          ? `HTTP ${error.status}`
-          : "no usable response";
-      console.error(`[Vibed Terminal] ${operation}: ${reason}`);
-      throw new HttpError(
-        502,
-        "terminal_down",
-        "Market data from the Vibed Terminal is unavailable. Try again later.",
-      );
-    }
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    const reason =
+      error instanceof VibedError
+        ? `HTTP ${error.status}`
+        : "no usable response";
+    console.error(`[Vibed Terminal] ${operation}: ${reason}`);
+    throw new HttpError(
+      502,
+      "terminal_down",
+      "Market data from the Vibed Terminal is unavailable. Try again later.",
+    );
   }
 }
 
@@ -683,9 +678,18 @@ export async function tokenCandles(
 /** The latest trades of a token by anyone, and its largest holders. */
 export async function tokenMarket(deps: Pick<Deps, "terminal">, mint: unknown) {
   const token = await knownToken(deps, mint);
-  const [trades, holders] = await Promise.all([
-    deps.terminal.trades(token.mint),
-    deps.terminal.holders(token.mint),
+  const [trades, holders] = await Promise.allSettled([
+    readMarket("trades", () => deps.terminal.trades(token.mint)),
+    readMarket("holders", () => deps.terminal.holders(token.mint)),
   ]);
-  return { trades, holders };
+  if (trades.status === "rejected" && holders.status === "rejected")
+    throw trades.reason;
+  const unavailable: ("trades" | "holders")[] = [];
+  if (trades.status === "rejected") unavailable.push("trades");
+  if (holders.status === "rejected") unavailable.push("holders");
+  return {
+    trades: trades.status === "fulfilled" ? trades.value : [],
+    holders: holders.status === "fulfilled" ? holders.value : [],
+    unavailable,
+  };
 }

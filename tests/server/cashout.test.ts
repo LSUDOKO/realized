@@ -158,6 +158,13 @@ describe("cash-out", () => {
     w.clock.advance(31_000);
     const card = await myCard(w, session);
     expect(card).toMatchObject({ state: "active", balance: parseUsd(200) });
+    expect(card?.funding).toEqual([
+      {
+        amount: parseUsd(200),
+        remaining: parseUsd(200),
+        profit: expect.any(BigInt),
+      },
+    ]);
     expect(card?.last4).toMatch(/^\w{4}$/);
 
     const vibedCardId = (await cardRow()).vibed_card_id as string;
@@ -166,7 +173,11 @@ describe("cash-out", () => {
       merchant: "CORNER MARKET",
       outcome: "approved",
     });
+    expect((await myCard(w, session))?.funding).toBeNull();
     await w.deliver();
+    expect((await myCard(w, session))?.funding?.[0].remaining).toEqual(
+      parseUsd(150),
+    );
     // profit_share = 186.642816 / 378.642816. On 50 dollars that is 24.646290.
     expect(
       await one(w.db, "SELECT amount, spent_profit FROM card_transactions"),

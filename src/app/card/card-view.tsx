@@ -7,6 +7,7 @@ import { api, messageOf } from "@/ui/api";
 import { Btn, BtnLink, cx, Line, Note, Rule, Sheet } from "@/ui/kit";
 import { Logo } from "@/ui/logo";
 import { NeedWallet } from "@/ui/need-wallet";
+import { PurchasePlan } from "@/ui/purchase-plan";
 import { Qr } from "@/ui/qr";
 import { refreshAll, useRefresh } from "@/ui/refresh";
 import { OpenSweeps } from "@/ui/sweeps";
@@ -561,6 +562,14 @@ function LiveCard({
               </div>
             ) : null}
           </Sheet>
+          {card.funding ? (
+            <PurchasePlan key={card.id} funding={card.funding} />
+          ) : !frozen && card.balance && BigInt(card.balance) > 0n ? (
+            <p className="mt-4 text-sm text-faded">
+              Purchase estimates are unavailable until the virtual card balance
+              can be matched to its funding.
+            </p>
+          ) : null}
         </div>
 
         <Sheet>

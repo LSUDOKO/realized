@@ -47,6 +47,10 @@ test.describe("virtual card page", () => {
     await expect(page.getByText("100.00", { exact: true })).toBeVisible();
     await expect(page.getByText(/^Virtual card ending \w{4}$/)).toBeAttached();
 
+    const plan = page.getByRole("region", { name: "Purchase planner" });
+    await plan.getByLabel("Purchase, USD").fill("20");
+    await expect(plan).toContainText("$80.00");
+    await expect(plan).toContainText("Estimated profit spent");
     // Purchases: one approved, one declined.
     const list = page.getByRole("region", {
       name: "Virtual card transactions",
