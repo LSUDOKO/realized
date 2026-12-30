@@ -254,6 +254,12 @@ function Hero() {
             >
               Replay a sample receipt
             </Link>
+            <Link
+              href="/film"
+              className="inline-flex min-h-11 items-center transition-colors hover:text-accent"
+            >
+              Watch the film
+            </Link>
           </div>
         </div>
         <HeroScene />

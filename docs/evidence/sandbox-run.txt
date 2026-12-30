@@ -1,0 +1,11 @@
+$ node scripts/check-sandbox-run.mjs
+30 December 2026, 21:26 UTC, against https://realized.adoranto737.workers.dev
+
+Price 93.19 USDC, loaded 80 USD
+Vibed answered in ms: { order: 2520, pay: 3326, buy: 1997 }
+card.issued none after 2232 ms
+topup.completed 80 after 2692 ms
+card.transaction 80 after 2939 ms
+payment.completed 80 after 3208 ms
+card.transaction -30 after 1717 ms
+PASS credited 15 USD
