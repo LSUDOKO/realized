@@ -106,3 +106,15 @@ Read [DESIGN.md](DESIGN.md) and `.claude/skills/frontend-design/SKILL.md` before
 
 - [x] **33. Reconcile signed Vibed sandbox notices.** Use the history row ID when the signed notice has direction and amount but no transaction ID.
   Check: test signature rejection, duplicate handling, missing and ambiguous matches, exact receipt attribution and top-up separation.
+
+- [x] **34. Keep the numbers true when a source is slow or a payment is not yours.** A saved price list with its time, a check on Solana of who paid for a load, refund references, and no card payments on a test key.
+  Check: a market outage shows the last list and says so. A load paid by another wallet carries no profit.
+
+- [x] **35. Run a virtual card without a wallet.** `/try` orders, loads and spends one on Vibed's sandbox and shows each signed event.
+  Check: `node scripts/check-sandbox-run.mjs` prints PASS on the deployed site.
+
+- [x] **36. Black and white pages with one blue light.**
+  Check: page tests at both sizes, and text contrast measured on rendered pixels.
+
+- [x] **37. README and judge's guide by judging point.** Every claim names its code and a check, and what is not proven is listed.
+  Check: every link in both files resolves.

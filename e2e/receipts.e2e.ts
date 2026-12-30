@@ -74,10 +74,9 @@ test.describe("receipts", () => {
     expect(bytes.readUInt32BE(16)).toBe(1200);
     expect(bytes.readUInt32BE(20)).toBe(630);
     if (process.env.SHOTS === "1" && info.project.name === "desktop") {
-      (await import("node:fs")).writeFileSync(
-        "docs/screenshots/21-share-image.png",
-        bytes,
-      );
+      const { mkdirSync, writeFileSync } = await import("node:fs");
+      mkdirSync("test-results/shots", { recursive: true });
+      writeFileSync("test-results/shots/21-share-image.png", bytes);
     }
 
     await receipt

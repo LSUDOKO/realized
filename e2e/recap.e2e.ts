@@ -10,8 +10,9 @@ async function picture(page: Page, saveAs: string | null) {
   const answer = await page.request.get(address as string);
   expect(answer.headers()["content-type"]).toBe("image/png");
   if (saveAs && process.env.SHOTS) {
-    const { writeFileSync } = await import("node:fs");
-    writeFileSync(`docs/screenshots/${saveAs}.png`, await answer.body());
+    const { mkdirSync, writeFileSync } = await import("node:fs");
+    mkdirSync("test-results/shots", { recursive: true });
+    writeFileSync(`test-results/shots/${saveAs}.png`, await answer.body());
   }
 }
 
