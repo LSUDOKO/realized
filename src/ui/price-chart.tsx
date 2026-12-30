@@ -122,9 +122,9 @@ export function PriceChart({
         beam: color("--beam"),
         faded: color("--faded"),
       };
-      const grid = { color: "#cfdcff1f", style: lib.LineStyle.Dotted };
+      const grid = { color: "#ffffff14", style: lib.LineStyle.Dotted };
       const cross = {
-        color: "#8ed4ff99",
+        color: "#86bbff99",
         labelBackgroundColor: "#2a5cff",
       };
       const chart = lib.createChart(element, {
@@ -142,8 +142,8 @@ export function PriceChart({
           vertLine: cross,
           horzLine: cross,
         },
-        rightPriceScale: { borderColor: "#cfdcff2e" },
-        timeScale: { borderColor: "#cfdcff2e", timeVisible: true },
+        rightPriceScale: { borderColor: "#ffffff1f" },
+        timeScale: { borderColor: "#ffffff1f", timeVisible: true },
         // The page scrolls with one finger or a plain wheel.
         handleScale: { mouseWheel: false },
         handleScroll: { mouseWheel: false, vertTouchDrag: false },
@@ -163,8 +163,8 @@ export function PriceChart({
         Line: chart.addSeries(lib.LineSeries, line),
         Area: chart.addSeries(lib.AreaSeries, {
           lineColor: colors.accent,
-          topColor: "#8ed4ff59",
-          bottomColor: "#8ed4ff00",
+          topColor: "#4d8dff59",
+          bottomColor: "#4d8dff00",
           lineWidth: 2,
         }),
       };
@@ -188,12 +188,12 @@ export function PriceChart({
         volume: bottom,
         fast: chart.addSeries(lib.LineSeries, {
           ...thin,
-          color: "#ffc794",
+          color: "#ffbd7a",
           lineWidth: 1,
         }),
         slow: chart.addSeries(lib.LineSeries, {
           ...thin,
-          color: "#b3c0f0",
+          color: "#a9afbf",
           lineWidth: 1,
         }),
         markers: SHAPES.map((name) => lib.createSeriesMarkers(price[name], [])),
@@ -424,8 +424,8 @@ export function PriceChart({
         <span>Vol {amount.format(shown.v)}</span>
         {averages ? (
           <>
-            <span className="text-[#ffc794]">MA {FAST}</span>
-            <span className="text-[#b3c0f0]">MA {SLOW}</span>
+            <span className="text-[#ffbd7a]">MA {FAST}</span>
+            <span className="text-[#a9afbf]">MA {SLOW}</span>
           </>
         ) : null}
       </p>

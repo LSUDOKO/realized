@@ -131,7 +131,6 @@ export function PageTitle({
 }) {
   return (
     <header className="sheet page-title relative mb-8 overflow-hidden px-6 py-8 sm:px-10 sm:py-12">
-      <div className="floor" aria-hidden="true" />
       {art ? (
         <Art
           name={art}

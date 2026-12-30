@@ -13,29 +13,49 @@
   font-display: swap;
 }
 
-/* One blue, from midnight to sky. Peach marks a refund or a warning, never a gain. */
+/* Black, white, and one blue light. Peach marks a refund or a warning, never a gain. */
 :root {
-  --void: #071243;
-  --panel: #0e1f63;
-  --raised: #1a3086;
-  --ink: #f6f8ff;
-  --faded: #cdd8ff;
-  --line: #cfdcff2e;
+  --void: #050609;
+  --panel: #0e1016;
+  --raised: #1c1f29;
+  --ink: #ffffff;
+  --faded: #a9afbf;
+  --line: #ffffff1f;
   /* Accent is for text and lines. Glow is for filled surfaces, under white. */
-  --accent: #a6ddff;
+  --accent: #86bbff;
   --glow: #2a5cff;
-  --beam: #ffc794;
-  --danger: #ffa9b5;
-  --up: #92e2ff;
-  --down: #ffa6b3;
-  --metal: linear-gradient(
-    180deg,
-    #fff 8%,
-    #eef4ff 38%,
-    #9db9ff 60%,
-    #7598ff 67%,
-    #f2f6ff 96%
-  );
+  --beam: #ffbd7a;
+  --danger: #ff9aa6;
+  --up: #74b4ff;
+  --down: #ff8b98;
+  --metal: linear-gradient(180deg, #fff 34%, #a4adc2);
+  /* What a panel, a field and a quiet button are made of. */
+  --sheet: linear-gradient(180deg, #ffffff12, #ffffff06), #0c0e14d9;
+  --rim: #ffffff2e;
+  --well: #00000066;
+  --shade: #000000b3;
+}
+
+/* A white section. Everything placed on it follows, because parts use tokens. */
+.day {
+  --void: #ffffff;
+  --panel: #ffffff;
+  --raised: #e4e8f2;
+  --ink: #07090f;
+  --faded: #4c5365;
+  --line: #07090f1f;
+  --accent: #1d46ff;
+  --up: #1d46ff;
+  --down: #c4242f;
+  --beam: #a8420c;
+  --danger: #c4242f;
+  --metal: linear-gradient(180deg, #07090f 40%, #39435c);
+  --sheet: #ffffff;
+  --rim: #ffffff;
+  --well: #f3f5fa;
+  --shade: #1a2a6638;
+  color: var(--ink);
+  background: linear-gradient(180deg, #fff, #f1f4fb);
 }
 
 @theme inline {
@@ -67,32 +87,26 @@ body {
   font-family: var(--font-sans);
 }
 
-/* The room behind every page: one blue gradient that stays while the page
-   scrolls. The noise hides the bands a dark gradient shows on most screens. */
+/* Behind every page: black, with one soft light from above that stays while
+   the page scrolls. The noise hides the bands a dark gradient shows. */
 body::before {
   content: "";
   position: fixed;
-  inset: -10%;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    radial-gradient(
-      min(48rem, 62vw) 40rem at 90% 10%,
-      #2f78f7c4,
-      transparent 70%
-    ),
-    radial-gradient(
-      min(40rem, 70vw) 34rem at 104% 62%,
-      #22b2ff99,
-      transparent 70%
-    ),
-    radial-gradient(
-      min(52rem, 110vw) 42rem at 0% 92%,
-      #4638f099,
-      transparent 70%
-    ),
-    linear-gradient(155deg, #071452, #0f2f9e 48%, #0c2384 70%, #071046);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(60rem 26rem at 82% -10%, #1f4dff4d, transparent 72%),
+    var(--void);
+}
+
+/* The still of the brand light. src/ui/ribbon.ts draws the moving one. */
+.ribbon {
+  background: url("/ribbon.webp") center / cover;
+}
+.ribbon:has(canvas.opacity-100) {
+  background: none;
 }
 
 :focus-visible {
@@ -135,17 +149,15 @@ body::before {
 
 /* ---------- surfaces ---------- */
 
-/* Liquid glass: light from above, a bright upper rim, the room showing through. */
+/* Smoked glass: neutral, a hairline border and a bright upper rim. */
 .sheet {
   position: relative;
   border: 1px solid var(--line);
   border-radius: 1.5rem;
-  background:
-    linear-gradient(180deg, #ffffff1f, #ffffff0a 45%, #6f9bff1f), #0b1b5c8c;
+  background: var(--sheet);
   box-shadow:
-    inset 0 1px 0 #ffffff66,
-    inset 0 -14px 28px -18px #02093066,
-    0 30px 60px -34px #010626d9;
+    inset 0 1px 0 var(--rim),
+    0 30px 60px -40px var(--shade);
 }
 
 /* The floating bar: the one surface that blurs what passes under it. */
@@ -153,30 +165,29 @@ body::before {
   .site-bar {
     padding: 0.4rem 0.5rem 0.4rem 1rem;
     border-radius: 999px;
-    background: linear-gradient(180deg, #ffffff24, #ffffff0a), #0a1a5ce6;
-    backdrop-filter: blur(18px) saturate(160%);
+    background: #0b0c12d9;
+    backdrop-filter: blur(20px) saturate(150%);
     box-shadow:
-      inset 0 1px 0 #ffffff80,
-      inset 0 0 0 1px #ffffff29,
-      0 18px 40px -22px #010626;
+      inset 0 1px 0 #ffffff2e,
+      inset 0 0 0 1px #ffffff1f,
+      0 18px 40px -22px #000;
   }
 }
 
-/* The panel that matters most on a screen: more light on it. */
+/* The panel that matters most on a screen: blue light on its upper edge. */
 .sheet-lit {
-  border-color: #a9ccff70;
   background:
-    radial-gradient(90% 9rem at 50% 0, #58a6ff45, transparent),
-    linear-gradient(180deg, #ffffff26, #ffffff0d 45%, #6f9bff2e), #102682b8;
+    radial-gradient(60% 1px at 50% 0, #7fb6ff, transparent),
+    radial-gradient(70% 12rem at 50% 0, #2a5cff40, transparent), var(--sheet);
   overflow: hidden;
 }
 
 /* A till receipt: white paper with a torn lower edge. */
 .slip-wrap {
-  filter: drop-shadow(0 24px 26px #01062699);
+  filter: drop-shadow(0 24px 26px var(--shade));
 }
 
-/* Paper is white in a blue room, so it carries its own ink. */
+/* Paper is white on black, so it carries its own ink. */
 .slip {
   --panel: #fff;
   --raised: #e6eaf6;
@@ -197,9 +208,9 @@ body::before {
 }
 
 .field {
-  border: 1px solid #8ea6f0;
+  border: 1px solid #7c8498;
   border-radius: 0.75rem;
-  background: #081548b3;
+  background: var(--well);
   color: var(--ink);
   transition:
     border-color 0.15s,
@@ -208,7 +219,7 @@ body::before {
 
 .field:focus-visible {
   border-color: var(--accent);
-  box-shadow: 0 0 0 4px #8ed4ff40;
+  box-shadow: 0 0 0 4px #4d8dff59;
 }
 
 input[type="checkbox"],
@@ -225,40 +236,36 @@ select:enabled {
   cursor: pointer;
 }
 .btn-glow {
-  background:
-    radial-gradient(110% 90% at 50% -10%, #ffffff40, transparent 52%),
-    linear-gradient(180deg, #2f66f5, #1c3df0);
+  background: linear-gradient(180deg, #3a72ff, #1f47f0);
   color: #fff;
   box-shadow:
-    inset 0 1px 0 #ffffffa6,
-    inset 0 0 0 1px #ffffff38,
-    0 16px 34px -12px #2a6cffcc;
+    inset 0 1px 0 #ffffff80,
+    0 14px 34px -14px #2a5cff;
   transition:
     box-shadow 0.25s,
     transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .btn-glow:hover:not(:disabled) {
   box-shadow:
-    inset 0 1px 0 #ffffffd9,
-    inset 0 0 0 1px #ffffff66,
-    0 20px 44px -10px #4d9bff;
+    inset 0 1px 0 #ffffffb3,
+    0 18px 44px -10px #4d8dff;
   transform: translateY(-2px);
 }
 .btn-quiet {
-  background: linear-gradient(180deg, #ffffff2b, #ffffff0d);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   color: var(--ink);
-  box-shadow:
-    inset 0 1px 0 #ffffff73,
-    inset 0 0 0 1px #ffffff3d;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 24%, transparent);
   transition: background-color 0.25s;
 }
 .btn-quiet:hover:not(:disabled) {
-  background-color: #ffffff24;
+  background: color-mix(in srgb, var(--ink) 15%, transparent);
 }
+/* The light comes in from the right, behind the object. */
 .page-title {
   background:
-    radial-gradient(60% 150% at 100% 0, #49b4ffb8, transparent 72%),
-    linear-gradient(112deg, #10268ccc, #1d45d9cc 62%, #2f7dffcc);
+    linear-gradient(90deg, #08090e 38%, #08090ecc 58%, #08090e4d),
+    url("/ribbon.webp") 100% 45% / 78% auto no-repeat,
+    #08090e;
 }
 
 /* ---------- lines, dots, light ---------- */
@@ -272,41 +279,26 @@ select:enabled {
 .leader {
   flex: 1;
   min-width: 1rem;
-  border-bottom: 1px dotted #cfdcff80;
+  border-bottom: 1px dotted color-mix(in srgb, var(--ink) 38%, transparent);
   transform: translateY(-0.3em);
 }
 
 .gridlines {
   background-image:
-    linear-gradient(#cfdcff1f 1px, transparent 1px),
-    linear-gradient(90deg, #cfdcff1f 1px, transparent 1px);
+    linear-gradient(#ffffff14 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff14 1px, transparent 1px);
   background-size: 44px 44px;
   mask-image: radial-gradient(closest-side, #000, transparent);
 }
 
-/* A grid floor that runs to the horizon. */
-.floor {
-  position: absolute;
-  inset: auto -30% -1px;
-  height: 55%;
-  background-image:
-    linear-gradient(#cfe0ff57 1px, transparent 1px),
-    linear-gradient(90deg, #cfe0ff57 1px, transparent 1px);
-  background-size: 56px 56px;
-  transform: perspective(420px) rotateX(62deg);
-  transform-origin: bottom;
-  mask-image: linear-gradient(to top, #000, transparent 85%);
-  pointer-events: none;
-}
-
 .dots {
-  background-image: radial-gradient(#a9ccff8c 1px, transparent 1.5px);
+  background-image: radial-gradient(#4d8dff8c 1px, transparent 1.5px);
   background-size: 11px 11px;
 }
 
 /* Cut-out renders with real transparency: they sit on any colour. */
 .art {
-  filter: drop-shadow(0 30px 26px #01062699);
+  filter: drop-shadow(0 30px 26px var(--shade));
   pointer-events: none;
   user-select: none;
 }
@@ -336,20 +328,21 @@ select:enabled {
   pointer-events: none;
 }
 
+/* The virtual card: black metal with the light running through it. */
 .slab {
   aspect-ratio: 1.586;
   border-radius: 1.4rem;
   color: #fff;
   background:
-    linear-gradient(118deg, #0000 38%, #ffffff42 46%, #ffffff0d 54%, #0000 62%),
-    radial-gradient(120% 90% at 100% 0, #5fb4ff, transparent 62%),
-    linear-gradient(140deg, #2b55f0, #1420c4);
+    linear-gradient(118deg, #0000 40%, #ffffff24 47%, #ffffff08 54%, #0000 62%),
+    linear-gradient(90deg, #050609e6 10%, #05060999 45%, #0506091a),
+    url("/ribbon.webp") 70% 50% / 190% auto,
+    #050609;
   box-shadow:
-    inset 0 0 0 2px #dfe5ff,
-    inset 0 0 0 4px #7f8bb8,
-    0 2px 0 #8d95b3,
-    0 6px 0 #5b6384,
-    0 44px 60px -26px #010626;
+    inset 0 0 0 1.5px #ffffff8c,
+    0 2px 0 #5d6374,
+    0 5px 0 #2b2f3b,
+    0 44px 60px -26px #000;
 }
 
 .slab-frozen {
@@ -378,17 +371,7 @@ select:enabled {
   }
 }
 
-/* The light moves slowly. Only a transform, so nothing is painted again. */
-@keyframes room-light {
-  to {
-    transform: translate3d(-5%, 4%, 0) scale(1.08);
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  body::before {
-    animation: room-light 24s ease-in-out infinite alternate;
-  }
   .floating {
     animation: hover-in-air 7s ease-in-out infinite;
   }

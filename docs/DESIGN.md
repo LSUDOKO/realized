@@ -2,25 +2,27 @@
 
 ## Visual language
 
-One idea carries the brand: a paper gain is thrown away and a spent one leaves a receipt. So the app is a room of blue light, with glass panels, chrome for the things that hold value, and one white object: paper.
+One idea carries the brand: a paper gain is thrown away and a spent one leaves a receipt. The app is black and white with one blue light. Colour is kept for the light, the action to take and the number that counts.
 
-| Token | Value | Use |
-|---|---|---|
-| `--void` | `#071243` midnight | The base of the page and text on white buttons |
-| `--panel`, `--raised` | `#0e1f63`, `#1a3086` | Solid fills, menus and tracks |
-| `--ink`, `--faded` | `#f6f8ff`, `#cdd8ff` | Text |
-| `--accent`, `--up` | `#a6ddff`, `#92e2ff` sky | Links, the score, a rising price |
-| `--glow` | `#2a5cff` | Filled surfaces under white text |
-| `--down`, `--danger` | `#ffa6b3`, `#ffa9b5` | A falling price, a loss, an error |
-| `--beam` | `#ffc794` | Demo and sandbox notices |
+| Token | On black | In a white section (`.day`) | Use |
+|---|---|---|---|
+| `--void` | `#050609` | `#ffffff` | The page, and text on the main button |
+| `--panel`, `--raised` | `#0e1016`, `#1c1f29` | `#ffffff`, `#e4e8f2` | Solid fills, menus and tracks |
+| `--ink`, `--faded` | `#ffffff`, `#a9afbf` | `#07090f`, `#4c5365` | Text |
+| `--accent`, `--up` | `#86bbff`, `#74b4ff` | `#1d46ff` | Links, the score, a rising price |
+| `--glow` | `#2a5cff` | `#2a5cff` | Filled surfaces under white text |
+| `--down`, `--danger` | `#ff8b98`, `#ff9aa6` | `#c4242f` | A falling price, a loss, an error |
+| `--beam` | `#ffbd7a` | `#a8420c` | Demo and sandbox notices |
 
-The background is one fixed gradient from midnight to sky with a little noise, drawn in `body::before`. The noise hides the bands that a dark gradient shows on most screens. Panels (`.sheet`) are translucent, with a bright upper rim. Only the floating header blurs what passes under it, because a blur on every panel is slow on a phone.
+**The light.** `src/ui/ribbon.ts` is one fragment shader that folds sheets of blue silk: navy, cobalt, azure, ice, and a little violet at the far end. It moves behind the hero and the last section of the home page, lies still in the title of each page (`public/ribbon.webp`, drawn by the same code), and runs through the black virtual card. Words never sit on its bright part: a mask keeps black under them.
 
-A receipt (`.slip`) stays white in the blue room. It sets its own ink, line and accent tokens, so any part placed on it is readable.
+**Black and white in turn.** The home page alternates. A section with the class `day` is white, and every part placed in it follows, because parts use tokens and never a fixed colour.
 
-There is no green. Rising is sky and falling is rose, which also holds for most colour-blind readers, and every change carries its sign.
+Panels (`.sheet`) are neutral smoked glass with a hairline border. Only the floating header blurs what passes under it, because a blur on every panel is slow on a phone. A receipt (`.slip`) stays white everywhere and sets its own tokens.
 
-Outfit sets the interface and the headlines. Large headlines have a brushed-metal fill (`.metal`, `.display`), and keep their plain colour where the fill is not supported or the visitor forces colours. JetBrains Mono sets prices and totals, so digits line up. Both ship with their licences in `public/fonts`.
+There is no green. Rising is blue and falling is rose, which also holds for most colour-blind readers, and every change carries its sign.
+
+Outfit sets the interface and the headlines. Large headlines fade a little towards their foot (`.metal`, `.display`), and keep their plain colour where the fill is not supported or the visitor forces colours. JetBrains Mono sets prices and totals, so digits line up. Both ship with their licences in `public/fonts`.
 
 The mark in `src/app/icon.svg` is an R whose stem is torn off like a till receipt. The favicon, the 3D coins, the virtual card and the share images use the same outline.
 
@@ -69,4 +71,4 @@ Keyboard reachable, visible focus, labels on every input, text contrast of at le
 
 ## The share image
 
-1200 by 630. A white receipt on the blue gradient: the amount large, "paid by $TICKER +212%", the category, the date and the Realized mark. It carries no merchant name unless the trader turned that on, and never a card detail.
+1200 by 630. A white receipt on black that turns blue: the amount large, "paid by $TICKER +212%", the category, the date and the Realized mark. It carries no merchant name unless the trader turned that on, and never a card detail.

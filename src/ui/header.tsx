@@ -168,7 +168,7 @@ function NavList({ here }: { here: string | null }) {
               className={cx(
                 "flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm transition-colors",
                 current
-                  ? "btn-glow"
+                  ? "bg-ink/15 text-ink"
                   : "text-faded hover:bg-ink/5 hover:text-ink",
               )}
             >

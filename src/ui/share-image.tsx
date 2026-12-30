@@ -1,13 +1,13 @@
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
 
-/** Every share picture is a white till receipt on the brand blue, next to the rule. */
+/** Every share picture is a white till receipt on black and blue, next to the rule. */
 
 export const SHARE_SIZE = { width: 1200, height: 630 };
 
 const INK = "#0b0e1c";
 const GLASS = "#ffffff";
-const ROOM = "linear-gradient(125deg, #06103d, #1330d6 55%, #3f9dff)";
+const ROOM = "linear-gradient(118deg, #050609 38%, #1a3fe8 78%, #86bbff)";
 const LIT = "#1d3bff";
 export const FADED = "#50586e";
 
