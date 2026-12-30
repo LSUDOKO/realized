@@ -61,10 +61,7 @@ export function ProfitPreview() {
       className="sheet sheet-lit grid scroll-mt-28 items-center gap-8 p-6 sm:p-10 lg:grid-cols-[1.25fr_1fr] lg:gap-16"
     >
       <div>
-        <p className="num text-xs uppercase tracking-widest text-accent">
-          Interactive example
-        </p>
-        <h2 id="preview-title" className="display mt-3 text-4xl sm:text-5xl">
+        <h2 id="preview-title" className="display text-4xl sm:text-5xl">
           How much counts?
         </h2>
         <p className="mt-4 max-w-[48ch] text-faded">
@@ -116,7 +113,7 @@ export function ProfitPreview() {
           className="my-4 h-2 overflow-hidden rounded-full bg-raised"
         >
           <div
-            className="h-full rounded-full bg-linear-to-r from-accent to-[#f5d69c] motion-safe:transition-[width]"
+            className="h-full rounded-full bg-linear-to-r from-accent to-[#8fb0ff] motion-safe:transition-[width]"
             style={{ width: `${share}%` }}
           />
         </div>

@@ -37,7 +37,7 @@ async function Board({ searchParams }: Props) {
               "flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold",
               period === value
                 ? "bg-ink text-void"
-                : "border border-line hover:bg-white/8",
+                : "border border-line hover:bg-ink/5",
             )}
           >
             {label}
@@ -78,7 +78,7 @@ async function Board({ searchParams }: Props) {
                     className={cx(
                       "flex h-8 w-8 items-center justify-center rounded-lg text-sm",
                       row.rank <= 3
-                        ? "bg-glow/45 text-white shadow-[inset_0_1px_0_#ffffff80,0_0_18px_-4px_#36d6ac]"
+                        ? "bg-glow text-white shadow-[inset_0_1px_0_#ffffff80,0_0_18px_-4px_#2436ff]"
                         : "text-faded",
                     )}
                   >

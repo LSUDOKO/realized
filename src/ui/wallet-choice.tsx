@@ -8,7 +8,7 @@ import { walletApps } from "./wallet-apps";
 const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 const LINK =
-  "flex min-h-11 items-center justify-center rounded-xl bg-ink px-4 text-sm font-semibold text-void hover:bg-white";
+  "flex min-h-11 items-center justify-center rounded-xl bg-ink px-4 text-sm font-semibold text-white hover:bg-accent";
 
 /** Opens when a browser has several Solana wallets, or none. */
 export function WalletChoice() {

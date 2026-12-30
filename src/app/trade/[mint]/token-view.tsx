@@ -185,7 +185,7 @@ function TradePanel({ token }: { token: Token & { decimals: number } }) {
             className={cx(
               "min-h-11 rounded-lg text-sm font-semibold transition-colors",
               side !== option
-                ? "text-faded hover:bg-white/8"
+                ? "text-faded hover:bg-ink/5"
                 : option === "buy"
                   ? "bg-up text-void"
                   : "bg-down text-void",
@@ -495,7 +495,7 @@ export function TokenView() {
                     "num min-h-11 min-w-11 rounded-lg px-2 text-sm transition-colors",
                     timeframe === option
                       ? "bg-accent text-void"
-                      : "text-faded hover:bg-white/8",
+                      : "text-faded hover:bg-ink/5",
                   )}
                 >
                   {option}

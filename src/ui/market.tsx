@@ -70,10 +70,10 @@ export function Market({ mint }: { mint: string }) {
             {data.trades.slice(0, 12).map((trade) => (
               <tr
                 key={trade.id}
-                className="border-b border-line last:border-b-0 hover:brightness-125"
+                className="border-b border-line last:border-b-0 hover:bg-ink/5"
                 style={{
                   // The bar behind a row is its size next to the largest one.
-                  background: `linear-gradient(90deg, ${trade.side === "buy" ? "#35d6a01f" : "#ff6f851f"} ${(trade.usd / deepest) * 100}%, transparent 0)`,
+                  background: `linear-gradient(90deg, ${trade.side === "buy" ? "#2436ff17" : "#e0314317"} ${(trade.usd / deepest) * 100}%, transparent 0)`,
                 }}
               >
                 <td

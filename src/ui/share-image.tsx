@@ -1,15 +1,15 @@
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
 
-/** Every share picture is a slip of lit glass in the dark, next to the rule. */
+/** Every share picture is a white till receipt on the brand blue, next to the rule. */
 
 export const SHARE_SIZE = { width: 1200, height: 630 };
 
-const INK = "#f5f7ee";
-const GLASS = "linear-gradient(170deg, #1c6955, #0a2a24 45%, #104236)";
-const ROOM = "linear-gradient(135deg, #040e0c 40%, #114d42)";
-const LIT = "#f5d59b";
-export const FADED = "#caded4";
+const INK = "#0b0e1c";
+const GLASS = "#ffffff";
+const ROOM = "#2436ff";
+const LIT = "#2436ff";
+export const FADED = "#50586e";
 
 /** A line on the slip. */
 export function Row({
@@ -60,7 +60,7 @@ export function shareImage(slip: ReactNode): ImageResponse {
         alignItems: "center",
         justifyContent: "space-between",
         background: ROOM,
-        color: INK,
+        color: "#ffffff",
         padding: "0 70px",
       }}
     >
@@ -80,10 +80,11 @@ export function shareImage(slip: ReactNode): ImageResponse {
             aria-hidden="true"
             style={{ marginRight: 14 }}
           >
-            <rect width="32" height="32" rx="9" fill="#81f3cb" />
+            <rect width="32" height="32" rx="9" fill="#ffffff" />
             <path
-              fill="#06201a"
-              d="M6 25l4-18h10a6 6 0 0 1 .7 12L26 25h-6.4l-6.8-10H19a2 2 0 0 0 0-4h-5.2l-3.1 14z"
+              fill="#2436ff"
+              d="M8 6h9.6c4 0 6.4 2.5 6.4 6 0 3.1-1.6 5.1-4 6.1L24.5 26h-6.3l-4-6.5H14V26l-1.5-1.8L11 26l-1.5-1.8L8 26zM14 10.6v4h3.1c2.5 0 2.5-4 0-4z"
+              fillRule="evenodd"
             />
           </svg>
           Realized
@@ -98,7 +99,7 @@ export function shareImage(slip: ReactNode): ImageResponse {
         >
           Paper gains do not count.
         </div>
-        <div style={{ fontSize: 28, color: FADED, marginTop: 24 }}>
+        <div style={{ fontSize: 28, color: "#dfe5ff", marginTop: 24 }}>
           Profit is scored once it is spent.
         </div>
       </div>
@@ -108,10 +109,10 @@ export function shareImage(slip: ReactNode): ImageResponse {
           flexDirection: "column",
           width: 560,
           background: GLASS,
-          border: "2px solid #93d5ba",
-          borderRadius: 28,
+          color: INK,
+          borderRadius: 6,
           padding: "40px 44px",
-          boxShadow: "0 0 90px rgba(90,72,255,0.6)",
+          boxShadow: "0 40px 80px rgba(8,12,80,0.45)",
         }}
       >
         {slip}

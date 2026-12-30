@@ -168,8 +168,8 @@ function NavList({ here }: { here: string | null }) {
               className={cx(
                 "flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm transition-colors",
                 current
-                  ? "bg-accent/15 text-accent"
-                  : "text-faded hover:bg-white/5 hover:text-white",
+                  ? "bg-accent text-white"
+                  : "text-faded hover:bg-ink/5 hover:text-ink",
               )}
             >
               <svg

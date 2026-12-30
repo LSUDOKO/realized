@@ -10,9 +10,8 @@ import { getDeps } from "@/server/runtime";
 import { Art } from "@/ui/art";
 import { ProfitPreview } from "@/ui/profit-preview";
 import "./home.css";
-import { ConnectButton } from "@/ui/header";
 import { HeroScene } from "@/ui/hero-scene";
-import { BtnLink, Eyebrow, Line, Rule, Sheet } from "@/ui/kit";
+import { BtnLink, Line, Rule, Sheet } from "@/ui/kit";
 import { ReceiptSlip } from "@/ui/receipt";
 import { Reveal } from "@/ui/reveal";
 import { type Step, Story } from "@/ui/story";
@@ -121,25 +120,27 @@ async function Tape() {
   );
 }
 
+/** Nothing at all until someone has shared a receipt. */
 async function LatestReceipts() {
   const receipts = await attempt("receipts", latestSharedReceipts);
-  if (!receipts) return <Down />;
-  if (receipts.length === 0) {
-    return (
-      <p className="max-w-[60ch] text-faded">
-        No receipt has been shared yet. The first trader to spend a profit and
-        share it prints here.
-      </p>
-    );
-  }
+  if (receipts?.length === 0) return null;
   return (
-    <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {receipts.map((receipt) => (
-        <li key={receipt.slug}>
-          <ReceiptSlip receipt={receipt} />
-        </li>
-      ))}
-    </ul>
+    <section aria-labelledby="latest">
+      <h2 id="latest" className="display mb-10 text-4xl sm:text-6xl">
+        Latest shared receipts
+      </h2>
+      {receipts ? (
+        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {receipts.map((receipt) => (
+            <li key={receipt.slug}>
+              <ReceiptSlip receipt={receipt} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Down />
+      )}
+    </section>
   );
 }
 
@@ -195,7 +196,7 @@ function Waiting({ lines }: { lines: number }) {
     <div className="space-y-2" aria-hidden="true">
       {Array.from({ length: lines }, (_, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: identical placeholder lines never reorder
-        <div key={index} className="h-5 max-w-xl bg-white/8" />
+        <div key={index} className="h-5 max-w-xl bg-ink/5" />
       ))}
     </div>
   );
@@ -205,66 +206,39 @@ const nth = (index: number) => ({ "--i": index }) as CSSProperties;
 
 function Hero() {
   return (
-    <section className="bleed relative -mt-6 overflow-hidden bg-void sm:-mt-8">
-      <div className="mx-auto grid max-w-7xl items-center gap-y-3 px-4 py-6 sm:px-6 sm:py-14 min-[56rem]:grid-cols-[.95fr_1.05fr] min-[56rem]:py-16 xl:py-20">
-        <div className="relative z-10 text-center min-[56rem]:text-left">
-          <p className="arrive num inline-flex items-center gap-3 text-xs uppercase tracking-[.14em] text-accent">
-            <svg
-              aria-hidden="true"
-              width="19"
-              height="16"
-              viewBox="0 0 19 16"
-              fill="currentColor"
-            >
-              <path d="M3 0H19L16 4H0ZM0 6H16L19 10H3ZM3 12H19L16 16H0Z" />
-            </svg>
-            Solana trading &amp; spending
-          </p>
-          <h1 className="hero-title arrive mt-5" style={nth(1)}>
+    <section className="hero bleed -mt-6 sm:-mt-8">
+      <div className="mx-auto w-full max-w-7xl px-4 pt-10 pb-4 sm:px-6 min-[56rem]:py-16">
+        <div className="relative z-10 min-[56rem]:max-w-[62%]">
+          <h1 className="hero-title arrive">
             Paper gains
             <br />
             <em>don&rsquo;t count.</em>
           </h1>
           <p
-            className="arrive mx-auto mt-4 max-w-[43ch] text-base sm:mt-6 sm:text-lg leading-relaxed text-faded min-[56rem]:mx-0 xl:text-xl"
-            style={nth(2)}
+            className="arrive mt-6 max-w-[40ch] text-lg leading-relaxed text-faded xl:text-xl"
+            style={nth(1)}
           >
-            Sell a token, load your virtual card with USDC and see which trade
-            paid for each purchase. Only the profit you spend counts on the
-            leaderboard.
+            Trade on Solana, spend with a virtual card, and see which trade paid
+            for each purchase. Only profit you spend reaches the leaderboard.
           </p>
           <div
-            className="hero-actions arrive mt-5 sm:mt-8 flex flex-wrap items-center justify-center gap-3 min-[56rem]:justify-start"
-            style={nth(3)}
+            className="hero-actions arrive mt-7 flex flex-wrap items-center gap-3"
+            style={nth(2)}
           >
-            <ConnectButton tone="glow" />
-            <BtnLink href="/trade" tone="quiet">
+            <BtnLink href="/trade" tone="glow">
               Open the terminal
-              <svg
-                aria-hidden="true"
-                width="15"
-                height="15"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-              >
-                <path d="M3 13L13 3M3 3h10v10" />
-              </svg>
             </BtnLink>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-x-5 min-[56rem]:justify-start">
-            <BtnLink href="/replay" className="mt-3" tone="quiet">
+            <BtnLink href="/replay" tone="quiet">
               Replay a sample receipt
             </BtnLink>
-            <a
-              href="#calculator"
-              className="arrive mt-3 inline-flex min-h-11 items-center gap-2 text-sm text-faded transition-colors hover:text-accent"
-              style={nth(4)}
-            >
-              <span aria-hidden="true">↓</span> Try the score calculator
-            </a>
           </div>
+          <a
+            href="#calculator"
+            className="arrive mt-3 inline-flex min-h-11 items-center gap-2 font-medium underline decoration-line underline-offset-4 transition-colors hover:text-accent"
+            style={nth(3)}
+          >
+            Try the score calculator
+          </a>
         </div>
         <HeroScene />
       </div>
@@ -278,8 +252,7 @@ function Why() {
   return (
     <section aria-labelledby="why">
       <div data-rise className="mb-10 max-w-3xl">
-        <Eyebrow>Why it works this way</Eyebrow>
-        <h2 id="why" className="display mt-4 text-4xl sm:text-6xl">
+        <h2 id="why" className="display text-4xl sm:text-6xl">
           Plan the exit. Trace every purchase.
         </h2>
       </div>
@@ -371,36 +344,24 @@ export default function Home() {
         </Suspense>
         <div className="space-y-24 pt-20 sm:space-y-32 sm:pt-28">
           <section aria-labelledby="counted">
-            <div data-rise className="max-w-3xl">
-              <Eyebrow>How a profit gets counted</Eyebrow>
-              <h2 id="counted" className="display mt-4 text-4xl sm:text-6xl">
-                Four steps, and only the last one scores.
-              </h2>
-            </div>
-            <Story steps={STEPS} />
+            <Story
+              steps={STEPS}
+              title="Four steps, and only the last one scores."
+            />
           </section>
 
           <ProfitPreview />
 
-          <section aria-labelledby="latest">
-            <div data-rise className="mb-10">
-              <Eyebrow>Proof</Eyebrow>
-              <h2 id="latest" className="display mt-4 text-4xl sm:text-6xl">
-                Latest shared receipts
-              </h2>
-            </div>
-            <Suspense fallback={<Waiting lines={4} />}>
-              <LatestReceipts />
-            </Suspense>
-          </section>
+          <Suspense fallback={<Waiting lines={4} />}>
+            <LatestReceipts />
+          </Suspense>
 
           <section
             aria-labelledby="board"
             className="grid items-center gap-10 lg:grid-cols-2"
           >
             <div>
-              <Eyebrow>This week</Eyebrow>
-              <h2 id="board" className="display mt-4 text-4xl sm:text-6xl">
+              <h2 id="board" className="display text-4xl sm:text-6xl">
                 Top of the leaderboard
               </h2>
               <div data-drift="30">
@@ -419,20 +380,21 @@ export default function Home() {
 
           <Why />
 
-          <section
-            aria-labelledby="start"
-            className="sheet sheet-lit overflow-hidden px-6 py-12 text-center sm:py-16"
-          >
-            <Art name="coins" className="mx-auto w-48" />
-            <div className="relative mx-auto max-w-2xl pt-6">
-              <h2 id="start" className="display text-4xl sm:text-6xl">
-                Take one gain off the screen.
-              </h2>
-              <p className="mx-auto mt-4 max-w-[44ch] text-faded">
-                Find a token, set the exit, and see what the profit buys.
-              </p>
-              <div className="mt-9 flex justify-center">
-                <BtnLink href="/trade">Start trading</BtnLink>
+          <section aria-labelledby="start" className="finale bleed -mb-24">
+            <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-[1.4fr_.6fr]">
+              <div>
+                <h2 id="start" className="display">
+                  Take one gain off the screen.
+                </h2>
+                <p className="mt-6 max-w-[40ch] text-lg text-white/85">
+                  Find a token, set the exit, and see what the profit buys.
+                </p>
+                <BtnLink href="/trade" className="finale-go mt-8">
+                  Start trading
+                </BtnLink>
+              </div>
+              <div data-drift="60">
+                <Art name="receipt" className="mx-auto w-full max-w-sm" />
               </div>
             </div>
           </section>

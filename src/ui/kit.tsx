@@ -69,10 +69,10 @@ export function Line({
 const BUTTON =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 const TONES = {
-  ink: "bg-ink text-void transition-colors hover:bg-white",
+  ink: "bg-ink text-white transition-colors hover:bg-accent",
   glow: "btn-glow",
   quiet:
-    "border border-line bg-white/5 text-ink transition-colors hover:border-accent hover:bg-white/10",
+    "border border-ink/25 bg-panel text-ink transition-colors hover:border-accent hover:bg-ink/5",
 };
 
 export function Btn({
@@ -115,16 +115,6 @@ export function Note({
           : "border-accent/40 bg-accent/10",
       )}
     >
-      {children}
-    </p>
-  );
-}
-
-/** A small label over a heading. */
-export function Eyebrow({ children }: { children: ReactNode }) {
-  return (
-    <p className="num flex items-center gap-2 text-xs uppercase tracking-widest text-accent">
-      <span className="h-px w-6 bg-accent" aria-hidden="true" />
       {children}
     </p>
   );
