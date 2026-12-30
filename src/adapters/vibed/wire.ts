@@ -242,14 +242,28 @@ export function parseEvent(value: unknown): VibedEvent {
         reason: optStr(data, "reason"),
         refunded: optUsd(data, "refunded_usd"),
       };
-    case "card.transaction":
-      // GUESS (VIBED.md unknown 1): the row fields sit beside card_id.
+    case "card.transaction": {
+      if (typeof data.is_credit === "boolean") {
+        const amount = usd(data, "amount_usd");
+        const status = str(data, "status").toLowerCase();
+        if (amount < 0n || !["success", "declined"].includes(status))
+          throw new WireError("Unexpected transaction notice");
+        return {
+          ...base,
+          type: "card.notice",
+          ...cardRef(data),
+          amount: data.is_credit ? amount : (-amount as Usd),
+          merchant: str(data, "merchant"),
+          status,
+        };
+      }
       return {
         ...base,
         type,
         ...cardRef(data),
         transaction: parseTransactionRow(data),
       };
+    }
     case "card.otp":
       return {
         ...base,

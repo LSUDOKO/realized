@@ -7,19 +7,20 @@ import type { Usd } from "@/domain/money";
 import type { SweepState } from "@/domain/sweep-state";
 import type { Clock } from "@/ports/clock";
 import type { Db } from "@/ports/db";
-import type { Payment, VibedEvent } from "@/ports/vibed-cards";
+import type { Payment, VibedCards, VibedEvent } from "@/ports/vibed-cards";
 import type { Config } from "./config";
 import { applyCardTransaction } from "./ledger-store";
 import { transitionCard, transitionSweep, tryTransition } from "./transitions";
 
 type WebhookDeps = {
+  cards: Pick<VibedCards, "cardTransactions">;
   db: Db;
   clock: Clock;
   config: Pick<Config, "webhookSecret" | "production">;
 };
 
 export type WebhookResult = {
-  status: 200 | 400 | 401;
+  status: 200 | 400 | 401 | 503;
   body: { ok: boolean; duplicate?: boolean; error?: string };
 };
 
@@ -52,6 +53,49 @@ export async function handleVibedWebhook(
     return { status: 400, body: { ok: false, error: "test_event" } };
   }
 
+  if (event.type === "card.notice") {
+    const notice = event;
+    const [seen] = await deps.db.query(
+      "SELECT id FROM webhook_events WHERE id=$1",
+      [notice.id],
+    );
+    if (seen) return { status: 200, body: { ok: true, duplicate: true } };
+    const [linked] = await deps.db.query(
+      `SELECT id FROM cards WHERE vibed_card_id=$1
+       UNION ALL SELECT id FROM sweeps WHERE id=$2 LIMIT 1`,
+      [notice.cardId, notice.clientRef],
+    );
+    // Payment completion owns the load. Its matching credit must not undo a purchase.
+    const topup =
+      notice.amount > 0n && /^top[ -]?up$/i.test(notice.merchant.trim());
+    if (topup || !linked) {
+      event = { ...notice, type: "unknown", rawType: "card.transaction" };
+    } else {
+      // Resolve the issuer's row ID before opening a database transaction.
+      const history = await deps.cards
+        .cardTransactions(notice.cardId)
+        .catch(() => null);
+      const matches = history?.rows.filter(
+        (row) =>
+          row.amount === notice.amount &&
+          row.description === notice.merchant &&
+          row.status.toLowerCase() === notice.status &&
+          row.date !== null &&
+          notice.createdAt !== null &&
+          Math.abs(row.date - notice.createdAt) <= 60000,
+      );
+      if (!history || history.stale || matches?.length !== 1)
+        return {
+          status: 503,
+          body: { ok: false, error: "transaction_pending" },
+        };
+      event = {
+        ...notice,
+        type: "card.transaction",
+        transaction: matches[0],
+      };
+    }
+  }
   const now = deps.clock.now();
   const fresh = await deps.db.transaction(async (tx) => {
     const stored = await tx.query(

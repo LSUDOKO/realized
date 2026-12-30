@@ -50,7 +50,7 @@ Test keys work on every card route with a fake 1,000 USD balance. Extra routes: 
 
 Settle each one with a real response before trusting it, and write the answer here. Until then the fake holds a guess, marked `GUESS` in a comment.
 
-1. The exact fields inside `card.transaction` data. The guess is the shape of `GET /cards/{id}/transactions` rows plus `card_id` and `client_ref`.
+1. Verified in the Vibed sandbox on 30 December 2026. Signed `card.transaction` notices use positive amounts with `is_credit`, `merchant`, `status` and no row ID. History rows have signed amounts and stable IDs. For linked virtual cards, require a unique fresh history match by direction, amount, description, status and timestamp within one minute. If stale, missing or ambiguous, return 503 without consuming the event. Review unresolved events manually. A top-up credit is separate from a refund. Legacy row-shaped events remain supported. Confirm live-mode parity before switching credentials.
 2. Whether a refund arrives as a new transaction id or as a change to the old one.
 3. Whether the sandbox has any terminal support. The guess is no: terminal calls are live.
 4. Rate limits on any route.
