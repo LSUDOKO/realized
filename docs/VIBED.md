@@ -37,6 +37,10 @@ This file holds only what is easy to get wrong.
 
 Test keys work on every card route with a fake 1,000 USD balance. Extra routes: `POST /sandbox/payments/{id}/pay`, `POST /sandbox/cards/{id}/transactions`, `POST /sandbox/cards/{id}/activate`, `POST /sandbox/reset`. The fake `VibedCards` adapter copies this behaviour, including the 30 second activation wait (driven by the `Clock` port).
 
+`/try` uses the sandbox for real: `POST /payments` with `card_type: "online"`, `/sandbox/payments/{id}/pay`, then `/sandbox/cards/{id}/transactions`. After a deploy, `node scripts/check-sandbox-run.mjs [url]` walks one run and prints the events with their amounts. It answers unknowns 5 and 6 for the sandbox: compare the event types and the amounts it lists.
+
+A payment is expected to leave the 1,000 USD test balance as it was, because the money it brings pays for the virtual card. That is a guess. Compare the balance in Vibed's dashboard before and after a run.
+
 ## Terminal
 
 - `POST /terminal/quote` then `POST /terminal/build` (same body) then `POST /terminal/submit` with the signed transaction and the `fingerprint`.

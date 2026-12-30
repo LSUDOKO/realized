@@ -81,6 +81,7 @@ Every outside system sits behind an interface in `src/ports/`. Each has a real a
 | `attributions` | Which load paid for which purchase, and how much of it was profit |
 | `receipts` | A purchase's public slug, what it may show, whether it is shared |
 | `rules` | Position, trigger, share to sell, state |
+| `sandbox_runs`, `sandbox_events` | Runs of `/try` and the signed events that arrived for them: type, amount and time. No user, no payload |
 | `webhook_events` | Every event id we accepted, so each is applied once |
 | `market_snapshots` | The last good token list and its time. For display only |
 | `submissions` | Every signed trade, stored `pending` before it is sent, until the chain confirms it. A trade Vibed refuses is removed |
@@ -178,7 +179,7 @@ A cash-out's load is created on `payment.completed` once the payer is known. Whe
 
 ## Limits and safe answers
 
-- Sign-in: 20 requests in 15 minutes for one address. Market reads: 120 a minute for one address. Trades, cash-outs, rules and card actions: 60 a minute for one trader. Telegram tests: 5 in 15 minutes for one trader. `RATE_LIMIT_SCALE` multiplies all of them.
+- Sign-in: 20 requests in 15 minutes for one address. Market reads: 120 a minute for one address. Trades, cash-outs, rules and card actions: 60 a minute for one trader. Telegram tests: 5 in 15 minutes for one trader. Sandbox runs: 10 a day for one address. `RATE_LIMIT_SCALE` multiplies all of them.
 - The address is Cloudflare's `CF-Connecting-IP`. Behind anything else, every visitor shares one count.
 - A request body stops at 64 KB. No API answer is cached.
 - Logs carry the names and codes of errors. Text from Vibed, a parser or the database is dropped or masked, because it can repeat a card number or a key.
@@ -193,6 +194,18 @@ Only `/api/tokens` and the strip on the home page read it. Quotes, exit rules, l
 ## Test Cards key
 
 With a `vbd_test_` key and real systems, `/api/config` says `sandbox: true`. Trading is real then, and a virtual card is not. The virtual card and cash-out pages carry a notice, the server refuses to create a payment, and no answer carries a payment address. Selling and keeping the USDC still works. The local demo on the fakes is not affected.
+
+## Sandbox runs
+
+`/try` lets a visitor without a wallet watch the Cards API work. The trade is a sample: 100 USD of cost sold for 200. Then the server orders an online virtual card with `POST /payments`, the sandbox plays the customer who pays, and a sandbox purchase follows. The same webhook route checks the signature and hands the event to [the run](../src/server/sandbox-run.ts) before any other rule sees it. The credit comes from the amounts in those events and the ledger code above. The refund step is computed, because the sandbox has no route that makes one, and the page says so.
+
+`ordering → ordered → paying → loaded → buying → bought`, or `failed` when Vibed refuses the order.
+
+- Every press moves the run only from the state before it, so a second press does nothing. After a clear refusal the step can be pressed again. After a lost answer the run waits for its event.
+- A purchase completes only through its webhook. A load without news for 8 seconds is read from `GET /payments/{id}`, as for a real cash-out.
+- Runs have their own tables. No score, receipt, usage report or tick reads them. The page shows one number: how many runs completed, called sandbox runs.
+- One address can start 10 runs a day, and everyone together 200. A run needs no test credit of ours, because its payment brings the money.
+- It exists only on a test key or the fakes. On a live key the routes answer 404.
 
 ## Token gate
 
