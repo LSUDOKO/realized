@@ -73,6 +73,17 @@ test("a wrong link leads somewhere", async ({ page }, info) => {
   await shoot(page, info, "30-not-found");
 });
 
+test("the film plays on its own page, with captions", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Watch the film" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Realized in 93 seconds" }),
+  ).toBeVisible();
+  const captions = await page.locator("video track").getAttribute("src");
+  expect((await page.request.get(captions as string)).status()).toBe(200);
+  await expectAccessible(page);
+});
+
 test("explains the score and reverses a refund without a wallet", async ({
   page,
 }) => {

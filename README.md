@@ -8,7 +8,7 @@
 
 A Solana trading app where a profit reaches the leaderboard only after you spend it with a virtual card.
 
-[**Open the app**](https://realized.adoranto737.workers.dev) · [**Run a sandbox card, no wallet**](https://realized.adoranto737.workers.dev/try) · [**Replay a receipt**](https://realized.adoranto737.workers.dev/replay) · [Judge's guide](JUDGES.md) · [Architecture](docs/ARCHITECTURE.md)
+[**Open the app**](https://realized.adoranto737.workers.dev) · [**Watch the film, 93 seconds**](https://realized.adoranto737.workers.dev/film) · [**Run a sandbox card, no wallet**](https://realized.adoranto737.workers.dev/try) · [**Replay a receipt**](https://realized.adoranto737.workers.dev/replay) · [Judge's guide](JUDGES.md) · [Architecture](docs/ARCHITECTURE.md)
 
 Built for the [Vibed Hackathon](https://vibed.cards/hackathon) · **Social trading** and **Cards**
 
@@ -96,7 +96,7 @@ Sharing is part of the product, so each use can bring the next one: receipts wit
 
 ## How deeply it uses Vibed
 
-Realized joins Vibed's two products. The Terminal knows how a profit was made. The Cards API knows where it went. **Only an app that uses both can print this receipt.**
+Realized joins Vibed's two products. The Terminal knows how a profit was made. The Cards API knows where it went. **The receipt needs both.**
 
 | Vibed | What Realized does with it | Code |
 |---|---|---|
@@ -128,7 +128,7 @@ Other boards rank gains, volume or streaks. This one ranks **profit that was spe
 - **A receipt with a source.** A coffee knows which token paid for it.
 - **A score that goes down.** A refund takes its credit back, in the week of the purchase.
 - **Copy the exit, not the entry.** Copy trading copies what someone bought. Here you copy how they take money out.
-- **You cannot buy a rank.** Outside money, unknown cost, losses and thin markets all score zero.
+- **Outside money scores zero.** So do unknown cost, losses and thin markets. A trader who buys from their own shop is not detected yet.
 
 ---
 
@@ -178,7 +178,7 @@ migrations     the database, one file per change
 | | Status on 31 December 2026 |
 |---|---|
 | Live prices, sign-in, exit rules, the minute check | Running on the public site |
-| Virtual card order, load, purchase and signed webhooks | Verified on Vibed's sandbox from the public site on 31 December 2026: ordered in 2.0 s, five signed events, $30 spent, $15.00 credited. Open `/try` or run `node scripts/check-sandbox-run.mjs` to repeat it |
+| Virtual card order, load, purchase and signed webhooks | Verified on Vibed's sandbox from the public site: five signed events, $30 spent, $15.00 credited. [Output of a run](docs/evidence/sandbox-run.txt). Open `/try` or run `node scripts/check-sandbox-run.mjs` to repeat it |
 | A purchase with a real virtual card | Not done. It needs a live Cards key |
 | A real swap signed on the public site | Not recorded yet |
 | How Vibed reports a refund | The format is not documented. [Our reading](docs/VIBED.md#unknowns) is marked as a guess |
