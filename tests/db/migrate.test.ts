@@ -14,6 +14,8 @@ const TABLES = [
   "rate_limits",
   "receipts",
   "rules",
+  "sandbox_events",
+  "sandbox_runs",
   "schema_migrations",
   "submissions",
   "sweeps",

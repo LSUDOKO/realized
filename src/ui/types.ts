@@ -245,3 +245,23 @@ export type Me = {
   rankWeek: number | null;
   gate: Gate;
 };
+
+/** One run of /try on Vibed's sandbox. */
+export type SandboxRun = {
+  id: string;
+  state:
+    | "ordering"
+    | "ordered"
+    | "paying"
+    | "loaded"
+    | "buying"
+    | "bought"
+    | "failed";
+  price: string | null;
+  loaded: string | null;
+  spent: string | null;
+  credited: string | null;
+  creditedAfterRefund: string | null;
+  calls: { order: number | null; pay: number | null; buy: number | null };
+  events: { id: string; type: string; amount: string | null; after: number }[];
+};

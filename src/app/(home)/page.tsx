@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { type CSSProperties, Suspense } from "react";
 import { fmtDate, fmtPrice, fmtUsd } from "@/domain/format";
@@ -231,17 +232,27 @@ function Hero() {
             <BtnLink href="/trade" tone="glow">
               Open the terminal
             </BtnLink>
-            <BtnLink href="/replay" tone="quiet">
-              Replay a sample receipt
+            <BtnLink href="/try" tone="quiet">
+              Run a real sandbox virtual card
             </BtnLink>
           </div>
-          <a
-            href="#calculator"
-            className="arrive mt-3 inline-flex min-h-11 items-center gap-2 font-medium underline decoration-line underline-offset-4 transition-colors hover:text-accent"
+          <div
+            className="arrive mt-3 flex flex-wrap gap-x-6 font-medium underline decoration-line underline-offset-4"
             style={nth(3)}
           >
-            Try the score calculator
-          </a>
+            <a
+              href="#calculator"
+              className="inline-flex min-h-11 items-center transition-colors hover:text-accent"
+            >
+              Try the score calculator
+            </a>
+            <Link
+              href="/replay"
+              className="inline-flex min-h-11 items-center transition-colors hover:text-accent"
+            >
+              Replay a sample receipt
+            </Link>
+          </div>
         </div>
         <HeroScene />
       </div>

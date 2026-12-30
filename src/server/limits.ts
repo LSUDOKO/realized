@@ -17,6 +17,10 @@ const LIMITS = {
   market: { max: 120, window: MINUTE },
   /** Quotes, trades, cash-outs and card actions. */
   money: { max: 60, window: MINUTE },
+  /** New runs of /try. Each one makes a virtual card on Vibed's sandbox. */
+  run: { max: 10, window: 24 * 60 * MINUTE },
+  /** Steps of a run, and the page asking for news. */
+  runStep: { max: 90, window: MINUTE },
   /** Requests that make us send a Telegram message. */
   message: { max: 5, window: 15 * MINUTE },
 } as const;
@@ -62,10 +66,16 @@ async function count(deps: LimitDeps, kind: Kind, who: string): Promise<void> {
   );
   if (Number(row.count) > max * deps.config.rateLimitScale) {
     const seconds = Math.ceil((start + window - now) / 1000);
+    const wait =
+      seconds > 5400
+        ? `${Math.ceil(seconds / 3600)} hours`
+        : seconds > 90
+          ? `${Math.ceil(seconds / 60)} minutes`
+          : `${seconds} seconds`;
     throw new HttpError(
       429,
       "slow_down",
-      `Too many requests. Try again in ${seconds > 90 ? `${Math.ceil(seconds / 60)} minutes` : `${seconds} seconds`}.`,
+      `Too many requests. Try again in ${wait}.`,
     );
   }
 }
@@ -73,7 +83,7 @@ async function count(deps: LimitDeps, kind: Kind, who: string): Promise<void> {
 export function limitClient(
   deps: LimitDeps,
   request: Request,
-  kind: "signIn" | "market",
+  kind: "signIn" | "market" | "run" | "runStep",
 ): Promise<void> {
   return count(deps, kind, clientKey(request, deps.config.sessionSecret));
 }

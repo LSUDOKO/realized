@@ -87,12 +87,14 @@ async function buildReal(): Promise<Runtime> {
   if (problems.length > 0) {
     throw new Error(`${problems.join(" ")} See .env.example.`);
   }
+  const cards = createVibedCards({ apiKey: required("VIBED_API_KEY") });
   return {
     fakes: null,
     deps: {
       db: createNeonDb(required("DATABASE_URL")),
       clock: systemClock,
-      cards: createVibedCards({ apiKey: required("VIBED_API_KEY") }),
+      cards,
+      sandbox: config.sandbox ? cards : null,
       terminal: createVibedTerminal({
         terminalKey: required("VIBED_TERMINAL_KEY"),
       }),
@@ -154,6 +156,7 @@ async function buildFakes(): Promise<Runtime> {
     db,
     clock,
     cards: sandbox,
+    sandbox,
     terminal: createVibedTerminal({
       terminalKey: market.terminalKey,
       fetch: market.fetch,

@@ -13,6 +13,7 @@ import type { Payment, VibedCards, VibedEvent } from "@/ports/vibed-cards";
 import type { Config } from "./config";
 import { applyCardTransaction } from "./ledger-store";
 import { checkPayer, type Payer } from "./payer";
+import { recordRunEvent } from "./sandbox-run";
 import { transitionCard, transitionSweep, tryTransition } from "./transitions";
 
 type WebhookDeps = {
@@ -55,6 +56,15 @@ export async function handleVibedWebhook(
   const isTest = !event.livemode || headers.get("x-vibed-test") !== null;
   if (deps.config.production && isTest) {
     return { status: 400, body: { ok: false, error: "test_event" } };
+  }
+
+  // A run of /try keeps its events to itself and ends here.
+  const run = await recordRunEvent(deps, event);
+  if (run) {
+    return {
+      status: 200,
+      body: run === "stored" ? { ok: true } : { ok: true, duplicate: true },
+    };
   }
 
   if (event.type === "card.notice") {

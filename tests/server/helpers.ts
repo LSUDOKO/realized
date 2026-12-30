@@ -65,7 +65,12 @@ export async function world(config: Partial<Config> = {}): Promise<World> {
       ...cards,
       /** The trader's wallet sends the USDC on Solana, then Vibed sees it. */
       async payPayment(id) {
-        await sendUsdc(deps, id);
+        // A payment without a cash-out has no trader who could send anything.
+        const ours = await db.query(
+          "SELECT id FROM sweeps WHERE payment_id = $1",
+          [id],
+        );
+        if (ours.length > 0) await sendUsdc(deps, id);
         await cards.payPayment(id);
       },
     },

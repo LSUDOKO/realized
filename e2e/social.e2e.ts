@@ -33,6 +33,8 @@ test.describe("leaderboard, profiles and settings", () => {
     await expect(
       page.getByRole("heading", { name: "Shared receipts" }),
     ).toBeVisible();
+    // The title streams in after the page, a moment later on a slow machine.
+    await expect(page).toHaveTitle(/@mira/);
     await expectAccessible(page);
     await shoot(page, info, "22-profile");
   });
