@@ -51,7 +51,7 @@ export default async function Image({
         />
         {receipt.trader ? (
           <div style={{ fontSize: 26, color: FADED, marginTop: 16 }}>
-            Spent by @{receipt.trader}
+            {`Spent by @${receipt.trader}`}
           </div>
         ) : null}
       </div>

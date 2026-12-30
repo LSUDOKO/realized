@@ -97,7 +97,7 @@ export function shareImage(slip: ReactNode): ImageResponse {
             marginTop: 28,
           }}
         >
-          Paper gains do not count.
+          Paper gains don&rsquo;t count.
         </div>
         <div style={{ fontSize: 28, color: "#dfe5ff", marginTop: 24 }}>
           Profit is scored once it is spent.
