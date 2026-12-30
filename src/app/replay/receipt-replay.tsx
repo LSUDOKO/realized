@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { fmtUsd } from "@/domain/format";
 import { Art } from "@/ui/art";
-import { Btn, cx, Eyebrow, Line, Rule } from "@/ui/kit";
+import { Btn, cx, Line, Rule } from "@/ui/kit";
 import { replay, type Scenario, scenarios } from "./model";
 
 const pictures = [
@@ -50,16 +50,11 @@ export function ReceiptReplay() {
   }
   return (
     <>
-      <Eyebrow>Sample data · No wallet needed</Eyebrow>
-      <h1
-        className="mt-3 text-5xl tracking-tight sm:text-6xl"
-        style={{ fontFamily: "var(--font-display)" }}
-      >
-        Receipt replay
-      </h1>
+      <h1 className="display text-5xl sm:text-6xl">Receipt replay</h1>
       <p className="mt-3 max-w-2xl text-faded">
-        Trace one train ticket back to a WIF sale. These examples run the
-        scoring code locally. They never move money or change the leaderboard.
+        Sample data, no wallet needed. Trace one train ticket back to a WIF
+        sale. These examples run the scoring code locally. They never move money
+        or change the leaderboard.
       </p>
       <fieldset
         className="my-6 flex flex-wrap gap-2"
@@ -88,9 +83,7 @@ export function ReceiptReplay() {
                   aria-current={i === index ? "step" : undefined}
                   className={cx(
                     "flex min-h-14 w-full items-center gap-3 rounded-xl px-3 text-left transition-colors",
-                    i === index
-                      ? "bg-accent/10 text-accent"
-                      : "hover:bg-white/5",
+                    i === index ? "bg-accent/10 text-accent" : "hover:bg-ink/5",
                   )}
                 >
                   <span className="num text-xs text-faded">0{i + 1}</span>
@@ -110,7 +103,7 @@ export function ReceiptReplay() {
           <div aria-live="polite" aria-atomic="true">
             <div className="flex items-center justify-between">
               <div>
-                <p className="num text-xs uppercase tracking-wider text-beam">
+                <p className="num text-sm text-faded">
                   Step {index + 1} / {frames.length}
                 </p>
                 <h2 className="mt-2 text-3xl">{current.title}</h2>

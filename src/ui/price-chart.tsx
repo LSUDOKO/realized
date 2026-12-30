@@ -66,7 +66,7 @@ function Toggle({
         "inline-flex items-center justify-center gap-1.5 min-h-11 rounded-lg px-2.5 text-xs font-semibold transition-colors",
         on
           ? "bg-accent/12 text-accent ring-1 ring-inset ring-accent/25"
-          : "text-faded hover:bg-white/8",
+          : "text-faded hover:bg-ink/5",
       )}
     >
       {children}
@@ -122,10 +122,10 @@ export function PriceChart({
         beam: color("--beam"),
         faded: color("--faded"),
       };
-      const grid = { color: "#acdfd01a", style: lib.LineStyle.Dotted };
+      const grid = { color: "#0b0e1c12", style: lib.LineStyle.Dotted };
       const cross = {
-        color: "#83efd099",
-        labelBackgroundColor: "#135744",
+        color: "#2436ff99",
+        labelBackgroundColor: "#2436ff",
       };
       const chart = lib.createChart(element, {
         autoSize: true,
@@ -142,8 +142,8 @@ export function PriceChart({
           vertLine: cross,
           horzLine: cross,
         },
-        rightPriceScale: { borderColor: "#97cbbd2e" },
-        timeScale: { borderColor: "#97cbbd2e", timeVisible: true },
+        rightPriceScale: { borderColor: "#0b0e1c1f" },
+        timeScale: { borderColor: "#0b0e1c1f", timeVisible: true },
         // The page scrolls with one finger or a plain wheel.
         handleScale: { mouseWheel: false },
         handleScroll: { mouseWheel: false, vertTouchDrag: false },
@@ -163,8 +163,8 @@ export function PriceChart({
         Line: chart.addSeries(lib.LineSeries, line),
         Area: chart.addSeries(lib.AreaSeries, {
           lineColor: colors.accent,
-          topColor: "#3cd7a366",
-          bottomColor: "#3cd7a300",
+          topColor: "#2436ff40",
+          bottomColor: "#2436ff00",
           lineWidth: 2,
         }),
       };
@@ -188,12 +188,12 @@ export function PriceChart({
         volume: bottom,
         fast: chart.addSeries(lib.LineSeries, {
           ...thin,
-          color: "#ffd479",
+          color: "#c2410c",
           lineWidth: 1,
         }),
         slow: chart.addSeries(lib.LineSeries, {
           ...thin,
-          color: "#a8c9ff",
+          color: "#5b6478",
           lineWidth: 1,
         }),
         markers: SHAPES.map((name) => lib.createSeriesMarkers(price[name], [])),
@@ -381,7 +381,7 @@ export function PriceChart({
           <button
             type="button"
             onClick={() => parts?.chart.timeScale().fitContent()}
-            className="min-h-11 rounded-lg px-3 text-xs font-semibold text-faded hover:bg-white/8"
+            className="min-h-11 rounded-lg px-3 text-xs font-semibold text-faded hover:bg-ink/5"
           >
             Fit
           </button>
@@ -392,7 +392,7 @@ export function PriceChart({
                 ? document.exitFullscreen()
                 : frame.current?.requestFullscreen?.().catch(() => {})
             }
-            className="hidden min-h-11 rounded-lg px-3 text-xs font-semibold text-faded hover:bg-white/8 sm:block"
+            className="hidden min-h-11 rounded-lg px-3 text-xs font-semibold text-faded hover:bg-ink/5 sm:block"
           >
             Full screen
           </button>
@@ -424,8 +424,8 @@ export function PriceChart({
         <span>Vol {amount.format(shown.v)}</span>
         {averages ? (
           <>
-            <span className="text-[#ffd479]">MA {FAST}</span>
-            <span className="text-[#a8c9ff]">MA {SLOW}</span>
+            <span className="text-[#c2410c]">MA {FAST}</span>
+            <span className="text-[#5b6478]">MA {SLOW}</span>
           </>
         ) : null}
       </p>

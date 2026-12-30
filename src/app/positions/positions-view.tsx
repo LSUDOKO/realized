@@ -104,7 +104,7 @@ function Loaded({ wallet }: { wallet: string }) {
             className="border-line py-5 not-first:border-t sm:not-first:border-t-0 sm:not-first:border-l sm:not-first:pl-8"
           >
             <dt className="text-sm text-faded">{name}</dt>
-            <dd className={cx("num mt-1 text-3xl font-light", tone)}>
+            <dd className={cx("num mt-1 text-3xl font-medium", tone)}>
               {value}
             </dd>
           </div>

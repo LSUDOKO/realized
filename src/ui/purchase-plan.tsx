@@ -107,7 +107,7 @@ export function PurchasePlan({
       aria-label="Purchase planner"
       className="sheet sheet-lit mt-6 p-5 sm:p-7"
     >
-      <p className="num text-accent uppercase text-xs tracking-widest">
+      <p className="text-sm font-semibold text-accent">
         {sample ? "Sample balance" : "Private estimate"}
       </p>
       <h2 className="display mt-2 text-3xl">Before you spend</h2>

@@ -2,19 +2,34 @@
 
 ## Visual language
 
-Outfit sets the interface. GFS Didot gives the headlines contrast, while JetBrains Mono aligns prices and totals. All three fonts ship with their licenses in `public/fonts`. The brand mark in `src/app/icon.svg` is an R with a rising stroke. Use the same silhouette on the favicon and share images.
+One idea carries the brand: a paper gain is thrown away and a spent one leaves a receipt. So the app is white paper, black ink and one blue, with chrome for the things that hold value.
 
-Dark emerald surfaces use mint for actions and champagne for highlights. Keep positive and negative changes signed so price direction is clear without color. Use the tokens in `src/app/globals.css` and controls in `src/ui/kit.tsx`.
+| Token | Value | Use |
+|---|---|---|
+| `--accent`, `--glow` | `#2436ff` cobalt | Actions, links, the score, a rising price |
+| `--ink` | `#0b0e1c` | Text and the second button |
+| `--void`, `--panel` | `#f3f5fa`, `#ffffff` | The page and the paper on it |
+| `--raised` | `#e6eaf6` | Tracks and quiet fills |
+| `--down`, `--danger` | `#c4242f` | A falling price, a loss, an error |
+| `--beam` | `#b23a0e` | Demo and sandbox notices |
+
+There is no green. Rising is cobalt and falling is red, which also holds for most colour-blind readers, and every change carries its sign.
+
+Instrument Sans sets the interface and the headlines, tight and heavy at large sizes. JetBrains Mono sets prices and totals, so digits line up. Both ship with their licences in `public/fonts`.
+
+The mark in `src/app/icon.svg` is an R whose stem is torn off like a till receipt. The favicon, the 3D coins, the virtual card and the share images use the same outline.
 
 ## Art direction
 
-- **Hero.** A landscape virtual card in thick emerald glass with fine gold guilloche waves, a small chip and three orbiting Solana coins. Use a three-quarter view, mint caustics and a black studio background. Keep the silhouette clear at phone size. No account details or text.
-- **Objects.** Nine isolated sculptures in a three by three grid. Ascending candles, chip, coins, wallet, podium, receipt, shield, virtual card and target. Use consistent isometric projection, green glass and polished gold edges. Leave a black gutter around each object.
-- **Packaging.** Each object ships as a separate WebP under 50 KB. The larger 4:3 hero is eager. Screen blending drops the black background. Decorative images have empty alt text. Token badges use local icons from Dexscreener matched by full Solana mint address. Unknown tokens fall back to letters.
+- **Live scene.** `src/ui/scene.ts` draws two acts with three.js. In the hero a printed chart that says "Unrealized gain" crumples into a ball and a virtual card takes its place. In the four steps, coins, candles, the card and a receipt stand on a ring that turns as the page scrolls. Every frame depends only on time, scroll and pointer, so a film can step through the same code.
+- **When it runs.** The library loads after the page. A scene draws only while it is on screen and stops with it. Without WebGL, or when the visitor asks for less motion, a still render takes its place.
+- **Renders.** Ten objects in liquid chrome and cobalt glass, made with an image model, cut out to real transparency and kept under 80 KB each. They sit on any colour. They are decoration, so their alternative text is empty.
+- **Receipts.** White paper with a torn lower edge, cut with a CSS mask.
+- **Token badges** use local icons matched by full Solana mint address. Unknown tokens fall back to letters.
 
 ## Interaction
 
-The hero tilts toward the pointer over moving SVG curves. The four-step guide changes pictures when the visitor selects a step. The calculator uses the cost basis and attribution modules without persisting anything. Receipts appear as glass panels. Reduced motion disables decorative movement. Keep touch and keyboard paths independent of hover.
+On a wide screen the four steps are a tall section: scrolling moves from step to step, and choosing a step scrolls to it. On a phone, or with reduced motion, the same list works as a plain accordion. The calculator uses the cost basis and attribution modules and stores nothing. Keyboard and touch never depend on hover.
 
 ## Charts
 
@@ -49,4 +64,4 @@ Keyboard reachable, visible focus, labels on every input, text contrast of at le
 
 ## The share image
 
-1200 by 630. One lit receipt on the dark ground: the amount large, "paid by $TICKER +212%", the category, the date, the Realized mark. It carries no merchant name unless the trader turned that on, and never a card detail.
+1200 by 630. A white receipt on the brand blue: the amount large, "paid by $TICKER +212%", the category, the date and the Realized mark. It carries no merchant name unless the trader turned that on, and never a card detail.

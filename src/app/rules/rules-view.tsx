@@ -217,9 +217,9 @@ function NewRule({ wallet }: { wallet: string }) {
                   setShare(template.share);
                 }}
                 className={cx(
-                  "rounded-xl border p-4 text-left text-xs transition-colors hover:bg-white/5",
+                  "rounded-xl border p-4 text-left text-xs transition-colors hover:bg-ink/5",
                   chosen
-                    ? "border-accent bg-glow/20 shadow-[0_0_24px_-8px_#36d6ac]"
+                    ? "border-accent bg-glow/8 shadow-[0_0_24px_-8px_#2436ff]"
                     : "border-line",
                 )}
               >

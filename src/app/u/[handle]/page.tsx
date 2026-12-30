@@ -59,7 +59,7 @@ async function Profile({ params }: Props) {
           eager
           className="floating absolute top-1/2 right-4 -mt-32 hidden h-64 w-64 md:block"
         />
-        <h1 className="num relative text-3xl font-light tracking-tight sm:text-5xl">
+        <h1 className="num relative text-3xl font-semibold tracking-tight sm:text-5xl">
           @{profile.handle}
           {profile.holder ? (
             <span className="ml-3 rounded-full border border-accent/60 px-3 align-middle text-accent text-sm font-normal">

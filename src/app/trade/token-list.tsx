@@ -400,7 +400,7 @@ export function TokenList() {
                           className={cx(
                             "inline-block rounded-md px-2 py-1",
                             token.change24h === null || token.change24h === 0
-                              ? "bg-white/8"
+                              ? "bg-ink/5"
                               : token.change24h > 0
                                 ? "bg-up/12 text-up"
                                 : "bg-down/12 text-down",

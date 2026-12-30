@@ -68,7 +68,7 @@ function Step({
             stage === "done"
               ? "border-up bg-up text-void"
               : stage === "now"
-                ? "border-accent bg-glow text-white shadow-[0_0_18px_-2px_#36d6ac]"
+                ? "border-accent bg-glow text-white shadow-[0_0_18px_-2px_#2436ff]"
                 : "border-line",
           )}
         >
@@ -480,7 +480,7 @@ function LoadForm({
                 "mt-2 flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border p-3",
                 cardType === value
                   ? "border-accent/50 bg-accent/5"
-                  : "border-line hover:bg-white/5",
+                  : "border-line hover:bg-ink/5",
               )}
             >
               <input

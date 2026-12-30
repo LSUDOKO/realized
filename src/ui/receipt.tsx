@@ -48,14 +48,14 @@ export function ReceiptSlip({
             )}
           </Heading>
           <time
-            className="num shrink-0 text-xs text-[#caded4]"
+            className="num shrink-0 text-xs text-faded"
             dateTime={new Date(receipt.occurredAt).toISOString()}
           >
             {fmtDate(receipt.occurredAt)}
           </time>
         </div>
         {receipt.merchant ? (
-          <p className="num text-sm text-[#caded4]">{receipt.merchant}</p>
+          <p className="num text-sm text-faded">{receipt.merchant}</p>
         ) : null}
         <Rule />
         <Line label="Spent">{fmtUsd(receipt.amount)}</Line>
@@ -72,7 +72,7 @@ export function ReceiptSlip({
           {fmtUsd(receipt.spentProfit, { sign: true })}
         </Line>
         {receipt.trader ? (
-          <p className="mt-2 text-sm text-[#caded4]">
+          <p className="mt-2 text-sm text-faded">
             Spent by <span className="num text-ink">@{receipt.trader}</span>
           </p>
         ) : null}

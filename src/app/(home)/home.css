@@ -1,93 +1,116 @@
-.hero-scene {
+.hero {
   position: relative;
-  width: min(100%, 40rem);
-  margin: 0 auto;
-  mix-blend-mode: screen;
-  background: radial-gradient(ellipse closest-side, #145b4388, transparent);
+  display: grid;
+  background: linear-gradient(180deg, #dfe5ff, var(--void) 78%);
+  overflow: clip;
 }
 
-.hero-threads {
-  position: absolute;
-  top: -4%;
-  left: -24%;
-  width: 150%;
-  height: 120%;
-  pointer-events: none;
-}
-
-.hero-product {
-  mix-blend-mode: screen;
-}
-
-.hero-product .art {
-  mix-blend-mode: normal;
-  aspect-ratio: 4 / 3;
-  object-fit: contain;
+.hero-scene {
+  height: 21rem;
+  margin-inline: -1rem;
 }
 
 .hero-title {
-  font-size: clamp(3rem, min(16vw, 6.75rem), 6.75rem);
-  letter-spacing: -0.055em;
-  line-height: 1;
-  font-weight: 400;
+  font-size: clamp(3.4rem, 17vw, 6rem);
+  font-weight: 700;
+  letter-spacing: -0.065em;
+  line-height: 0.88;
 }
 
+/* The two words that matter are struck like a price that no longer holds. */
 .hero-title em {
-  padding-right: 0.08em;
-  font-family: var(--font-display, Georgia), serif;
-  letter-spacing: -0.055em;
-  background: linear-gradient(
-    112deg,
-    #9afad2 20%,
-    #fff2cf,
-    #edcd90,
-    #9afad2 80%
-  );
-  background-size: 230% 100%;
-  background-clip: text;
-  color: transparent;
+  position: relative;
+  font-style: normal;
+  color: var(--accent);
+  white-space: nowrap;
 }
 
 .hero-actions > * {
-  min-height: 3.2rem;
-  border-radius: 100px;
-  padding-inline: 1.4rem;
+  min-height: 3.35rem;
+  padding-inline: 1.6rem;
   font-size: 1rem;
 }
 
 @media (min-width: 56rem) {
+  .hero {
+    min-height: min(100svh, 56rem);
+    align-items: center;
+  }
   .hero-title {
-    font-size: clamp(4rem, 7.4vw, 6.3rem);
+    font-size: clamp(5rem, 10.2vw, 10.5rem);
+  }
+  .hero-scene {
+    position: absolute;
+    inset: 0 -5% 0 43%;
+    height: auto;
+    margin: 0;
   }
 }
 
-@media (max-width: 30rem) {
-  .hero-actions > * {
-    min-height: 2.875rem;
-    padding-inline: 0.85rem;
-    font-size: 0.85rem;
+.story {
+  background: var(--panel);
+  border-block: 1px solid var(--line);
+}
+
+.story-scene {
+  mask: linear-gradient(90deg, #0000, #000 12% 88%, #0000);
+}
+
+.story-stage {
+  display: grid;
+  align-items: center;
+  padding-block: 3rem;
+}
+
+.step-bar {
+  flex: none;
+  width: 1.5rem;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--raised);
+  transform: skewX(-24deg);
+  transition: background-color 0.3s;
+}
+
+.step-bar.on {
+  background: var(--accent);
+}
+
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+  .story {
+    height: 360vh;
+  }
+  .story-stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    padding-block: 5rem 1rem;
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .hero-title em {
-    animation: glint 10s ease-in-out infinite alternate;
-  }
-  .hero-threads {
-    animation: tide 10s ease-in-out infinite alternate;
-  }
+.finale {
+  position: relative;
+  overflow: clip;
+  background: var(--accent);
+  color: #fff;
 }
 
-@keyframes glint {
-  to {
-    background-position: 100% 0;
-  }
+.finale .display {
+  font-size: clamp(3.2rem, 10vw, 9rem);
+  font-weight: 700;
+  line-height: 0.9;
 }
 
-@keyframes tide {
-  to {
-    transform: translateY(4%) rotate(-8deg);
-  }
+.finale-go {
+  min-height: 3.35rem;
+  padding-inline: 1.6rem;
+  background: #fff;
+  color: var(--ink);
+}
+
+.finale-go:hover {
+  background: var(--ink);
+  color: #fff;
 }
 
 @media (forced-colors: active) {
