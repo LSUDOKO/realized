@@ -11,6 +11,11 @@ export const NAV: {
     label: "Trade",
   },
   {
+    icon: "M6 3l14 9-14 9Z",
+    href: "/try",
+    label: "Try it",
+  },
+  {
     icon: "M10 3a9 9 0 1 0 11 11H10zM14 2v8h8a9 9 0 0 0-8-8Z",
     href: "/positions",
     label: "Positions",

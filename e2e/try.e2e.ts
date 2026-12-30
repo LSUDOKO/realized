@@ -4,7 +4,11 @@ import { expectAccessible, shoot, test } from "./helpers";
 test("a visitor without a wallet runs the sandbox from sale to refund", async ({
   page,
 }, info) => {
-  await page.goto("/try");
+  await page.goto("/");
+  await page
+    .getByRole("link", { name: "Run a real sandbox virtual card" })
+    .click();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole("button", { name: "Run the sample trade" }).click();
   await expect(page.getByText("This trade never happened.")).toBeVisible();
@@ -27,6 +31,27 @@ test("a visitor without a wallet runs the sandbox from sale to refund", async ({
   await page.getByRole("button", { name: "Refund the purchase" }).click();
   await expect(page.getByText("so the credit is gone")).toBeVisible();
   await expect(page.getByText("0.00 USD", { exact: true })).toBeVisible();
+  // A finished step keeps a heading that says what happened.
+  for (const name of [
+    "Sample trade sold",
+    "Virtual card ordered",
+    "80.00 USD on the virtual card",
+    "30.00 USD spent",
+    "Purchase refunded",
+  ]) {
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+  }
+  // Filmed in one screen on a desktop.
+  if (info.project.name === "desktop") {
+    await page.setViewportSize({ width: 1440, height: 810 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const run = await page
+      .getByRole("list")
+      .first()
+      .locator("..")
+      .boundingBox();
+    expect(run && run.y + run.height).toBeLessThanOrEqual(810);
+  }
   await expectAccessible(page);
   await page.getByRole("button", { name: "Start again" }).click();
   await expect(

@@ -304,7 +304,7 @@ export async function readRun(
         console.error(`[sandbox run] ${describeError(error)}`);
         return null;
       });
-    if (payment?.status === "completed" && payment.cardId) {
+    if (payment?.status === "completed") {
       await loaded(deps.db, run.id, payment.cardId, payment.amount);
     }
   }
@@ -319,15 +319,16 @@ export async function completedRuns(deps: Pick<Deps, "db">): Promise<number> {
   return Number(row.n);
 }
 
+/** `cardId` may be missing when card.issued has named the virtual card already. */
 async function loaded(
   db: Deps["db"],
   runId: string,
-  cardId: string,
+  cardId: string | null,
   amount: Usd,
 ): Promise<void> {
   await db.query(
-    `UPDATE sandbox_runs SET state = 'loaded', vibed_card_id = $1, loaded_amount = $2
-     WHERE id = $3 AND state IN ('ordering', 'ordered', 'paying')`,
+    `UPDATE sandbox_runs SET state = 'loaded', vibed_card_id = COALESCE($1, vibed_card_id), loaded_amount = $2
+     WHERE id = $3 AND COALESCE($1, vibed_card_id) IS NOT NULL AND state IN ('ordering', 'ordered', 'paying')`,
     [cardId, amount, runId],
   );
 }
@@ -384,8 +385,26 @@ export async function recordRunEvent(
       ],
     );
     if (stored.length === 0) return "duplicate";
-    if (event.type === "payment.completed" && event.payment.cardId) {
+    if (event.type === "card.issued") {
+      // Later events may name nothing but the virtual card.
+      await tx.query(
+        "UPDATE sandbox_runs SET vibed_card_id = $1 WHERE id = $2 AND vibed_card_id IS NULL",
+        [event.cardId, run.id],
+      );
+    }
+    if (event.type === "payment.completed") {
       await loaded(tx, run.id, event.payment.cardId, event.payment.amount);
+    }
+    if (
+      event.type === "card.failed" ||
+      event.type === "payment.expired" ||
+      event.type === "payment.failed"
+    ) {
+      await tx.query(
+        `UPDATE sandbox_runs SET state = 'failed', updated_at = $1
+         WHERE id = $2 AND state IN ('ordering', 'ordered', 'paying')`,
+        [now, run.id],
+      );
     }
     const spent =
       event.type === "card.notice"

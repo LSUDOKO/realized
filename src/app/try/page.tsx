@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { describeError } from "@/server/log";
 import { getDeps } from "@/server/runtime";
 import { completedRuns, SAMPLE } from "@/server/sandbox-run";
-import { BtnLink, Note, PageTitle } from "@/ui/kit";
+import { BtnLink, Note } from "@/ui/kit";
 import { TryView } from "./try-view";
 
 export const metadata: Metadata = {
@@ -51,7 +51,7 @@ async function Run() {
         merchant={SAMPLE.merchant}
       />
       {completed ? (
-        <p className="mt-6 text-sm text-faded">
+        <p className="mt-4 text-sm text-faded">
           Completed sandbox runs so far: {completed}. They are tests, not
           traders, and count nowhere else.
         </p>
@@ -63,12 +63,15 @@ async function Run() {
 export default function TryPage() {
   return (
     <main>
-      <PageTitle
-        art="slab"
-        lead="The trade is a sample. The virtual card, its load, the purchase and the signed events come from Vibed’s sandbox. No wallet, no money."
-      >
-        See it work
-      </PageTitle>
+      {/* No tall title: the whole run fits on one screen. */}
+      <header className="mb-5">
+        <h1 className="display text-4xl">Run a real sandbox virtual card</h1>
+        <p className="mt-2 max-w-[90ch] text-sm text-faded">
+          The trade is a sample. The virtual card, its load, the purchase and
+          the signed events come from Vibed&rsquo;s sandbox. No wallet, no
+          money.
+        </p>
+      </header>
       <Suspense fallback={<p className="text-faded">Loading.</p>}>
         <Run />
       </Suspense>

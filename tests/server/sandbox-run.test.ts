@@ -160,6 +160,13 @@ describe("a run on Vibed's sandbox", () => {
     });
   });
 
+  it("ends when nobody pays and the payment expires", async () => {
+    const { id } = await startRun(w);
+    w.clock.advance(DAY);
+    await w.deliver();
+    expect((await readRun(w, id)).state).toBe("failed");
+  });
+
   it("lets a refused step be pressed again, and waits after a lost answer", async () => {
     const { id } = await startRun(w);
     const pay = vi.spyOn(w.sandbox, "payPayment");

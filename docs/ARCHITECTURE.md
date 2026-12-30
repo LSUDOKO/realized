@@ -199,7 +199,7 @@ With a `vbd_test_` key and real systems, `/api/config` says `sandbox: true`. Tra
 
 `/try` lets a visitor without a wallet watch the Cards API work. The trade is a sample: 100 USD of cost sold for 200. Then the server orders an online virtual card with `POST /payments`, the sandbox plays the customer who pays, and a sandbox purchase follows. The same webhook route checks the signature and hands the event to [the run](../src/server/sandbox-run.ts) before any other rule sees it. The credit comes from the amounts in those events and the ledger code above. The refund step is computed, because the sandbox has no route that makes one, and the page says so.
 
-`ordering → ordered → paying → loaded → buying → bought`, or `failed` when Vibed refuses the order.
+`ordering → ordered → paying → loaded → buying → bought`, or `failed` when Vibed refuses the order, ends the payment or cannot issue the virtual card.
 
 - Every press moves the run only from the state before it, so a second press does nothing. After a clear refusal the step can be pressed again. After a lost answer the run waits for its event.
 - A purchase completes only through its webhook. A load without news for 8 seconds is read from `GET /payments/{id}`, as for a real cash-out.
