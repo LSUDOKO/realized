@@ -122,10 +122,10 @@ export function PriceChart({
         beam: color("--beam"),
         faded: color("--faded"),
       };
-      const grid = { color: "#0b0e1c12", style: lib.LineStyle.Dotted };
+      const grid = { color: "#cfdcff1f", style: lib.LineStyle.Dotted };
       const cross = {
-        color: "#2436ff99",
-        labelBackgroundColor: "#2436ff",
+        color: "#8ed4ff99",
+        labelBackgroundColor: "#2a5cff",
       };
       const chart = lib.createChart(element, {
         autoSize: true,
@@ -142,8 +142,8 @@ export function PriceChart({
           vertLine: cross,
           horzLine: cross,
         },
-        rightPriceScale: { borderColor: "#0b0e1c1f" },
-        timeScale: { borderColor: "#0b0e1c1f", timeVisible: true },
+        rightPriceScale: { borderColor: "#cfdcff2e" },
+        timeScale: { borderColor: "#cfdcff2e", timeVisible: true },
         // The page scrolls with one finger or a plain wheel.
         handleScale: { mouseWheel: false },
         handleScroll: { mouseWheel: false, vertTouchDrag: false },
@@ -163,8 +163,8 @@ export function PriceChart({
         Line: chart.addSeries(lib.LineSeries, line),
         Area: chart.addSeries(lib.AreaSeries, {
           lineColor: colors.accent,
-          topColor: "#2436ff40",
-          bottomColor: "#2436ff00",
+          topColor: "#8ed4ff59",
+          bottomColor: "#8ed4ff00",
           lineWidth: 2,
         }),
       };
@@ -188,12 +188,12 @@ export function PriceChart({
         volume: bottom,
         fast: chart.addSeries(lib.LineSeries, {
           ...thin,
-          color: "#c2410c",
+          color: "#ffc794",
           lineWidth: 1,
         }),
         slow: chart.addSeries(lib.LineSeries, {
           ...thin,
-          color: "#5b6478",
+          color: "#b3c0f0",
           lineWidth: 1,
         }),
         markers: SHAPES.map((name) => lib.createSeriesMarkers(price[name], [])),
@@ -424,8 +424,8 @@ export function PriceChart({
         <span>Vol {amount.format(shown.v)}</span>
         {averages ? (
           <>
-            <span className="text-[#c2410c]">MA {FAST}</span>
-            <span className="text-[#5b6478]">MA {SLOW}</span>
+            <span className="text-[#ffc794]">MA {FAST}</span>
+            <span className="text-[#b3c0f0]">MA {SLOW}</span>
           </>
         ) : null}
       </p>

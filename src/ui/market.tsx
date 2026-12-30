@@ -73,7 +73,7 @@ export function Market({ mint }: { mint: string }) {
                 className="border-b border-line last:border-b-0 hover:bg-ink/5"
                 style={{
                   // The bar behind a row is its size next to the largest one.
-                  background: `linear-gradient(90deg, ${trade.side === "buy" ? "#2436ff17" : "#e0314317"} ${(trade.usd / deepest) * 100}%, transparent 0)`,
+                  background: `linear-gradient(90deg, ${trade.side === "buy" ? "#92e2ff2b" : "#ffa6b32b"} ${(trade.usd / deepest) * 100}%, transparent 0)`,
                 }}
               >
                 <td

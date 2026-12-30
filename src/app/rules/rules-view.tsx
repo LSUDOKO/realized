@@ -219,7 +219,7 @@ function NewRule({ wallet }: { wallet: string }) {
                 className={cx(
                   "rounded-xl border p-4 text-left text-xs transition-colors hover:bg-ink/5",
                   chosen
-                    ? "border-accent bg-glow/8 shadow-[0_0_24px_-8px_#2436ff]"
+                    ? "border-accent bg-accent/10 shadow-[0_0_24px_-8px_#5b9bff]"
                     : "border-line",
                 )}
               >

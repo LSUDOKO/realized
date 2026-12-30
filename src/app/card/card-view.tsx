@@ -499,7 +499,7 @@ function LiveCard({
                   <Logo className="h-7 w-7" />
                   Realized
                 </span>
-                <p className="num rounded-full bg-ink/40 px-3 py-1 text-xs">
+                <p className="num rounded-full bg-void/60 px-3 py-1 text-xs">
                   {frozen ? "Frozen" : "Switched on"}
                 </p>
               </div>

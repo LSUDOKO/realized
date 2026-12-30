@@ -65,7 +65,7 @@ function DemoDesk() {
   }
 
   return (
-    <div className="border-b border-line bg-panel/70 text-faded">
+    <div className="border-b border-line bg-void/50 text-faded">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 text-xs sm:px-6">
         <p>
           <span className="mr-2 font-semibold text-beam">Demo mode</span>{" "}
@@ -156,7 +156,7 @@ function NavList({ here }: { here: string | null }) {
       aria-label="Main"
       className="order-3 -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 [scrollbar-width:none] xl:order-none xl:mx-auto xl:w-auto xl:px-0"
     >
-      <div className="mx-auto flex w-max gap-1 rounded-full border border-line bg-panel/80 p-1">
+      <div className="mx-auto flex w-max gap-1 rounded-full p-1">
         {links.map((item) => {
           const current =
             here === item.href || here?.startsWith(`${item.href}/`);
@@ -168,7 +168,7 @@ function NavList({ here }: { here: string | null }) {
               className={cx(
                 "flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm transition-colors",
                 current
-                  ? "bg-accent text-white"
+                  ? "btn-glow"
                   : "text-faded hover:bg-ink/5 hover:text-ink",
               )}
             >
@@ -203,8 +203,8 @@ export function Header() {
   return (
     <>
       <DemoDesk />
-      <header className="z-20 xl:sticky xl:top-0 xl:bg-void/85 xl:backdrop-blur-lg">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-3 px-4 py-3 sm:px-6">
+      <header className="z-20 xl:sticky xl:top-3 xl:px-6 xl:pt-3">
+        <div className="mx-auto site-bar flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-3 px-4 py-3 sm:px-6">
           <Link
             href="/"
             className="flex min-h-11 items-center gap-2 text-xl font-semibold tracking-tight"

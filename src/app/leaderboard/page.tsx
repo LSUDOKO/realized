@@ -71,14 +71,14 @@ async function Board({ searchParams }: Props) {
             {board.rows.map((row) => (
               <tr
                 key={row.rank}
-                className="border-b border-line transition-colors hover:bg-glow/10"
+                className="border-b border-line transition-colors hover:bg-ink/5"
               >
                 <td className="num py-1">
                   <span
                     className={cx(
                       "flex h-8 w-8 items-center justify-center rounded-lg text-sm",
                       row.rank <= 3
-                        ? "bg-glow text-white shadow-[inset_0_1px_0_#ffffff80,0_0_18px_-4px_#2436ff]"
+                        ? "bg-glow text-white shadow-[inset_0_1px_0_#ffffff80,0_0_18px_-4px_#5b9bff]"
                         : "text-faded",
                     )}
                   >
