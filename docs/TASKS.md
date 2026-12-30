@@ -103,3 +103,6 @@ Read [DESIGN.md](DESIGN.md) and `.claude/skills/frontend-design/SKILL.md` before
 
 - [x] **32. Verify each WIF feed independently.** Keep the token list separate from candle, trade and holder results.
   Check: a partial failure leaves six successful checks visible. A failed refresh clears them.
+
+- [x] **33. Reconcile signed Vibed sandbox notices.** Use the history row ID when the signed notice has direction and amount but no transaction ID.
+  Check: test signature rejection, duplicate handling, missing and ambiguous matches, exact receipt attribution and top-up separation.

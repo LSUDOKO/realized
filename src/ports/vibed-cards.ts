@@ -200,6 +200,14 @@ export type VibedEvent = EventBase &
         refunded: Usd | null;
       }
     | {
+        type: "card.notice";
+        cardId: string;
+        clientRef: string | null;
+        amount: Usd;
+        merchant: string;
+        status: string;
+      }
+    | {
         type: "card.transaction";
         cardId: string;
         clientRef: string | null;

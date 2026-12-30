@@ -462,3 +462,65 @@ describe("POST /api/webhooks/vibed", () => {
     expect(await count(w, "loads")).toBe(1);
   });
 });
+
+it("reconciles signed sandbox notices to a real row without double counting a top-up or retry", async () => {
+  const w = await world();
+  const { vibedCardId } = await liveCard(w);
+  const send = (id: string, merchant: string, credit = false) => {
+    const { rawBody, headers } = signed({
+      id,
+      type: "card.transaction",
+      created_at: new Date(w.clock.now()).toISOString(),
+      livemode: false,
+      data: {
+        card_id: vibedCardId,
+        amount_usd: 30,
+        currency: "USD",
+        merchant,
+        status: "success",
+        is_credit: credit,
+      },
+    });
+    return handleVibedWebhook(w, rawBody, headers);
+  };
+  expect((await send("evt_first", "CAFE")).status).toBe(503);
+  await w.sandbox.simulateTransaction(vibedCardId, {
+    amount: parseUsd(30),
+    merchant: "CAFE",
+    outcome: "approved",
+  });
+  expect((await send("evt_first", "CAFE")).status).toBe(200);
+  expect((await send("evt_first", "CAFE")).body.duplicate).toBe(true);
+  expect((await send("evt_load", "Top up", true)).status).toBe(200);
+  await w.deliver();
+  expect(await count(w, "receipts")).toBe(1);
+  expect(await one(w.db, "SELECT remaining FROM loads")).toEqual({
+    remaining: parseUsd(70).toString(),
+  });
+});
+
+it("leaves ambiguous same-minute charges unscored", async () => {
+  const w = await world();
+  const { vibedCardId } = await liveCard(w);
+  for (let i = 0; i < 2; i++)
+    await w.sandbox.simulateTransaction(vibedCardId, {
+      amount: parseUsd(10),
+      merchant: "SHOP",
+      outcome: "approved",
+    });
+  const { rawBody, headers } = signed({
+    id: "evt_same",
+    type: "card.transaction",
+    created_at: new Date(w.clock.now()).toISOString(),
+    livemode: false,
+    data: {
+      card_id: vibedCardId,
+      amount_usd: 10,
+      merchant: "SHOP",
+      status: "success",
+      is_credit: false,
+    },
+  });
+  expect((await handleVibedWebhook(w, rawBody, headers)).status).toBe(503);
+  expect(await count(w, "receipts")).toBe(0);
+});
