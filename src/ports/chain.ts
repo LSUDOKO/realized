@@ -21,6 +21,8 @@ export interface Chain {
   tokenBalance(wallet: string, mint: string): Promise<TokenAmount>;
   /** The token balance changes of a signature, summed per owner and mint. */
   transaction(signature: string): Promise<TransactionStatus>;
+  /** Successful transactions an address took part in since a time, oldest first. */
+  signatures(address: string, since: number): Promise<string[]>;
 }
 
 export function changeFor(

@@ -5,6 +5,11 @@ export type Config = {
   production: boolean;
   /** Every outside system is a fake in this process. */
   fakes: boolean;
+  /**
+   * Real wallets and a real market, but a vbd_test_ Cards key. A payment would
+   * send real USDC for a test virtual card, so payments are refused.
+   */
+  sandbox: boolean;
   webhookSecret: string;
   sessionSecret: string;
   cronSecret: string;
@@ -29,6 +34,7 @@ export function readConfig(env: Env): Config {
       !fakes &&
       !env.VIBED_API_KEY?.startsWith("vbd_test_"),
     fakes,
+    sandbox: !fakes && env.VIBED_API_KEY?.startsWith("vbd_test_") === true,
     webhookSecret: env.VIBED_WEBHOOK_SECRET || (fakes ? "whsec_fake" : ""),
     sessionSecret:
       env.SESSION_SECRET || (fakes ? "fake-session-secret-for-local-use" : ""),

@@ -739,6 +739,52 @@ function PayPanel({
   );
 }
 
+/** Step two while the Cards key is a test key: nothing to pay, nothing to lose. */
+function SandboxStop({
+  sweep,
+  onDone,
+}: {
+  sweep: Sweep;
+  onDone: (error?: string) => void;
+}) {
+  const [working, setWorking] = useState(false);
+  if (sweep.state === "paying") {
+    return (
+      <Note>
+        Payments are off on this test site. Don&rsquo;t pay for this cash-out:
+        real USDC would buy a test virtual card. The USDC from the sale stays in
+        your wallet, and this payment expires by itself.
+      </Note>
+    );
+  }
+  if (sweep.state !== "sold") return null;
+  return (
+    <>
+      <Note>
+        Payments are off on this test site. The USDC from the sale is in your
+        wallet, and it stays there.
+      </Note>
+      <Btn
+        tone="glow"
+        className="mt-3 w-full"
+        disabled={working}
+        onClick={() => {
+          setWorking(true);
+          api(`/api/sweeps/${sweep.id}/keep`, {}).then(
+            () => onDone(),
+            (e) => {
+              setWorking(false);
+              onDone(messageOf(e));
+            },
+          );
+        }}
+      >
+        Keep the USDC
+      </Btn>
+    </>
+  );
+}
+
 const ENDS: Partial<Record<Sweep["state"], (sweep: Sweep) => string>> = {
   abandoned: () =>
     "This cash-out was cancelled before the sale. Nothing was sold and no money moved.",
@@ -763,7 +809,7 @@ function SweepSteps({
   sweepId: string;
   notice: string | null;
 }) {
-  const { signTransaction } = useWallet();
+  const { signTransaction, config } = useWallet();
   const { data, error, reload } = useLoad(`sweep:${wallet}:${sweepId}`, () =>
     api<{ sweep: Sweep; quote: CashOutQuote | null }>(`/api/sweeps/${sweepId}`),
   );
@@ -874,10 +920,11 @@ function SweepSteps({
         </Step>
 
         <Step number={2} title="Load your virtual card" stage={two}>
-          {sweep.state === "sold" && quote ? (
+          {config?.sandbox ? <SandboxStop sweep={sweep} onDone={done} /> : null}
+          {config && !config.sandbox && sweep.state === "sold" && quote ? (
             <LoadForm sweep={sweep} quote={quote} onDone={done} />
           ) : null}
-          {sweep.state === "paying" ? (
+          {config && !config.sandbox && sweep.state === "paying" ? (
             <PayPanel sweep={sweep} onDone={done} />
           ) : null}
           {sweep.state === "loading" ? (
@@ -894,8 +941,9 @@ function SweepSteps({
               </Line>
               <Line label="You paid">{exact(sweep.payAmount)} USDC</Line>
               <p className="mt-2 text-sm">
-                Done. The profit in this load scores when you spend it with the
-                virtual card.
+                {sweep.payer === "unverified"
+                  ? "Done. We found no USDC transfer from your wallet for this payment, so the load counts as outside money. You can spend it, and it adds nothing to your score."
+                  : "Done. The profit in this load scores when you spend it with the virtual card."}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <BtnLink href="/card">Go to your virtual card</BtnLink>

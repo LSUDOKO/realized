@@ -123,10 +123,14 @@ const MONTHS = [
 ];
 
 /** Always UTC, so the server's HTML and the browser's agree. */
-export function fmtDate(ms: number, detail: "date" | "time" = "date"): string {
+export function fmtDate(
+  ms: number,
+  detail: "date" | "time" | "clock" = "date",
+): string {
   const at = new Date(ms);
   const day = `${at.getUTCDate()} ${MONTHS[at.getUTCMonth()]} ${at.getUTCFullYear()}`;
   if (detail === "date") return day;
   const two = (n: number) => String(n).padStart(2, "0");
-  return `${day}, ${two(at.getUTCHours())}:${two(at.getUTCMinutes())} UTC`;
+  const clock = `${two(at.getUTCHours())}:${two(at.getUTCMinutes())} UTC`;
+  return detail === "clock" ? clock : `${day}, ${clock}`;
 }

@@ -117,13 +117,24 @@ export function createVibedTerminal(options: Options): VibedTerminal {
   });
   // Bound a single market GET, including reading the body. Never replay a
   // complete route, a sibling feed that already answered, or a signed POST.
-  async function marketGet(path: string) {
+  async function marketGet(path: string, patience = 3000) {
     for (let attempt = 0; ; attempt++) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 3000);
+      const timer = setTimeout(() => controller.abort(), patience);
+      const started = Date.now();
       try {
         return await call(path, { signal: controller.signal });
       } catch (error) {
+        const why =
+          error instanceof VibedError
+            ? `HTTP ${error.status}`
+            : controller.signal.aborted
+              ? "timeout"
+              : "no usable response";
+        // The route only: a query can hold what a visitor typed.
+        console.error(
+          `[Vibed Terminal] GET ${path.split("?")[0]} attempt ${attempt + 1}: ${why} after ${Date.now() - started} ms`,
+        );
         const transient =
           error instanceof VibedError
             ? [502, 503, 504].includes(error.status) &&
@@ -153,7 +164,9 @@ export function createVibedTerminal(options: Options): VibedTerminal {
       };
     },
     async tokens() {
-      return parseTokens(await marketGet("/terminal/tokens"));
+      // The slowest feed: good answers take up to 4 seconds. Pages show a kept
+      // list meanwhile (src/server/market.ts), so patience costs nobody a wait.
+      return parseTokens(await marketGet("/terminal/tokens", 5000));
     },
     async search(query: string) {
       return parseTokens(

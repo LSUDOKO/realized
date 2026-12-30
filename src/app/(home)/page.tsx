@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { type CSSProperties, Suspense } from "react";
-import { fmtPrice, fmtUsd } from "@/domain/format";
+import { fmtDate, fmtPrice, fmtUsd } from "@/domain/format";
 import type { Deps } from "@/server/deps";
 import { leaderboard } from "@/server/leaderboard";
 import { describeError } from "@/server/log";
+import { tokenList } from "@/server/market";
 import { latestSharedReceipts } from "@/server/profiles";
 import { getDeps } from "@/server/runtime";
 import { Art } from "@/ui/art";
@@ -82,18 +83,17 @@ function Down() {
 }
 
 async function Tape() {
-  const tokens =
-    (await attempt("tokens", (deps) => deps.terminal.tokens())) ?? [];
-  const shown = tokens.filter((token) => token.price !== null).slice(0, 12);
+  const list = await attempt("tokens", tokenList);
+  if (!list) return null;
+  const shown = list.tokens
+    .filter((token) => token.price !== null)
+    .slice(0, 12);
   if (shown.length < 4) return null;
   // Twice, so the strip can loop. It repeats the trade page, so it is hidden
   // from screen readers.
   return (
-    <div
-      aria-hidden="true"
-      className="bleed overflow-hidden border-y border-line bg-panel/70 py-3"
-    >
-      <div className="slide-by flex w-max">
+    <div className="bleed overflow-hidden border-y border-line bg-panel/70 py-3">
+      <div aria-hidden="true" className="slide-by flex w-max">
         {[...shown, ...shown].map((token, index) => (
           <span
             // biome-ignore lint/suspicious/noArrayIndexKey: the list is shown twice and never reorders
@@ -116,6 +116,9 @@ async function Tape() {
           </span>
         ))}
       </div>
+      <p className="mt-2 px-6 text-right text-xs text-faded">
+        Prices as of {fmtDate(list.asOf, "clock")}
+      </p>
     </div>
   );
 }

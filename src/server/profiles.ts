@@ -115,17 +115,18 @@ const RECEIPTS = `SELECT r.id, r.slug, r.transaction_id, r.user_id, r.category, 
     t.amount, t.refunded, t.spent_profit, t.merchant, t.occurred_at
   FROM receipts r JOIN card_transactions t ON t.id = r.transaction_id`;
 
-/** The token behind the largest draw of each purchase. */
+/** The token behind the largest draw of each purchase. None when outside money paid most. */
 async function paidByFor(
   db: Db,
   transactionIds: string[],
 ): Promise<Map<string, PaidBy>> {
   const found = new Map<string, PaidBy>();
+  const seen = new Set<string>();
   if (transactionIds.length === 0) return found;
   const rows = await db.query<{
     transaction_id: string;
-    symbol: string;
-    mint: string;
+    symbol: string | null;
+    mint: string | null;
     usdc_amount: string | null;
     token_amount: string | null;
     known_qty: string | null;
@@ -134,14 +135,16 @@ async function paidByFor(
     `SELECT a.transaction_id, s.symbol, s.mint, tr.usdc_amount, tr.token_amount, tr.known_qty, tr.known_cost
      FROM attributions a
      JOIN loads l ON l.id = a.load_id
-     JOIN sweeps s ON s.id = l.sweep_id
+     LEFT JOIN sweeps s ON s.id = l.sweep_id
      LEFT JOIN trades tr ON tr.id = s.sell_trade_id
      WHERE a.transaction_id = ANY($1::text[]) AND a.drawn > 0
      ORDER BY a.drawn DESC, a.seq`,
     [transactionIds],
   );
   for (const row of rows) {
-    if (found.has(row.transaction_id)) continue;
+    if (seen.has(row.transaction_id)) continue;
+    seen.add(row.transaction_id);
+    if (!row.symbol || !row.mint) continue;
     let multiple: number | null = null;
     const sold = BigInt(row.token_amount ?? 0);
     const known = BigInt(row.known_qty ?? 0);

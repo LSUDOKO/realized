@@ -1,21 +1,25 @@
+import { MINUTE } from "@/adapters/clock";
 import { verifyVibedSignature } from "@/adapters/vibed/signature";
 import { parseEvent, WireError } from "@/adapters/vibed/wire";
-import { loadFromSweep } from "@/domain/attribution";
+import { type Load, loadFromSweep, outsideLoad } from "@/domain/attribution";
 import type { CardState } from "@/domain/card-state";
 import { type LoadId, newLoadId, type SweepId } from "@/domain/ids";
 import type { Usd } from "@/domain/money";
 import type { SweepState } from "@/domain/sweep-state";
+import type { Chain } from "@/ports/chain";
 import type { Clock } from "@/ports/clock";
 import type { Db } from "@/ports/db";
 import type { Payment, VibedCards, VibedEvent } from "@/ports/vibed-cards";
 import type { Config } from "./config";
 import { applyCardTransaction } from "./ledger-store";
+import { checkPayer, type Payer } from "./payer";
 import { transitionCard, transitionSweep, tryTransition } from "./transitions";
 
 type WebhookDeps = {
   cards: Pick<VibedCards, "cardTransactions">;
   db: Db;
   clock: Clock;
+  chain: Chain;
   config: Pick<Config, "webhookSecret" | "production">;
 };
 
@@ -92,10 +96,18 @@ export async function handleVibedWebhook(
       event = {
         ...notice,
         type: "card.transaction",
-        transaction: matches[0],
+        transaction: {
+          ...matches[0],
+          purchaseId: matches[0].purchaseId ?? notice.purchaseId,
+        },
       };
     }
   }
+  // Also read before the transaction opens.
+  const payer =
+    event.type === "payment.completed"
+      ? await checkPayer(deps, event.payment.id)
+      : null;
   const now = deps.clock.now();
   const fresh = await deps.db.transaction(async (tx) => {
     const stored = await tx.query(
@@ -103,7 +115,7 @@ export async function handleVibedWebhook(
       [event.id, event.type === "unknown" ? event.rawType : event.type, now],
     );
     if (stored.length === 0) return false;
-    await applyEvent(tx, now, event);
+    await applyEvent(tx, now, event, payer);
     return true;
   });
   return {
@@ -121,6 +133,8 @@ type SweepRow = {
   sold_proceeds: string | null;
   realized_profit: string | null;
   sell_trade_id: string | null;
+  load_amount: string | null;
+  topup_event_id: string | null;
 };
 
 /** Our card for a Vibed card id, or for the sweep named in client_ref. */
@@ -150,14 +164,20 @@ async function findCard(
 
 async function sweepFor(tx: Db, payment: Payment): Promise<SweepRow | null> {
   const rows = await tx.query<SweepRow>(
-    `SELECT id, state, card_id, payment_purpose, sold_proceeds, realized_profit, sell_trade_id
+    `SELECT id, state, card_id, payment_purpose, sold_proceeds, realized_profit, sell_trade_id,
+            load_amount, topup_event_id
      FROM sweeps WHERE payment_id = $1 FOR UPDATE`,
     [payment.id],
   );
   return rows[0] ?? null;
 }
 
-async function applyEvent(tx: Db, now: number, event: VibedEvent) {
+async function applyEvent(
+  tx: Db,
+  now: number,
+  event: VibedEvent,
+  payer: Payer | null,
+) {
   switch (event.type) {
     case "card.issued": {
       const card = await findCard(tx, event.cardId, event.clientRef);
@@ -196,16 +216,19 @@ async function applyEvent(tx: Db, now: number, event: VibedEvent) {
       );
       return;
     }
+    case "topup.completed": {
+      const card = await findCard(tx, event.cardId, event.clientRef);
+      if (card) await topUpCompleted(tx, now, card.id, event);
+      return;
+    }
     case "payment.completed":
-      return paymentCompleted(tx, now, event.payment);
+      return paymentCompleted(tx, now, event.payment, payer);
     case "payment.failed":
     case "payment.expired":
     case "payment.underpaid":
       return paymentEnded(tx, now, event.type, event.payment);
     // A 3-D Secure code is shown live to the card's owner and never stored.
     case "card.otp":
-    // Realized loads cards only through payments, so these change nothing.
-    case "topup.completed":
     case "topup.failed":
     case "balance.low":
     case "test.ping":
@@ -217,12 +240,17 @@ async function applyEvent(tx: Db, now: number, event: VibedEvent) {
 /**
  * Applies a payment's status to its sweep. The webhook and the poll both
  * come through here, so whichever arrives first wins and the other is a
- * no-op.
+ * no-op. `payer` is checkPayer's answer for a completed payment.
  */
-export async function applyPayment(tx: Db, now: number, payment: Payment) {
+export async function applyPayment(
+  tx: Db,
+  now: number,
+  payment: Payment,
+  payer: Payer | null,
+) {
   switch (payment.status) {
     case "completed":
-      return paymentCompleted(tx, now, payment);
+      return paymentCompleted(tx, now, payment, payer);
     case "failed":
       return paymentEnded(tx, now, "payment.failed", payment);
     case "expired":
@@ -244,12 +272,30 @@ export async function applyPayment(tx: Db, now: number, payment: Payment) {
   }
 }
 
-async function paymentCompleted(tx: Db, now: number, payment: Payment) {
+async function paymentCompleted(
+  tx: Db,
+  now: number,
+  payment: Payment,
+  payer: Payer | null,
+) {
   const sweep = await sweepFor(tx, payment);
   if (!sweep?.card_id) return;
+  if (!payer || payer.state === "pending") {
+    // The money arrived but we can't say from whom yet. The tick asks again.
+    await tryTransition(() =>
+      transitionSweep(tx, now, sweep.id, "transfer_confirmed"),
+    );
+    await tx.query(
+      "UPDATE sweeps SET completion_seen_at = COALESCE(completion_seen_at, $1) WHERE id = $2",
+      [now, sweep.id],
+    );
+    return;
+  }
   const step = await tryTransition(() =>
     transitionSweep(tx, now, sweep.id, "payment_completed", {
       loaded_amount: payment.amount,
+      payer: payer.state,
+      payer_signature: payer.state === "verified" ? payer.signature : null,
     }),
   );
   if (step?.kind !== "moved") return;
@@ -262,6 +308,19 @@ async function paymentCompleted(tx: Db, now: number, payment: Payment) {
   }
   const cardId = sweep.card_id;
   await tryTransition(() => transitionCard(tx, now, cardId, "issued"));
+
+  if (payer.state === "unverified") {
+    return addLoad(
+      tx,
+      cardId,
+      outsideLoad({
+        id: newLoadId() as LoadId,
+        amount: payment.amount,
+        at: now,
+      }),
+      sweep.id,
+    );
+  }
 
   // A sell of a token below the liquidity floor loads the card with no profit.
   const sells = await tx.query<{ eligible: boolean }>(
@@ -277,9 +336,19 @@ async function paymentCompleted(tx: Db, now: number, payment: Payment) {
     soldProceeds: BigInt(sweep.sold_proceeds ?? 0) as Usd,
     at: now,
   });
+  await addLoad(tx, cardId, load, null);
+}
+
+/** `outsideRef` names what an outside load came from: an event or a cash-out. */
+async function addLoad(
+  tx: Db,
+  cardId: string,
+  load: Load,
+  outsideRef: string | null,
+) {
   await tx.query(
-    `INSERT INTO loads (id, card_id, sweep_id, amount, profit, remaining, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (sweep_id) DO NOTHING`,
+    `INSERT INTO loads (id, card_id, sweep_id, amount, profit, remaining, created_at, outside_ref)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING`,
     [
       load.id,
       cardId,
@@ -287,8 +356,53 @@ async function paymentCompleted(tx: Db, now: number, payment: Payment) {
       load.amount,
       load.profit,
       load.remaining,
-      now,
+      load.at,
+      outsideRef,
     ],
+  );
+}
+
+/** A cash-out's own notice arrives with its payment, not long after it. */
+const OWN_NOTICE = 10 * MINUTE;
+
+/**
+ * Money that reached the card without a cash-out is a load with no profit. It
+ * has to be known, or a later purchase would seem paid from profit alone.
+ */
+async function topUpCompleted(
+  tx: Db,
+  now: number,
+  cardId: string,
+  event: { id: string; amount: Usd | null; createdAt: number | null },
+) {
+  if (event.amount === null || event.amount <= 0n) {
+    console.error("[webhook] topup.completed has no amount");
+    return;
+  }
+  // GUESS (VIBED.md unknown 6): a cash-out's payment may send this event too,
+  // before or after payment.completed. client_ref can't tell them apart: a card
+  // keeps the reference of the cash-out that ordered it. So a cash-out of the
+  // same amount that is on its way or just landed takes one such event as its own.
+  const own = await tx.query(
+    `UPDATE sweeps SET topup_event_id = $1 WHERE id = (
+       SELECT id FROM sweeps
+       WHERE card_id = $2 AND topup_event_id IS NULL
+         AND COALESCE(loaded_amount, load_amount) = $3
+         AND (state IN ('paying', 'loading') OR (state = 'loaded' AND updated_at >= $4))
+       ORDER BY state = 'paying', created_at LIMIT 1 FOR UPDATE
+     ) RETURNING id`,
+    [event.id, cardId, event.amount, now - OWN_NOTICE],
+  );
+  if (own.length > 0) return;
+  await addLoad(
+    tx,
+    cardId,
+    outsideLoad({
+      id: newLoadId() as LoadId,
+      amount: event.amount,
+      at: Math.min(event.createdAt ?? now, now),
+    }),
+    event.id,
   );
 }
 
@@ -313,6 +427,25 @@ async function paymentEnded(
       failure: payment.error ?? type.replace("payment.", ""),
     }),
   );
+  // The top-up it took as its own was someone else's money after all.
+  if (
+    step?.kind === "moved" &&
+    event !== "card_cancelled" &&
+    sweep.topup_event_id &&
+    sweep.load_amount &&
+    sweep.card_id
+  ) {
+    await addLoad(
+      tx,
+      sweep.card_id,
+      outsideLoad({
+        id: newLoadId() as LoadId,
+        amount: BigInt(sweep.load_amount) as Usd,
+        at: now,
+      }),
+      sweep.topup_event_id,
+    );
+  }
   // A first card whose payment ended has no card behind it. Let the user order again.
   if (
     step?.kind === "moved" &&

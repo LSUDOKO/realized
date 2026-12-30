@@ -48,6 +48,8 @@ await check("/api/config", (data) => {
   console.log(
     "Simulation:",
     data.fakes,
+    "Test Cards key:",
+    data.sandbox,
     "Telegram configured:",
     data.telegram,
     "Token gate:",
@@ -66,10 +68,19 @@ await check("/api/public/receipts", (data) => Array.isArray(data.receipts));
 await check("/api/auth/me", (data) => data.wallet === null);
 await check("/api/card", (data) => Boolean(data.error), 401);
 await check("/api/portfolio", (data) => Boolean(data.error), 401);
-await check(
-  "/api/tokens",
-  (data) => list(data.tokens) && data.tokens.some(priced),
-);
+await check("/api/tokens", (data) => {
+  console.log(
+    "Token list age:",
+    `${Math.round((Date.now() - data.asOf) / 1000)} s`,
+    "Live feed failed:",
+    data.stale,
+  );
+  return (
+    list(data.tokens) &&
+    data.tokens.some(priced) &&
+    Number.isSafeInteger(data.asOf)
+  );
+});
 await check(
   "/api/tokens/search?q=WIF",
   (data) => list(data.tokens) && data.tokens.some(wif),

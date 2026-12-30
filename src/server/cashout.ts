@@ -14,6 +14,7 @@ import {
 import { requireWallet, type Session } from "./auth";
 import type { Deps } from "./deps";
 import { badRequest, HttpError } from "./http";
+import { checkPayer } from "./payer";
 import {
   buildTrade,
   type Settlement,
@@ -60,6 +61,7 @@ type SweepRow = {
   pay_signature: string | null;
   card_id: string | null;
   loaded_amount: string | null;
+  payer: SweepView["payer"];
   failure: string | null;
   created_at: string;
   pending_sell: string | null;
@@ -84,6 +86,11 @@ export type SweepView = {
   paymentExpiresAt: number | null;
   paySignature: string | null;
   loadedAmount: Usd | null;
+  /**
+   * Whether the trader's wallet sent this payment. "unverified" money loads
+   * the virtual card and never scores. Null before the load.
+   */
+  payer: "verified" | "unverified" | null;
   failure: string | null;
   createdAt: number;
   /** Only while a payment is waiting. Fetched fresh, never stored. */
@@ -113,6 +120,7 @@ function view(row: SweepRow, payment?: Payment): SweepView {
       row.payment_expires_at === null ? null : Number(row.payment_expires_at),
     paySignature: row.pay_signature,
     loadedAmount: usd(row.loaded_amount),
+    payer: row.payer,
     failure: row.failure,
     createdAt: Number(row.created_at),
     ...(payment && row.state === "paying"
@@ -354,6 +362,14 @@ export async function payForSweep(
   },
 ): Promise<SweepView> {
   const row = await ownSweep(deps.db, session, input.sweepId);
+  // Before the shortcut below, which would hand out an address to pay.
+  if (deps.config.sandbox) {
+    throw new HttpError(
+      409,
+      "sandbox_payments",
+      "Payments are off: this site uses Vibed’s test key, so your USDC would buy a test virtual card that can’t pay anywhere. The USDC from your sale stays in your wallet.",
+    );
+  }
   if (row.state === "paying" && row.payment_id) {
     const paymentId = row.payment_id;
     return view(row, await viaVibed(() => deps.cards.getPayment(paymentId)));
@@ -476,7 +492,7 @@ export async function recordTransfer(
 
 /** Asks Vibed where the payment is and moves the sweep to match. */
 export async function syncSweepPayment(
-  deps: Pick<Deps, "db" | "clock" | "cards">,
+  deps: Pick<Deps, "db" | "clock" | "cards" | "chain">,
   sweep: { id: string; state: string; payment_id: string | null },
 ): Promise<Payment | null> {
   if (
@@ -486,8 +502,10 @@ export async function syncSweepPayment(
     return null;
   }
   const payment = await deps.cards.getPayment(sweep.payment_id);
+  const payer =
+    payment.status === "completed" ? await checkPayer(deps, payment.id) : null;
   await deps.db.transaction((tx) =>
-    applyPayment(tx, deps.clock.now(), payment),
+    applyPayment(tx, deps.clock.now(), payment, payer),
   );
   return payment;
 }
@@ -504,7 +522,10 @@ export async function refreshSweep(
     row = await ownSweep(deps.db, session, row.id);
   }
   const payment = await viaVibed(() => syncSweepPayment(deps, row));
-  return view(await ownSweep(deps.db, session, row.id), payment ?? undefined);
+  row = await ownSweep(deps.db, session, row.id);
+  // On a test key nobody may be shown where to send real USDC.
+  if (deps.config.sandbox) return { ...view(row), payAddress: null };
+  return view(row, payment ?? undefined);
 }
 
 /** The trader keeps the USDC from the sale. Nothing goes on the card. */
@@ -538,7 +559,9 @@ export async function listSweeps(
     `${SWEEPS} WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 50`,
     [session.userId],
   );
-  return rows.map((row) => view(row));
+  return rows.map((row) =>
+    deps.config.sandbox ? { ...view(row), payAddress: null } : view(row),
+  );
 }
 
 /**

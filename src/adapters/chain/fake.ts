@@ -96,4 +96,14 @@ export class FakeChain implements Chain {
   async transaction(signature: string): Promise<TransactionStatus> {
     return this.transactions.get(signature) ?? { status: "pending" };
   }
+
+  async signatures(address: string, since: number): Promise<string[]> {
+    return [...this.transactions].flatMap(([signature, seen]) =>
+      seen.status === "confirmed" &&
+      (seen.blockTime ?? 0) >= since &&
+      seen.changes.some((change) => change.owner === address)
+        ? [signature]
+        : [],
+    );
+  }
 }

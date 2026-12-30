@@ -10,6 +10,7 @@ import { FakeTerminal } from "@/adapters/vibed/fake-terminal";
 import { createVibedTerminal } from "@/adapters/vibed/terminal-http";
 import { newCardId, newSweepId, newUserId } from "@/domain/ids";
 import { parseUsd } from "@/domain/money";
+import { USDC } from "@/domain/tokens";
 import { type Config, readConfig } from "@/server/config";
 import type { Deps } from "@/server/deps";
 import { handleVibedWebhook, type WebhookResult } from "@/server/webhook";
@@ -37,6 +38,7 @@ export type World = Deps & {
   notifier: FakeNotifier;
   vibed: FakeVibed;
   market: FakeTerminal;
+  cards: ReturnType<typeof createVibedCards>;
   sandbox: ReturnType<typeof createVibedCards>;
   /** Every webhook result since the last call to deliver(). */
   results: WebhookResult[];
@@ -59,7 +61,14 @@ export async function world(config: Partial<Config> = {}): Promise<World> {
     vibed,
     market,
     cards,
-    sandbox: cards,
+    sandbox: {
+      ...cards,
+      /** The trader's wallet sends the USDC on Solana, then Vibed sees it. */
+      async payPayment(id) {
+        await sendUsdc(deps, id);
+        await cards.payPayment(id);
+      },
+    },
     terminal: createVibedTerminal({
       terminalKey: market.terminalKey,
       fetch: market.fetch,
@@ -78,6 +87,35 @@ export async function world(config: Partial<Config> = {}): Promise<World> {
     );
   });
   return deps;
+}
+
+/** A confirmed transfer for a payment: from the trader's wallet, unless told. */
+export async function sendUsdc(
+  w: Pick<World, "db" | "chain">,
+  paymentId: string,
+  change: { from?: string; to?: string; amount?: bigint } = {},
+): Promise<string> {
+  const row = await one<{
+    wallet: string;
+    pay_amount: string;
+    pay_address: string;
+  }>(
+    w.db,
+    "SELECT wallet, pay_amount, pay_address FROM sweeps WHERE payment_id = $1",
+    [paymentId],
+  );
+  const from = change.from ?? row.wallet;
+  const amount = change.amount ?? BigInt(row.pay_amount);
+  const held = w.chain.balanceOf(from, USDC.mint);
+  if (held < amount) w.chain.setBalance(from, USDC.mint, amount);
+  return w.chain.confirm([
+    { owner: from, mint: USDC.mint, delta: -amount },
+    {
+      owner: change.to ?? row.pay_address,
+      mint: USDC.mint,
+      delta: amount,
+    },
+  ]);
 }
 
 export const WALLET = "Trader1111111111111111111111111111111111111";
@@ -151,8 +189,8 @@ export async function payingSweep(
   await w.db.query(
     `INSERT INTO sweeps (id, user_id, wallet, mint, symbol, decimals, state, sell_amount,
        sold_proceeds, realized_profit, payment_id, payment_purpose, load_amount, pay_amount,
-       card_id, sell_trade_id, created_at, updated_at)
-     VALUES ($1, $2, $3, 'Mint', 'WIF', 6, 'paying', 1, $4, $5, $6, $7, $8, $9, $10, $11, 0, 0)`,
+       pay_address, card_id, sell_trade_id, created_at, updated_at)
+     VALUES ($1, $2, $3, 'Mint', 'WIF', 6, 'paying', 1, $4, $5, $6, $7, $8, $9, $10, $11, $12, 0, 0)`,
     [
       sweepId,
       userId,
@@ -163,6 +201,7 @@ export async function payingSweep(
       options.topUpOf ? "topup" : "card",
       amount,
       payment.payAmount,
+      payment.payAddress,
       cardId,
       tradeId,
     ],
@@ -199,7 +238,6 @@ export async function spender(
   const { FAKE_TOKENS, fakeSign } = await import(
     "@/adapters/vibed/fake-terminal"
   );
-  const { USDC } = await import("@/domain/tokens");
   const trading = await import("@/server/trading");
   const cashout = await import("@/server/cashout");
   const cards = await import("@/server/cards");

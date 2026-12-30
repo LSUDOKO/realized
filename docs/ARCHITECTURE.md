@@ -75,13 +75,14 @@ Every outside system sits behind an interface in `src/ports/`. Each has a real a
 | `trades` | Every trade we submitted: wallet, mint, side, token amount, USDC amount, fee, signature. Amounts come from the confirmed transaction |
 | `positions` | Per wallet and mint: quantity with known cost, and that cost. Derived from `trades` |
 | `cards` | Our id, the Vibed card id, type, state, last 4 |
-| `sweeps` | One cash-out: state, sell trade, realized profit, Vibed payment id, pay signature, loaded amount |
-| `loads` | Money that reached a card: amount, `profit_share`, amount not yet spent |
+| `sweeps` | One cash-out: state, sell trade, realized profit, Vibed payment id, loaded amount, and whether the trader's wallet paid (`payer`, `payer_signature`) |
+| `loads` | Money that reached a card: amount, `profit_share`, amount not yet spent. `outside_ref` names what an outside load came from |
 | `card_transactions` | One row per Vibed transaction id: amount, status, merchant, date |
 | `attributions` | Which load paid for which purchase, and how much of it was profit |
 | `receipts` | A purchase's public slug, what it may show, whether it is shared |
 | `rules` | Position, trigger, share to sell, state |
 | `webhook_events` | Every event id we accepted, so each is applied once |
+| `market_snapshots` | The last good token list and its time. For display only |
 | `submissions` | Every signed trade, stored `pending` before it is sent, until the chain confirms it. A trade Vibed refuses is removed |
 | `auth_nonces` | One row per sign-in attempt: the nonce, its wallet and when it was used |
 | `rate_limits` | How often one client or trader called in the current window. The key is a keyed hash or a user id, never an address. The tick deletes rows after a day |
@@ -105,9 +106,13 @@ This section is the single definition of profit and spend. Change it here first,
 
 **Loads.** When a sweep's payment completes, add a load of the amount that reached the card with `profit_share = realized_profit / sold_proceeds`, between 0 and 1. A load that did not come from a sweep has `profit_share = 0`. So does a load from a sweep whose sell was not eligible.
 
+**Outside money.** A `topup.completed` event that belongs to no cash-out adds a load with no profit, at the time of the event. It takes its turn in the queue like any other load, so later purchases are not credited to profit too early. Vibed may also send that event for a cash-out's own payment. A cash-out of the same amount on the same virtual card, on its way or landed in the last 10 minutes, takes one such event as its own. If that cash-out then fails, the event becomes outside money after all.
+
+**Payer.** A load inherits its sale's profit only when the trader's own wallet paid for it. Vibed says that a payment arrived and not from whom, so Realized looks for the transfer on Solana: a confirmed transaction the wallet took part in, in which the wallet lost at least the exact payment amount in USDC and the payment address gained at least that much. One transfer pays for one cash-out. The cash-out stays `loading` while the answer is open. After 2 minutes without such a transfer, or 10 minutes without an answer from the RPC, the load is recorded as outside money.
+
 **Loads.** In storage a load keeps `profit = amount × profit_share` in micro-dollars, never more than the sweep's realized profit.
 
-**Purchases.** An approved purchase draws from the card's loads, oldest first. For each draw, `spent_profit += drawn × profit_share`. A purchase larger than every load pays the rest with money we never saw arrive, which adds `0`. A refund puts the money back on the same loads, newest draw first, and removes that spent profit. That unseen money goes back first. A refund that names no purchase starts at the newest purchase. A decline changes nothing.
+**Purchases.** An approved purchase draws from the card's loads, oldest first. For each draw, `spent_profit += drawn × profit_share`. A purchase larger than every load pays the rest with money we never saw arrive, which adds `0`. A refund puts the money back on the same loads, newest draw first, and removes that spent profit. That unseen money goes back first. A refund that names a purchase we know reverses that purchase. Any other refund starts at the newest purchase. `card_transactions.refund_match` records which of the two happened. A decline changes nothing.
 
 **Leaderboard.** A trader's score is the sum of `spent_profit` over their purchases, for the week and for all time. The week starts on Monday at 00:00 UTC and a purchase belongs to the week it happened in. A refund lowers the score of the week of its purchase. Ties go to the trader whose first counted purchase is older. A trader with a private profile is ranked without a name.
 
@@ -115,7 +120,7 @@ This section is the single definition of profit and spend. Change it here first,
 
 **Weekly recap.** The leaderboard's numbers for one trader and one finished or running week. Its tokens come only from receipts the trader shared.
 
-**Receipt.** A purchase is "paid by" the token of the sweep behind the largest draw. The gain shown is that sweep's sell price over its average cost. It is rounded down to two decimals.
+**Receipt.** A purchase is "paid by" the token of the sweep behind the largest draw. When outside money is the largest draw, the receipt names no token. The gain shown is that sweep's sell price over its average cost. It is rounded down to two decimals.
 
 ## Sweep states
 
@@ -158,7 +163,7 @@ A completion can arrive while the browser still shows `paying`. Both the webhook
 - A fired rule sends one alert with a link to a pre-filled cash-out. The trader signs. Nothing sells on its own.
 - A rule moves `active → fired → done`. It is `done` once its cash-out has sold. The trader can cancel it, or arm a fired rule again.
 - The alert goes to Telegram when the trader has saved a chat, and always shows in the app. A Telegram failure does not stop a rule from firing.
-- The tick also settles trades the chain confirmed late, polls open payments and cards waiting to switch on, and closes cash-outs nobody came back to. Each step runs even if another fails.
+- The tick also settles trades the chain confirmed late, polls open payments and cards waiting to switch on, and closes cash-outs nobody came back to. Its last step refreshes the token list that pages show. Each step runs even if another fails.
 - "Copy exits" copies a public trader's rule shapes (trigger multiple and share) onto the follower's own positions. It never copies amounts or entries.
 
 ## Sign-in
@@ -169,7 +174,7 @@ Sign-In With Solana: the server issues a one-time nonce, the wallet signs the me
 
 `POST /api/webhooks/vibed` reads the raw body, checks `X-Vibed-Signature` in constant time, rejects test events unless the Vibed key is a `vbd_test_` key, inserts the event id into `webhook_events`, and only then applies it. An event id seen before returns `200` and does nothing. The id and the changes commit in one transaction, so an event that fails to apply is stored nowhere and Vibed's retry applies it.
 
-Realized loads a card only through a payment, so a load is created on `payment.completed` and nowhere else. `topup.completed` is stored and changes nothing. `card.otp` is acknowledged and its code is stored nowhere. An event for a card or payment that is not ours returns `200`.
+A cash-out's load is created on `payment.completed` once the payer is known. When it is not known yet, the event is stored, the cash-out moves to `loading` and the tick finishes it. A `topup.completed` that belongs to no cash-out adds outside money. The network is always read before the database transaction opens. `card.otp` is acknowledged and its code is stored nowhere. An event for a card or payment that is not ours returns `200`.
 
 ## Limits and safe answers
 
@@ -179,6 +184,16 @@ Realized loads a card only through a payment, so a load is created on `payment.c
 - Logs carry the names and codes of errors. Text from Vibed, a parser or the database is dropped or masked, because it can repeat a card number or a key.
 - A real server refuses to start with a missing or short secret, or an `NEXT_PUBLIC_APP_URL` that is not https.
 
+## The token list
+
+The terminal's token list takes 2 to 4 seconds and sometimes fails. The tick stores it every minute, and so does any page read that reaches the terminal. A page answers with the stored list when it is under 2 minutes old. Otherwise it asks the terminal, waits at most 2.5 seconds, and falls back to the stored list marked `stale`. After an hour the stored list is not used. Pages always print the time of the prices.
+
+Only `/api/tokens` and the strip on the home page read it. Quotes, exit rules, liquidity eligibility and settlement always ask the terminal or the chain, and `/api/status` reports the live feed.
+
+## Test Cards key
+
+With a `vbd_test_` key and real systems, `/api/config` says `sandbox: true`. Trading is real then, and a virtual card is not. The virtual card and cash-out pages carry a notice, the server refuses to create a payment, and no answer carries a payment address. Selling and keeping the USDC still works. The local demo on the fakes is not affected.
+
 ## Token gate
 
 When `TOKEN_MINT` is set, wallets holding at least `TOKEN_MIN_HOLD` unlock more than two exit rules and a holder mark on their profile. When it is unset, everyone has everything. The balance is read from the chain when it is needed and is not stored. A failed balance read returns zero. Set a positive threshold in base units before enabling the gate. A missing, malformed or zero threshold keeps everyone on the free tier while the mint is configured. Rules that are cancelled or done don't count towards the two.
@@ -187,6 +202,8 @@ When `TOKEN_MINT` is set, wallets holding at least `TOKEN_MIN_HOLD` unlock more 
 
 | Boundary | Behavior and recovery | Regression coverage |
 | --- | --- | --- |
+| Token list | A failed live read answers with the last good list, its time and a `stale` flag. Each failed attempt logs the route, the status or timeout, and how long it took. | [Market snapshot](../tests/server/market.test.ts) |
+| Payer lookup | An RPC outage leaves the cash-out in `loading` for up to 10 minutes. After that the load carries no profit. Check the RPC, then the wallet's transfers, before correcting a load by hand. | [Webhook tests](../tests/server/webhook.test.ts) |
 | Public market read | A transient 502, 503 or 504 can trigger one retry unless the provider specifies a delay. The retry policy excludes trades and payments. Check provider credentials, quota and wire format before assuming there are no trades. | [Market routes](../tests/server/market-routes.test.ts) |
 | Lost submit response | Recheck the tracked signature on Solana. After three minutes pending, settlement can mark it unconfirmed. Check the chain before asking for another signature. | [Lost answers](../tests/server/lost-answers.test.ts) |
 | Concurrent scheduler runs | Each tick checks pending signatures, open payments and activating virtual cards in batches of up to 100 per category. A failure in one step leaves the other steps running. Inspect the error names in the tick result. | [Overlap](../tests/server/overlap.test.ts) |

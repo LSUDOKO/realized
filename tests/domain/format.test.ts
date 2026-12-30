@@ -101,6 +101,7 @@ describe("shortWallet and fmtDate", () => {
     const at = Date.UTC(2026, 11, 27, 14, 5, 9);
     expect(fmtDate(at)).toBe("27 Dec 2026");
     expect(fmtDate(at, "time")).toBe("27 Dec 2026, 14:05 UTC");
+    expect(fmtDate(at, "clock")).toBe("14:05 UTC");
     expect(fmtDate(Date.UTC(2027, 0, 3, 0, 0), "time")).toBe(
       "3 Jan 2027, 00:00 UTC",
     );

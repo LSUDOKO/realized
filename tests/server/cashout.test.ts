@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HOUR, MINUTE } from "@/adapters/clock";
 import { FAKE_TOKENS, fakeSign } from "@/adapters/vibed/fake-terminal";
 import { parseTokenDecimal, parseUsd } from "@/domain/money";
@@ -78,6 +78,41 @@ describe("cash-out", () => {
       w.db,
       "SELECT id, state, vibed_card_id, last4 FROM cards ORDER BY created_at DESC",
     );
+
+  it("on a test Cards key, sells and keeps the USDC but creates no payment", async () => {
+    const sweep = await sold();
+    const site = { ...w, config: { ...w.config, sandbox: true } };
+    const createPayment = vi.spyOn(w.cards, "createPayment");
+    const input = {
+      sweepId: sweep.id,
+      loadAmount: parseUsd(100).toString(),
+      phone: PHONE,
+    };
+    await expect(payForSweep(site, session, input)).rejects.toMatchObject({
+      status: 409,
+      code: "sandbox_payments",
+    });
+    expect(createPayment).not.toHaveBeenCalled();
+    expect((await keepSweep(site, session, sweep.id)).state).toBe("kept");
+  });
+
+  it("on a test Cards key, never shows an address a payment already has", async () => {
+    const sweep = await sold();
+    const input = {
+      sweepId: sweep.id,
+      loadAmount: parseUsd(100).toString(),
+      phone: PHONE,
+    };
+    expect((await payForSweep(w, session, input)).payAddress).toBeTruthy();
+    const site = { ...w, config: { ...w.config, sandbox: true } };
+    await expect(payForSweep(site, session, input)).rejects.toMatchObject({
+      code: "sandbox_payments",
+    });
+    const seen = await refreshSweep(site, session, sweep.id);
+    expect(seen).toMatchObject({ state: "paying", payAddress: null });
+    expect(seen.pay).toBeUndefined();
+    expect((await listSweeps(site, session))[0].payAddress).toBeNull();
+  });
 
   it("walks the whole path: sell, pay, load, switch on, spend", async () => {
     const started = await startSweep(w, session, {

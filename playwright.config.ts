@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-const PORT = 3200;
+const PORT = Number(process.env.PW_PORT) || 3200;
 const URL = `http://localhost:${PORT}`;
 
 /**
