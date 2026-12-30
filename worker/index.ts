@@ -1,11 +1,16 @@
 import handler from "vinext/server/fetch-handler";
+import { part } from "./range";
 
 type Env = { NEXT_PUBLIC_APP_URL: string; CRON_SECRET: string };
 type Context = Parameters<typeof handler.fetch>[2];
 
 export default {
-  fetch(request: Request, env: Env, ctx: Context) {
-    return handler.fetch(request, env, ctx);
+  async fetch(request: Request, env: Env, ctx: Context) {
+    const answer = await handler.fetch(request, env, ctx);
+    const range = request.headers.get("range");
+    return range && new URL(request.url).pathname === "/film.mp4"
+      ? part(answer, range)
+      : answer;
   },
 
   /** Every minute. Goes through the same guarded route as any other caller. */
