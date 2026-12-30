@@ -5,6 +5,7 @@ import type { Deps } from "./deps";
 import { HttpError } from "./http";
 import { deleteOldLimits } from "./limits";
 import { describeError } from "./log";
+import { refreshTokenList } from "./market";
 import { checkRules } from "./rules";
 import { settleSubmission } from "./trading";
 
@@ -21,7 +22,8 @@ export type TickResult = {
 /**
  * Everything that has to happen without a browser open: settle trades the
  * chain confirmed late, poll open payments and cards waiting to switch on,
- * close cash-outs nobody came back to, and check exit rules.
+ * close cash-outs nobody came back to, check exit rules, and keep the token
+ * list that pages show when the live feed is slow.
  * Each step runs even if another fails.
  */
 export async function runTick(deps: Deps): Promise<TickResult> {
@@ -111,6 +113,11 @@ export async function runTick(deps: Deps): Promise<TickResult> {
 
   await step("rules", async () => {
     result.fired = await checkRules(deps);
+  });
+
+  // Last, so a slow feed never delays a step that moves money.
+  await step("market", async () => {
+    await refreshTokenList(deps);
   });
 
   return result;

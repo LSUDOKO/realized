@@ -146,10 +146,18 @@ export async function applyCardTransaction(
   const amount = (row.amount < 0n ? -row.amount : row.amount) as Usd;
   const occurredAt = row.date ?? now;
   const before = await loadLedger(tx, card.id);
+  // A reference we can't place would drop the refund and leave the score too
+  // high, so it falls back to the rule for a refund that names no purchase.
+  const purchaseId =
+    kind === "refund" &&
+    before.purchases.some((purchase) => purchase.id === row.purchaseId)
+      ? (row.purchaseId as string)
+      : undefined;
   const inserted = await tx.query(
     `INSERT INTO card_transactions
-       (id, card_id, kind, amount, status, merchant, decline_reason, occurred_at, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       (id, card_id, kind, amount, status, merchant, decline_reason, occurred_at, created_at,
+        refund_of, refund_match)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
      ON CONFLICT (id) DO NOTHING RETURNING id`,
     [
       row.id,
@@ -161,6 +169,8 @@ export async function applyCardTransaction(
       row.declineReason,
       occurredAt,
       now,
+      kind === "refund" ? row.purchaseId : null,
+      kind === "refund" ? (purchaseId ? "reference" : "newest_purchase") : null,
     ],
   );
   if (inserted.length === 0) return false;
@@ -169,7 +179,7 @@ export async function applyCardTransaction(
   const event: LedgerEvent =
     kind === "purchase"
       ? { kind: "purchase", id: row.id, amount, at: occurredAt }
-      : { kind: "refund", id: row.id, amount };
+      : { kind: "refund", id: row.id, amount, purchaseId };
   await saveLedger(tx, before, apply(before, event));
 
   if (kind === "purchase") {

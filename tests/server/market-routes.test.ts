@@ -9,6 +9,8 @@ import { GET as search } from "@/app/api/tokens/search/route";
 const upstream = vi.fn<typeof fetch>();
 vi.mock("@/server/runtime", () => ({
   getDeps: () => ({
+    db: { query: async () => [] },
+    clock: { now: () => 0 },
     terminal: createVibedTerminal({ terminalKey: "test", fetch: upstream }),
   }),
 }));
@@ -176,7 +178,7 @@ it("aborts stalled market reads and caps attempts", async () => {
         }),
     );
     const answer = list(request, undefined);
-    await vi.advanceTimersByTimeAsync(6500);
+    await vi.advanceTimersByTimeAsync(10_500);
     expect(upstream).toHaveBeenCalledTimes(2);
     expect((await answer).status).toBe(502);
   } finally {

@@ -36,6 +36,8 @@ type Transaction = {
   status: "success" | "declined";
   declineReason: string | null;
   date: number;
+  /** The purchase a refund is for. */
+  original?: string;
 };
 
 type Card = {
@@ -241,7 +243,11 @@ export class FakeVibed {
   }
 
   // GUESS (VIBED.md unknown 2): a refund is a new transaction with a positive amount.
-  refund(cardId: string, input: { amount: Usd; merchant: string }): string {
+  // `of` names its purchase, as Vibed might.
+  refund(
+    cardId: string,
+    input: { amount: Usd; merchant: string; of?: string },
+  ): string {
     const card = this.card(cardId);
     card.balance = addUsd(card.balance, input.amount);
     return this.record(card, {
@@ -249,6 +255,7 @@ export class FakeVibed {
       amount: input.amount,
       status: "success",
       declineReason: null,
+      original: input.of,
     });
   }
 
@@ -911,5 +918,6 @@ function transactionJson(row: Transaction): Json {
     status: row.status,
     decline_reason: row.declineReason,
     date: new Date(row.date).toISOString(),
+    ...(row.original ? { original_transaction_id: row.original } : {}),
   };
 }

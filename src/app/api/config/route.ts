@@ -6,6 +6,7 @@ export const GET = route(async () => {
   const { config, clock } = await getDeps();
   return {
     fakes: config.fakes,
+    sandbox: config.sandbox,
     tokenGate: config.tokenMint !== null,
     minLiquidity: config.minLiquidity,
     telegram: Boolean(process.env.TELEGRAM_BOT_TOKEN),

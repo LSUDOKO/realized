@@ -27,6 +27,8 @@ type Signer = {
 
 export type AppConfig = {
   fakes: boolean;
+  /** The Cards key is a test key, so payments are off. */
+  sandbox: boolean;
   tokenGate: boolean;
   telegram: boolean;
   /** Micro-dollars. Profit from a token below this does not score. */

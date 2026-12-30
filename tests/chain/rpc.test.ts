@@ -29,6 +29,33 @@ function chainWith(answer: (method: string, params: unknown[]) => string) {
 }
 
 describe("the Solana RPC chain adapter", () => {
+  it("lists an address's successful signatures since a time, oldest first", async () => {
+    const { chain, calls } = chainWith(() =>
+      JSON.stringify({
+        result: [
+          { signature: "new", err: null, blockTime: 300 },
+          {
+            signature: "failed",
+            err: { InstructionError: [] },
+            blockTime: 250,
+          },
+          { signature: "timeless", err: null, blockTime: null },
+          { signature: "first", err: null, blockTime: 200 },
+          { signature: "old", err: null, blockTime: 100 },
+        ],
+      }),
+    );
+    expect(await chain.signatures(WALLET, 200_000)).toEqual([
+      "first",
+      "timeless",
+      "new",
+    ]);
+    expect(calls[0]).toEqual({
+      method: "getSignaturesForAddress",
+      params: [WALLET, { limit: 100, commitment: "confirmed" }],
+    });
+  });
+
   it("reads a buy: USDC out and tokens in, for the wallet only", async () => {
     const { chain, calls } = chainWith(() => fixture("transaction-buy"));
     const status = await chain.transaction("5UxFixtureSignature");

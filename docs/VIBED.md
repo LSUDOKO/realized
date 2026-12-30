@@ -51,16 +51,19 @@ Test keys work on every card route with a fake 1,000 USD balance. Extra routes: 
 Settle each one with a real response before trusting it, and write the answer here. Until then the fake holds a guess, marked `GUESS` in a comment.
 
 1. Verified in the Vibed sandbox on 30 December 2026. Signed `card.transaction` notices use positive amounts with `is_credit`, `merchant`, `status` and no row ID. History rows have signed amounts and stable IDs. For linked virtual cards, require a unique fresh history match by direction, amount, description, status and timestamp within one minute. If stale, missing or ambiguous, return 503 without consuming the event. Review unresolved events manually. A top-up credit is separate from a refund. Legacy row-shaped events remain supported. Confirm live-mode parity before switching credentials.
-2. Whether a refund arrives as a new transaction id or as a change to the old one.
+2. Whether a refund arrives as a new transaction id or as a change to the old one, and whether it names its purchase. The contract shows no such field. The guess is a new id. If one of `original_transaction_id`, `refunded_transaction_id`, `parent_transaction_id` or `purchase_id` is there, in the event or in the history row, the refund reverses that purchase. Otherwise it starts at the newest one, and the row says `refund_match = 'newest_purchase'`. The sandbox has no route that makes a refund.
 3. Whether the sandbox has any terminal support. The guess is no: terminal calls are live.
 4. Rate limits on any route.
 5. Whether `payment.completed` data carries the amount that reached the card. The guess is `amount_usd`.
-6. Whether a load made through a payment also sends `topup.completed`. The guess is no: only `payment.completed`.
+6. Whether a load made through a payment also sends `topup.completed`, and in which order. The code works either way: a cash-out takes one event of its own amount as its own. The cost of the guess is that a real outside top-up of exactly the same amount, within 10 minutes of a cash-out, is missed. Whether the event carries `amount_usd` is a guess too. An event without an amount is logged and adds nothing.
 7. The JSON shape of an error body. The guess is `{ "error": "CODE", "message": "…" }`. The adapter also reads `{ "error": { "code", "message" } }`.
 8. Whether `GET /pricing` has `topup_min_usd` and `first_topup_min_usd` at the top level. The guess is yes. The parser falls back to the documented 9 and 10.
 9. Whether a purchase has the same id in the `card.transaction` event and in `GET /cards/{id}/transactions`. Until that is known, a purchase becomes a receipt only through its webhook. Reading the list too would count it twice if the ids differ.
 10. How often and for how long Vibed sends a webhook again after an error.
 11. Whether `transaction` from `/terminal/build` is base64 with the trader's signature first. The guess is yes. `src/domain/transaction.ts` reads that signature to follow a trade whose answer is lost. If the guess is wrong, a trade is recorded only after `/terminal/submit` answers. Check it with the first real trade: the row in `submissions` must have the signature the explorer shows.
+
+12. Whether `pay_address` owns the USDC account that receives the payment, or is that account. The guess is that it owns it, because `solana_pay_url` needs an owner. The payer check reads the owner's balance change. If the guess is wrong, every real payment ends as `payer = 'unverified'` with no profit. Check it with the first live payment.
+13. Who paid. Neither the payment nor its event names the sender. Realized reads the transfer from Solana instead. A payment from an exchange or another wallet therefore loads the virtual card and never scores.
 
 The guesses live in two files: `src/adapters/vibed/wire.ts` reads them and `src/adapters/vibed/fake-server.ts` writes them.
 

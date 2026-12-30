@@ -1,8 +1,18 @@
 import { createHmac } from "node:crypto";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MINUTE } from "@/adapters/clock";
 import { parseUsd } from "@/domain/money";
+import { USDC } from "@/domain/tokens";
+import { runTick } from "@/server/tick";
 import { handleVibedWebhook } from "@/server/webhook";
-import { one, payingSweep, type World, world } from "./helpers";
+import {
+  one,
+  payingSweep,
+  sendUsdc,
+  WALLET,
+  type World,
+  world,
+} from "./helpers";
 
 function signed(
   body: object,
@@ -523,4 +533,405 @@ it("leaves ambiguous same-minute charges unscored", async () => {
   });
   expect((await handleVibedWebhook(w, rawBody, headers)).status).toBe(503);
   expect(await count(w, "receipts")).toBe(0);
+});
+
+describe("money that did not come from a cash-out", () => {
+  let w: World;
+  beforeEach(async () => {
+    w = await world();
+  });
+  let sent = 0;
+  const topUp = (cardId: string, usd: number | null, id = `evt_t${++sent}`) => {
+    const { rawBody, headers } = signed({
+      id,
+      type: "topup.completed",
+      created_at: new Date(w.clock.now()).toISOString(),
+      livemode: false,
+      data: { card_id: cardId, client_ref: null, amount_usd: usd },
+    });
+    return handleVibedWebhook(w, rawBody, headers);
+  };
+  const spend = async (cardId: string, usd: number) => {
+    w.clock.advance(1000);
+    await w.sandbox.simulateTransaction(cardId, {
+      amount: parseUsd(usd),
+      merchant: "SHOP",
+      outcome: "approved",
+    });
+    await w.deliver();
+  };
+  const loads = () =>
+    w.db.query<{ sweep_id: string | null; amount: string; profit: string }>(
+      "SELECT sweep_id, amount, profit FROM loads ORDER BY created_at, id",
+    );
+  const credited = async () =>
+    BigInt(
+      (
+        await one<{ total: string }>(
+          w.db,
+          "SELECT SUM(spent_profit) AS total FROM card_transactions",
+        )
+      ).total,
+    );
+
+  it("a $5 outside top-up is drawn in its turn and adds no score", async () => {
+    const first = await liveCard(w);
+    await spend(first.vibedCardId, 100);
+    expect(await credited()).toBe(parseUsd(40));
+
+    // $5 from somewhere else, then a cash-out that is all profit.
+    w.clock.advance(MINUTE);
+    await topUp(first.vibedCardId, 5);
+    w.clock.advance(MINUTE);
+    const second = await payingSweep(w, {
+      userId: first.userId,
+      amount: 50,
+      proceeds: 50,
+      profit: 50,
+      topUpOf: first,
+    });
+    await w.sandbox.payPayment(second.payment.id);
+    await w.deliver();
+    expect(await loads()).toEqual([
+      {
+        sweep_id: first.sweepId,
+        amount: parseUsd(100).toString(),
+        profit: parseUsd(40).toString(),
+      },
+      { sweep_id: null, amount: parseUsd(5).toString(), profit: "0" },
+      {
+        sweep_id: second.sweepId,
+        amount: parseUsd(50).toString(),
+        profit: parseUsd(50).toString(),
+      },
+    ]);
+
+    // $10 spent: the outside $5 went first, so only $5 of it was profit.
+    await spend(first.vibedCardId, 10);
+    expect(await credited()).toBe(parseUsd(45));
+  });
+
+  it("records an outside top-up once, however often the event comes", async () => {
+    const { vibedCardId } = await liveCard(w);
+    expect((await topUp(vibedCardId, 5, "evt_same")).body).toEqual({
+      ok: true,
+    });
+    expect((await topUp(vibedCardId, 5, "evt_same")).body.duplicate).toBe(true);
+    expect(await count(w, "loads")).toBe(2);
+    await topUp(vibedCardId, 5, "evt_other");
+    expect(await count(w, "loads")).toBe(3);
+  });
+
+  it("takes one same-sized event as the cash-out's own, and counts the next", async () => {
+    // Vibed may send topup.completed for the payment itself. liveCard loaded 100.
+    const { vibedCardId } = await liveCard(w);
+    await topUp(vibedCardId, 100);
+    expect(await count(w, "loads")).toBe(1);
+    await topUp(vibedCardId, 100);
+    expect(await count(w, "loads")).toBe(2);
+  });
+
+  it("does the same when the event comes before payment.completed", async () => {
+    const first = await liveCard(w);
+    w.clock.advance(60 * MINUTE);
+    const second = await payingSweep(w, {
+      userId: first.userId,
+      amount: 50,
+      topUpOf: first,
+    });
+    await topUp(first.vibedCardId, 50);
+    expect(await count(w, "loads")).toBe(1);
+    await w.sandbox.payPayment(second.payment.id);
+    await w.deliver();
+    expect(await count(w, "loads")).toBe(2);
+  });
+
+  it("gives an event back as outside money when its cash-out never lands", async () => {
+    const first = await liveCard(w);
+    w.clock.advance(60 * MINUTE);
+    const second = await payingSweep(w, {
+      userId: first.userId,
+      amount: 50,
+      topUpOf: first,
+    });
+    await topUp(first.vibedCardId, 50);
+    w.vibed.refusePayment(second.payment.id);
+    await w.deliver();
+    expect((await loads())[1]).toEqual({
+      sweep_id: null,
+      amount: parseUsd(50).toString(),
+      profit: "0",
+    });
+  });
+
+  it("invents no amount for an event that has none", async () => {
+    const logs = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { vibedCardId } = await liveCard(w);
+    expect((await topUp(vibedCardId, null)).status).toBe(200);
+    expect(await count(w, "loads")).toBe(1);
+    expect(logs).toHaveBeenCalledOnce();
+    logs.mockRestore();
+  });
+});
+
+describe("a refund and its purchase", () => {
+  /** $30 at 40% profit, then $30 at 100%. */
+  async function twoPurchases(w: World) {
+    const first = await payingSweep(w, {
+      amount: 30,
+      proceeds: 30,
+      profit: 12,
+    });
+    await w.sandbox.payPayment(first.payment.id);
+    await w.deliver();
+    const { vibed_card_id: vibedCardId } = await one<{ vibed_card_id: string }>(
+      w.db,
+      "SELECT vibed_card_id FROM cards",
+    );
+    await w.sandbox.activate(vibedCardId);
+    w.clock.advance(MINUTE);
+    const second = await payingSweep(w, {
+      userId: first.userId,
+      amount: 30,
+      proceeds: 30,
+      profit: 30,
+      topUpOf: { cardId: first.cardId, vibedCardId },
+    });
+    await w.sandbox.payPayment(second.payment.id);
+    await w.deliver();
+    for (const merchant of ["OLDER", "NEWER"]) {
+      w.clock.advance(MINUTE);
+      await w.sandbox.simulateTransaction(vibedCardId, {
+        amount: parseUsd(30),
+        merchant,
+        outcome: "approved",
+      });
+      await w.deliver();
+    }
+    const { id } = await one<{ id: string }>(
+      w.db,
+      "SELECT id FROM card_transactions WHERE merchant = 'OLDER'",
+    );
+    return { vibedCardId, older: id };
+  }
+  const state = async (w: World) => ({
+    profit: Object.fromEntries(
+      (
+        await w.db.query<{ merchant: string; spent_profit: string }>(
+          "SELECT merchant, spent_profit FROM card_transactions WHERE kind = 'purchase'",
+        )
+      ).map((row) => [row.merchant, BigInt(row.spent_profit)]),
+    ),
+    refund: await one(
+      w.db,
+      "SELECT refund_of, refund_match FROM card_transactions WHERE kind = 'refund'",
+    ),
+  });
+
+  it("reverses the older purchase when the refund names it", async () => {
+    const w = await world();
+    const { vibedCardId, older } = await twoPurchases(w);
+    w.vibed.refund(vibedCardId, {
+      amount: parseUsd(30),
+      merchant: "OLDER",
+      of: older,
+    });
+    await w.deliver();
+    expect(await state(w)).toEqual({
+      profit: { OLDER: 0n, NEWER: parseUsd(30) },
+      refund: { refund_of: older, refund_match: "reference" },
+    });
+  });
+
+  it.each([
+    undefined,
+    "tx_unknown",
+  ])("falls back to the newest purchase and says so (reference: %s)", async (of) => {
+    const w = await world();
+    const { vibedCardId } = await twoPurchases(w);
+    w.vibed.refund(vibedCardId, {
+      amount: parseUsd(30),
+      merchant: "OLDER",
+      of,
+    });
+    await w.deliver();
+    expect(await state(w)).toEqual({
+      profit: { OLDER: parseUsd(12), NEWER: 0n },
+      refund: { refund_of: of ?? null, refund_match: "newest_purchase" },
+    });
+  });
+
+  it("keeps a reference that only the signed notice carries", async () => {
+    const w = await world();
+    const { vibedCardId, older } = await twoPurchases(w);
+    w.vibed.onWebhook(async () => {});
+    w.vibed.refund(vibedCardId, { amount: parseUsd(30), merchant: "OLDER" });
+    const { rawBody, headers } = signed({
+      id: "evt_refund",
+      type: "card.transaction",
+      created_at: new Date(w.clock.now()).toISOString(),
+      livemode: false,
+      data: {
+        card_id: vibedCardId,
+        amount_usd: 30,
+        merchant: "OLDER",
+        status: "success",
+        is_credit: true,
+        original_transaction_id: older,
+      },
+    });
+    expect((await handleVibedWebhook(w, rawBody, headers)).status).toBe(200);
+    expect((await state(w)).refund).toEqual({
+      refund_of: older,
+      refund_match: "reference",
+    });
+  });
+});
+
+describe("who paid for a load", () => {
+  let w: World;
+  beforeEach(async () => {
+    w = await world();
+  });
+  const load = () =>
+    one<{ sweep_id: string | null; amount: string; profit: string }>(
+      w.db,
+      "SELECT sweep_id, amount, profit FROM loads",
+    );
+  const sweep = () =>
+    one<{
+      state: string;
+      payer: string | null;
+      payer_signature: string | null;
+    }>(
+      w.db,
+      "SELECT state, payer, payer_signature FROM sweeps ORDER BY created_at DESC",
+    );
+  const OUTSIDE = {
+    sweep_id: null,
+    amount: parseUsd(100).toString(),
+    profit: "0",
+  };
+
+  it("inherits the sale's profit when the trader's wallet sent the USDC", async () => {
+    const { payment, sweepId } = await payingSweep(w);
+    const signature = await sendUsdc(w, payment.id);
+    await w.cards.payPayment(payment.id);
+    await w.deliver();
+    expect(await sweep()).toEqual({
+      state: "loaded",
+      payer: "verified",
+      payer_signature: signature,
+    });
+    expect(await load()).toMatchObject({
+      sweep_id: sweepId,
+      profit: parseUsd(40).toString(),
+    });
+  });
+
+  it.each([
+    ["another wallet paid", { from: "Friend" }],
+    ["the USDC went elsewhere", { to: "Elsewhere" }],
+    ["too little left the wallet", { amount: 1n }],
+  ])("is outside money when %s", async (_name, change) => {
+    const { payment } = await payingSweep(w);
+    await sendUsdc(w, payment.id, change);
+    await w.cards.payPayment(payment.id);
+    await w.deliver();
+    // The RPC may lag, so nothing is decided on the first look.
+    expect(await sweep()).toMatchObject({ state: "loading", payer: null });
+    expect(await count(w, "loads")).toBe(0);
+
+    w.clock.advance(MINUTE);
+    await runTick(w);
+    expect((await sweep()).state).toBe("loading");
+    w.clock.advance(MINUTE);
+    await runTick(w);
+    expect(await sweep()).toEqual({
+      state: "loaded",
+      payer: "unverified",
+      payer_signature: null,
+    });
+    expect(await load()).toEqual(OUTSIDE);
+    await runTick(w);
+    expect(await count(w, "loads")).toBe(1);
+  });
+
+  it("is outside money when the wallet only took part in someone else's transfer", async () => {
+    const { payment } = await payingSweep(w);
+    const amount = payment.payAmount as bigint;
+    w.chain.setBalance("Friend", USDC.mint, amount * 2n);
+    w.chain.confirm([
+      { owner: "Friend", mint: USDC.mint, delta: -amount - 1n },
+      { owner: payment.payAddress as string, mint: USDC.mint, delta: amount },
+      { owner: WALLET, mint: USDC.mint, delta: 1n },
+    ]);
+    await w.cards.payPayment(payment.id);
+    await w.deliver();
+    w.clock.advance(2 * MINUTE);
+    await runTick(w);
+    expect(await sweep()).toMatchObject({ payer: "unverified" });
+  });
+
+  it("finds a transfer the RPC shows late", async () => {
+    const { payment } = await payingSweep(w);
+    await w.cards.payPayment(payment.id);
+    await w.deliver();
+    expect(await count(w, "loads")).toBe(0);
+    await sendUsdc(w, payment.id);
+    w.clock.advance(MINUTE);
+    await runTick(w);
+    expect(await sweep()).toMatchObject({ state: "loaded", payer: "verified" });
+    expect((await load()).profit).toBe(parseUsd(40).toString());
+  });
+
+  it("waits out an RPC outage before it gives the profit up", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { payment } = await payingSweep(w);
+    await sendUsdc(w, payment.id);
+    const outage = vi
+      .spyOn(w.chain, "signatures")
+      .mockRejectedValue(new Error("no RPC"));
+    await w.cards.payPayment(payment.id);
+    await w.deliver();
+    w.clock.advance(5 * MINUTE);
+    await runTick(w);
+    expect((await sweep()).state).toBe("loading");
+    outage.mockRestore();
+    await runTick(w);
+    expect(await sweep()).toMatchObject({ state: "loaded", payer: "verified" });
+    vi.restoreAllMocks();
+  });
+
+  it("lets one transfer pay for one cash-out", async () => {
+    const first = await payingSweep(w);
+    const signature = await sendUsdc(w, first.payment.id);
+    await w.cards.payPayment(first.payment.id);
+    await w.deliver();
+    const card = await one<{ vibed_card_id: string }>(
+      w.db,
+      "SELECT vibed_card_id FROM cards",
+    );
+    const second = await payingSweep(w, {
+      userId: first.userId,
+      topUpOf: { cardId: first.cardId, vibedCardId: card.vibed_card_id },
+    });
+    // Should an address ever be reused, the old transfer must not count again.
+    await w.db.query(
+      "UPDATE sweeps SET pay_address = $1, pay_amount = $2 WHERE id = $3",
+      [first.payment.payAddress, second.payment.payAmount, second.sweepId],
+    );
+    await w.cards.payPayment(second.payment.id);
+    await w.deliver();
+    w.clock.advance(2 * MINUTE);
+    await runTick(w);
+    expect(
+      await w.db.query(
+        "SELECT payer, payer_signature FROM sweeps ORDER BY payer DESC",
+      ),
+    ).toEqual([
+      { payer: "verified", payer_signature: signature },
+      { payer: "unverified", payer_signature: null },
+    ]);
+  });
 });

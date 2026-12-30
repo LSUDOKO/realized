@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageTitle } from "@/ui/kit";
+import { SandboxNotice } from "@/ui/sandbox-notice";
 import { CardView } from "./card-view";
 
 export const metadata: Metadata = { title: "Virtual card" };
@@ -13,6 +14,7 @@ export default function CardPage() {
       >
         Virtual card
       </PageTitle>
+      <SandboxNotice />
       <CardView />
     </main>
   );

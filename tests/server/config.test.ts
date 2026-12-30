@@ -29,6 +29,17 @@ describe("readConfig", () => {
   });
 });
 
+describe("the sandbox flag", () => {
+  it("is a real site on a test key, never the demo on the fakes", () => {
+    const sandbox = (env: Record<string, string>) => readConfig(env).sandbox;
+    expect(sandbox({ VIBED_API_KEY: "vbd_test_abc" })).toBe(true);
+    expect(sandbox({ VIBED_API_KEY: "vbd_live_abc" })).toBe(false);
+    expect(
+      sandbox({ VIBED_API_KEY: "vbd_test_abc", REALIZED_FAKES: "1" }),
+    ).toBe(false);
+  });
+});
+
 describe("refusing Vibed's test events", () => {
   const real = { NODE_ENV: "production", REALIZED_FAKES: "" };
   it("follows the key, so a deployed sandbox hears its own webhooks", () => {

@@ -127,6 +127,7 @@ export type Sweep = {
   paymentExpiresAt: number | null;
   paySignature: string | null;
   loadedAmount: string | null;
+  payer: "verified" | "unverified" | null;
   failure: string | null;
   createdAt: number;
   pay?: { solanaPayUrl: string | null; checkoutUrl: string | null };

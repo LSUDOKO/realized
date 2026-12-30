@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { fmtPrice, fmtUsd, shortWallet } from "@/domain/format";
+import { fmtDate, fmtPrice, fmtUsd, shortWallet } from "@/domain/format";
 import { api } from "@/ui/api";
 import { Btn, BtnLink, cx, Note, PageTitle, Sheet } from "@/ui/kit";
 import { Spark } from "@/ui/spark";
@@ -132,7 +132,7 @@ export function TokenList() {
   const { data, error, loading, reload } = useLoad(
     searching ? `search:${query}` : "trending",
     () =>
-      api<{ tokens: Token[] }>(
+      api<{ tokens: Token[]; asOf?: number; stale?: boolean }>(
         searching
           ? `/api/tokens/search?q=${encodeURIComponent(query)}`
           : "/api/tokens",
@@ -278,6 +278,14 @@ export function TokenList() {
             </select>
           </div>
         </div>
+        {available.length > 0 && data?.asOf ? (
+          <p aria-live="polite" className="text-xs text-faded">
+            Prices as of {fmtDate(data.asOf, "clock")}
+            {data.stale
+              ? ". The live feed is not answering, so these are the last good prices."
+              : ""}
+          </p>
+        ) : null}
         {temporary && (
           <p aria-live="polite" className="text-sm text-beam">
             Browser storage is unavailable. Watchlist changes last until you

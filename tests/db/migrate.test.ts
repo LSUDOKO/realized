@@ -9,6 +9,7 @@ const TABLES = [
   "card_transactions",
   "cards",
   "loads",
+  "market_snapshots",
   "positions",
   "rate_limits",
   "receipts",

@@ -133,6 +133,22 @@ export function createRpcChain(options: Options): Chain {
         blockTime,
       };
     },
+
+    async signatures(address: string, since: number) {
+      const result = await rpc("getSignaturesForAddress", [
+        address,
+        { limit: 100, commitment: "confirmed" },
+      ]);
+      if (!Array.isArray(result)) throw new RpcError(-1, "Invalid signatures");
+      return result
+        .flatMap((entry): string[] => {
+          const row = dig(entry, []);
+          if (typeof row?.signature !== "string" || row.err) return [];
+          const at = typeof row.blockTime === "number" ? row.blockTime : null;
+          return at === null || at * 1000 >= since ? [row.signature] : [];
+        })
+        .reverse();
+    },
   };
 }
 

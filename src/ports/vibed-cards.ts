@@ -35,6 +35,8 @@ export type CardTransactionRow = {
   status: string;
   declineReason: string | null;
   date: number | null;
+  /** The purchase a refund gives money back for, when Vibed names it. */
+  purchaseId: string | null;
 };
 
 export type CardCode = {
@@ -206,6 +208,7 @@ export type VibedEvent = EventBase &
         amount: Usd;
         merchant: string;
         status: string;
+        purchaseId: string | null;
       }
     | {
         type: "card.transaction";

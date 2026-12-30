@@ -81,6 +81,8 @@ export async function devAction(
       }
       const next = ((token.price * BigInt(percent)) / 100n) as Price;
       fakes.market.setPrice(token.mint, priceToDecimal(next));
+      // The demo's price just jumped, so the kept list is wrong.
+      await deps.db.query("DELETE FROM market_snapshots");
       return { price: next };
     }
     case "clock": {
@@ -98,8 +100,9 @@ export async function devAction(
       const rows = await deps.db.query<{
         payment_id: string;
         pay_amount: string;
+        pay_address: string;
       }>(
-        "SELECT payment_id, pay_amount FROM sweeps WHERE id = $1 AND user_id = $2 AND state = 'paying'",
+        "SELECT payment_id, pay_amount, pay_address FROM sweeps WHERE id = $1 AND user_id = $2 AND state = 'paying'",
         [body.sweepId, session.userId],
       );
       if (!rows[0])
@@ -117,6 +120,7 @@ export async function devAction(
       }
       const signature = fakes.chain.confirm([
         { owner: session.wallet, mint: USDC.mint, delta: -amount },
+        { owner: rows[0].pay_address, mint: USDC.mint, delta: amount },
       ]);
       await fakes.sandbox.payPayment(rows[0].payment_id);
       await fakes.flush();

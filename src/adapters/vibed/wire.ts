@@ -108,6 +108,24 @@ export function parseCardDetails(value: unknown): CardDetails {
   };
 }
 
+// GUESS (VIBED.md unknown 2): the contract documents no reference from a refund
+// to its purchase. These are the usual names, read only if one is there.
+const PURCHASE_REFERENCES = [
+  "original_transaction_id",
+  "refunded_transaction_id",
+  "parent_transaction_id",
+  "purchase_id",
+];
+
+function purchaseReference(json: Json): string | null {
+  for (const key of PURCHASE_REFERENCES) {
+    const value = json[key];
+    if (typeof value === "number") return String(value);
+    if (typeof value === "string" && value !== "") return value;
+  }
+  return null;
+}
+
 export function parseTransactionRow(value: unknown): CardTransactionRow {
   const json = asObject(value, "transaction");
   const id = json.id;
@@ -121,6 +139,7 @@ export function parseTransactionRow(value: unknown): CardTransactionRow {
     status: optStr(json, "status") ?? "unknown",
     declineReason: optStr(json, "decline_reason"),
     date: optTime(json, "date"),
+    purchaseId: purchaseReference(json),
   };
 }
 
@@ -255,6 +274,7 @@ export function parseEvent(value: unknown): VibedEvent {
           amount: data.is_credit ? amount : (-amount as Usd),
           merchant: str(data, "merchant"),
           status,
+          purchaseId: purchaseReference(data),
         };
       }
       return {
