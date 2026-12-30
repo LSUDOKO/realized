@@ -202,9 +202,9 @@ function makeProps(font: string) {
       new THREE.MeshPhysicalMaterial({
         map: picture(1296, 800, (pen) => {
           const wash = pen.createLinearGradient(0, 0, 1296, 800);
-          wash.addColorStop(0, "#3346ff");
-          wash.addColorStop(0.5, "#1626ff");
-          wash.addColorStop(1, "#0a13b8");
+          wash.addColorStop(0, "#5fa0ff");
+          wash.addColorStop(0.45, "#2450ff");
+          wash.addColorStop(1, "#0f1fc4");
           pen.fillStyle = wash;
           pen.fillRect(0, 0, 1296, 800);
           pen.fillStyle = "#ffffff";
@@ -444,7 +444,7 @@ export type Scene = {
 export function openScene(
   canvas: HTMLCanvasElement,
   act: Act,
-  font = '"Instrument Sans", sans-serif',
+  font = "Outfit, sans-serif",
 ): Scene {
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -479,7 +479,7 @@ export function openScene(
       const k = inOut(span(t, 0.9, 2.1));
       crumple(k);
       const gone = out(span(t, 1.7, 3));
-      paper.scale.setScalar(mix(1.12, 0.62, k));
+      paper.scale.setScalar(mix(0.98, 0.6, k));
       paper.position.set(
         0.3 - 2 * gone,
         -1.55 * gone + p,
@@ -518,7 +518,7 @@ export function openScene(
       world.rotation.set(y * 0.05, x * 0.08, 0);
     };
   } else {
-    scene.fog = new THREE.Fog(0xffffff, 8, 15);
+    scene.fog = new THREE.Fog(0x0b2280, 8.5, 17);
     const ring = new THREE.Group();
     const things = [
       props.coins(),

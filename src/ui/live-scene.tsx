@@ -36,7 +36,7 @@ export function LiveScene({
     let gone = false;
     void Promise.all([
       import("./scene"),
-      document.fonts.load('600 20px "Instrument Sans"'),
+      document.fonts.load("600 20px Outfit"),
       document.fonts.load('500 20px "JetBrains Mono"'),
     ])
       .then(([{ openScene }]) => {

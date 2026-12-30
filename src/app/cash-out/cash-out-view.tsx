@@ -68,7 +68,7 @@ function Step({
             stage === "done"
               ? "border-up bg-up text-void"
               : stage === "now"
-                ? "border-accent bg-glow text-white shadow-[0_0_18px_-2px_#2436ff]"
+                ? "border-accent bg-glow text-white shadow-[0_0_18px_-2px_#5b9bff]"
                 : "border-line",
           )}
         >

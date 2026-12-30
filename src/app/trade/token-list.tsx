@@ -410,8 +410,8 @@ export function TokenList() {
                             token.change24h === null || token.change24h === 0
                               ? "bg-ink/5"
                               : token.change24h > 0
-                                ? "bg-up/12 text-up"
-                                : "bg-down/12 text-down",
+                                ? "bg-void/55 text-up"
+                                : "bg-void/55 text-down",
                           )}
                         >
                           {change(token.change24h)}

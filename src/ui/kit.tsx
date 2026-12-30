@@ -69,10 +69,9 @@ export function Line({
 const BUTTON =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 const TONES = {
-  ink: "bg-ink text-white transition-colors hover:bg-accent",
+  ink: "bg-ink text-void transition-colors hover:bg-accent",
   glow: "btn-glow",
-  quiet:
-    "border border-ink/25 bg-panel text-ink transition-colors hover:border-accent hover:bg-ink/5",
+  quiet: "btn-quiet",
 };
 
 export function Btn({

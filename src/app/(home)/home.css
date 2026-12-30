@@ -1,7 +1,6 @@
 .hero {
   position: relative;
   display: grid;
-  background: linear-gradient(180deg, #dfe5ff, var(--void) 78%);
   overflow: clip;
 }
 
@@ -12,16 +11,23 @@
 
 .hero-title {
   font-size: clamp(3.4rem, 17vw, 6rem);
-  font-weight: 700;
-  letter-spacing: -0.065em;
-  line-height: 0.88;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 0.94;
 }
 
 /* The two words that matter are struck like a price that no longer holds. */
 .hero-title em {
-  position: relative;
   font-style: normal;
   color: var(--accent);
+  background: linear-gradient(
+    180deg,
+    #e6f7ff 10%,
+    #8ed4ff 45%,
+    #3f8bff 72%,
+    #b9e6ff
+  );
+  background-clip: text;
   white-space: nowrap;
 }
 
@@ -37,18 +43,18 @@
     align-items: center;
   }
   .hero-title {
-    font-size: clamp(5rem, 10.2vw, 10.5rem);
+    font-size: clamp(4.4rem, 8.7vw, 9.2rem);
   }
   .hero-scene {
     position: absolute;
-    inset: 0 -5% 0 43%;
+    inset: 0 -6% 0 46%;
     height: auto;
     margin: 0;
   }
 }
 
 .story {
-  background: var(--panel);
+  background: linear-gradient(180deg, #050d3666, #050d3626);
   border-block: 1px solid var(--line);
 }
 
@@ -67,7 +73,7 @@
   width: 1.5rem;
   height: 4px;
   border-radius: 4px;
-  background: var(--raised);
+  background: #ffffff40;
   transform: skewX(-24deg);
   transition: background-color 0.3s;
 }
@@ -91,30 +97,34 @@
 .finale {
   position: relative;
   overflow: clip;
-  background: var(--accent);
+  background:
+    radial-gradient(70% 120% at 100% 20%, #4cc3ff, transparent 70%),
+    linear-gradient(115deg, #1330d6, #2a63ff);
   color: #fff;
 }
 
 .finale .display {
   font-size: clamp(3.2rem, 10vw, 9rem);
-  font-weight: 700;
-  line-height: 0.9;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.96;
 }
 
 .finale-go {
   min-height: 3.35rem;
   padding-inline: 1.6rem;
   background: #fff;
-  color: var(--ink);
+  color: var(--void);
 }
 
 .finale-go:hover {
-  background: var(--ink);
+  background: var(--void);
   color: #fff;
 }
 
 @media (forced-colors: active) {
   .hero-title em {
-    color: CanvasText;
+    background: none;
+    -webkit-text-fill-color: currentColor;
   }
 }

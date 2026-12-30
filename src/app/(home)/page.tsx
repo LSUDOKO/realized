@@ -92,7 +92,7 @@ async function Tape() {
   // Twice, so the strip can loop. It repeats the trade page, so it is hidden
   // from screen readers.
   return (
-    <div className="bleed overflow-hidden border-y border-line bg-panel/70 py-3">
+    <div className="bleed overflow-hidden border-y border-line bg-void/40 py-3">
       <div aria-hidden="true" className="slide-by flex w-max">
         {[...shown, ...shown].map((token, index) => (
           <span
@@ -212,7 +212,7 @@ function Hero() {
     <section className="hero bleed -mt-6 sm:-mt-8">
       <div className="mx-auto w-full max-w-7xl px-4 pt-10 pb-4 sm:px-6 min-[56rem]:py-16">
         <div className="relative z-10 min-[56rem]:max-w-[62%]">
-          <h1 className="hero-title arrive">
+          <h1 className="hero-title metal arrive">
             Paper gains
             <br />
             <em>don&rsquo;t count.</em>

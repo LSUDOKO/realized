@@ -2,20 +2,25 @@
 
 ## Visual language
 
-One idea carries the brand: a paper gain is thrown away and a spent one leaves a receipt. So the app is white paper, black ink and one blue, with chrome for the things that hold value.
+One idea carries the brand: a paper gain is thrown away and a spent one leaves a receipt. So the app is a room of blue light, with glass panels, chrome for the things that hold value, and one white object: paper.
 
 | Token | Value | Use |
 |---|---|---|
-| `--accent`, `--glow` | `#2436ff` cobalt | Actions, links, the score, a rising price |
-| `--ink` | `#0b0e1c` | Text and the second button |
-| `--void`, `--panel` | `#f3f5fa`, `#ffffff` | The page and the paper on it |
-| `--raised` | `#e6eaf6` | Tracks and quiet fills |
-| `--down`, `--danger` | `#c4242f` | A falling price, a loss, an error |
-| `--beam` | `#b23a0e` | Demo and sandbox notices |
+| `--void` | `#071243` midnight | The base of the page and text on white buttons |
+| `--panel`, `--raised` | `#0e1f63`, `#1a3086` | Solid fills, menus and tracks |
+| `--ink`, `--faded` | `#f6f8ff`, `#cdd8ff` | Text |
+| `--accent`, `--up` | `#a6ddff`, `#92e2ff` sky | Links, the score, a rising price |
+| `--glow` | `#2a5cff` | Filled surfaces under white text |
+| `--down`, `--danger` | `#ffa6b3`, `#ffa9b5` | A falling price, a loss, an error |
+| `--beam` | `#ffc794` | Demo and sandbox notices |
 
-There is no green. Rising is cobalt and falling is red, which also holds for most colour-blind readers, and every change carries its sign.
+The background is one fixed gradient from midnight to sky with a little noise, drawn in `body::before`. The noise hides the bands that a dark gradient shows on most screens. Panels (`.sheet`) are translucent, with a bright upper rim. Only the floating header blurs what passes under it, because a blur on every panel is slow on a phone.
 
-Instrument Sans sets the interface and the headlines, tight and heavy at large sizes. JetBrains Mono sets prices and totals, so digits line up. Both ship with their licences in `public/fonts`.
+A receipt (`.slip`) stays white in the blue room. It sets its own ink, line and accent tokens, so any part placed on it is readable.
+
+There is no green. Rising is sky and falling is rose, which also holds for most colour-blind readers, and every change carries its sign.
+
+Outfit sets the interface and the headlines. Large headlines have a brushed-metal fill (`.metal`, `.display`), and keep their plain colour where the fill is not supported or the visitor forces colours. JetBrains Mono sets prices and totals, so digits line up. Both ship with their licences in `public/fonts`.
 
 The mark in `src/app/icon.svg` is an R whose stem is torn off like a till receipt. The favicon, the 3D coins, the virtual card and the share images use the same outline.
 
@@ -64,4 +69,4 @@ Keyboard reachable, visible focus, labels on every input, text contrast of at le
 
 ## The share image
 
-1200 by 630. A white receipt on the brand blue: the amount large, "paid by $TICKER +212%", the category, the date and the Realized mark. It carries no merchant name unless the trader turned that on, and never a card detail.
+1200 by 630. A white receipt on the blue gradient: the amount large, "paid by $TICKER +212%", the category, the date and the Realized mark. It carries no merchant name unless the trader turned that on, and never a card detail.

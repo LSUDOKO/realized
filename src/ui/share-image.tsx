@@ -7,8 +7,8 @@ export const SHARE_SIZE = { width: 1200, height: 630 };
 
 const INK = "#0b0e1c";
 const GLASS = "#ffffff";
-const ROOM = "#2436ff";
-const LIT = "#2436ff";
+const ROOM = "linear-gradient(125deg, #06103d, #1330d6 55%, #3f9dff)";
+const LIT = "#1d3bff";
 export const FADED = "#50586e";
 
 /** A line on the slip. */

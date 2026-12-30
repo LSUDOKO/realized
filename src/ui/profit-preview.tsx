@@ -113,7 +113,7 @@ export function ProfitPreview() {
           className="my-4 h-2 overflow-hidden rounded-full bg-raised"
         >
           <div
-            className="h-full rounded-full bg-linear-to-r from-accent to-[#8fb0ff] motion-safe:transition-[width]"
+            className="h-full rounded-full bg-linear-to-r from-glow to-accent motion-safe:transition-[width]"
             style={{ width: `${share}%` }}
           />
         </div>
