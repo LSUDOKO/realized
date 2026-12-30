@@ -2,6 +2,7 @@ import Image from "next/image";
 import candles from "@/art/candles.webp";
 import chip from "@/art/chip.webp";
 import coins from "@/art/coins.webp";
+import dinner from "@/art/dinner.webp";
 import empty from "@/art/empty.webp";
 import podium from "@/art/podium.webp";
 import receipt from "@/art/receipt.webp";
@@ -15,6 +16,7 @@ const ART = {
   candles,
   chip,
   coins,
+  dinner,
   empty,
   podium,
   receipt,

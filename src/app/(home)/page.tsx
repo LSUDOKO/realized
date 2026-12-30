@@ -394,7 +394,7 @@ export default function Home() {
                 </BtnLink>
               </div>
               <div data-drift="60">
-                <Art name="receipt" className="mx-auto w-full max-w-sm" />
+                <Art name="dinner" className="mx-auto w-full max-w-md" />
               </div>
             </div>
           </section>

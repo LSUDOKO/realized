@@ -23,7 +23,7 @@ The mark in `src/app/icon.svg` is an R whose stem is torn off like a till receip
 
 - **Live scene.** `src/ui/scene.ts` draws two acts with three.js. In the hero a printed chart that says "Unrealized gain" crumples into a ball and a virtual card takes its place. In the four steps, coins, candles, the card and a receipt stand on a ring that turns as the page scrolls. Every frame depends only on time, scroll and pointer, so a film can step through the same code.
 - **When it runs.** The library loads after the page. A scene draws only while it is on screen and stops with it. Without WebGL, or when the visitor asks for less motion, a still render takes its place.
-- **Renders.** Nine objects in liquid chrome and cobalt glass, made with an image model, cut out to real transparency and kept under 80 KB each. They sit on any colour. They are decoration, so their alternative text is empty.
+- **Renders.** Ten objects in liquid chrome and cobalt glass, made with an image model, cut out to real transparency and kept under 80 KB each. They sit on any colour. They are decoration, so their alternative text is empty.
 - **Receipts.** White paper with a torn lower edge, cut with a CSS mask.
 - **Token badges** use local icons matched by full Solana mint address. Unknown tokens fall back to letters.
 
