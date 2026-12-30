@@ -70,6 +70,9 @@ export type Trade = {
   createdAt: number;
 };
 
+/** A sale a cash-out can start from, with its profit or loss if known. */
+export type Sale = Trade & { result: string | null };
+
 export type Settlement =
   | { status: "settled"; signature: string; trade: Trade }
   | { status: "pending"; signature: string }

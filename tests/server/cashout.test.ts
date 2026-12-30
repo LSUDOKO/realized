@@ -16,6 +16,7 @@ import {
   cashOutQuote,
   closeStaleSweeps,
   keepSweep,
+  listSales,
   listSweeps,
   payForSweep,
   rebuildSweepSell,
@@ -23,9 +24,11 @@ import {
   refreshSweep,
   sellSweep,
   startSweep,
+  startSweepFromSale,
 } from "@/server/cashout";
 import { buildTrade, submitTrade } from "@/server/trading";
-import { addUser, one, WALLET, type World, world } from "./helpers";
+import { applyPayment } from "@/server/webhook";
+import { addUser, one, sendUsdc, WALLET, type World, world } from "./helpers";
 
 const WIF = FAKE_TOKENS[0];
 const PHONE = "+14155550100";
@@ -587,6 +590,323 @@ describe("cash-out", () => {
     await expect(revealCard(w, stranger)).rejects.toMatchObject({
       status: 409,
       code: "no_card",
+    });
+  });
+
+  describe("from a sale already made on the trade page", () => {
+    const DAY = 24 * HOUR;
+
+    async function trade(side: "buy" | "sell", amount: bigint) {
+      const built = await buildTrade(w, session, {
+        wallet: WALLET,
+        mint: WIF.mint,
+        side,
+        ...(side === "buy"
+          ? { usd: amount.toString() }
+          : { amount: amount.toString() }),
+      });
+      const settlement = await submitTrade(w, session, {
+        mint: WIF.mint,
+        fingerprint: built.fingerprint,
+        signedTransaction: fakeSign(built.transaction),
+      });
+      if (settlement.status !== "settled") throw new Error("not settled");
+      return settlement.trade;
+    }
+    const sale = (tokens = "99.3") =>
+      trade("sell", parseTokenDecimal(tokens, 6));
+    const pay = (sweepId: string, usd = 100) =>
+      payForSweep(w, session, {
+        sweepId,
+        loadAmount: parseUsd(usd).toString(),
+        phone: PHONE,
+      });
+    const paymentOf = async (sweepId: string) =>
+      (
+        await one<{ payment_id: string }>(
+          w.db,
+          "SELECT payment_id FROM sweeps WHERE id = $1",
+          [sweepId],
+        )
+      ).payment_id;
+    const load = () =>
+      one<{ amount: string; profit: string; sweep_id: string | null }>(
+        w.db,
+        "SELECT amount, profit, sweep_id FROM loads",
+      );
+
+    it("loads the proceeds, and the sale's profit scores when it is spent", async () => {
+      const { id } = await sale();
+      const [offered] = await listSales(w, session);
+      expect(offered).toMatchObject({
+        id,
+        symbol: "WIF",
+        usdcAmount: parseUsd("378.642816"),
+        result: parseUsd("186.642816"),
+        eligible: true,
+      });
+      // The cash-out starts now. Payments from before it are not its own.
+      w.clock.advance(HOUR);
+      const { sweep } = await startSweepFromSale(w, session, id);
+      expect(sweep).toMatchObject({
+        state: "sold",
+        symbol: "WIF",
+        sellAmount: parseTokenDecimal("99.3", 6),
+        soldProceeds: parseUsd("378.642816"),
+        realizedProfit: parseUsd("186.642816"),
+        createdAt: w.clock.now(),
+      });
+      expect(await listSales(w, session)).toEqual([]);
+      expect(await cashOutQuote(w, session, sweep.id)).toMatchObject({
+        first: true,
+        proceeds: parseUsd("378.642816"),
+      });
+
+      await pay(sweep.id, 200);
+      await w.sandbox.payPayment(await paymentOf(sweep.id));
+      await w.deliver();
+      expect(await refreshSweep(w, session, sweep.id)).toMatchObject({
+        state: "loaded",
+        payer: "verified",
+      });
+      w.clock.advance(31_000);
+      await myCard(w, session);
+      await w.sandbox.simulateTransaction(
+        (await cardRow()).vibed_card_id as string,
+        {
+          amount: parseUsd(50),
+          merchant: "CORNER MARKET",
+          outcome: "approved",
+        },
+      );
+      await w.deliver();
+      // The same number as the same sale made inside a cash-out.
+      expect(
+        await one(w.db, "SELECT spent_profit FROM card_transactions"),
+      ).toEqual({ spent_profit: "24646290" });
+    });
+
+    it("two requests at once get one cash-out, and the database refuses a second", async () => {
+      const { id } = await sale();
+      const answers = await Promise.allSettled(
+        Array.from({ length: 5 }, () => startSweepFromSale(w, session, id)),
+      );
+      expect(answers.filter((a) => a.status === "fulfilled")).toHaveLength(1);
+      for (const answer of answers) {
+        if (answer.status === "rejected") {
+          expect(answer.reason).toMatchObject({
+            status: 409,
+            code: "sale_used",
+          });
+        }
+      }
+      expect(await w.db.query("SELECT id FROM sweeps")).toHaveLength(1);
+      await expect(
+        w.db.query(
+          `INSERT INTO sweeps (id, user_id, wallet, mint, symbol, decimals, state, sell_amount, sell_trade_id, created_at, updated_at)
+           SELECT 'swp_second', user_id, wallet, mint, symbol, decimals, 'sold', sell_amount, sell_trade_id, 0, 0 FROM sweeps`,
+        ),
+      ).rejects.toThrow(/sweeps_one_per_sale/);
+    });
+
+    it("refuses another trader's sale, a buy, and an id that is not one", async () => {
+      const { id } = await sale();
+      const other = "Other11111111111111111111111111111111111111";
+      const stranger: Session = {
+        userId: await addUser(w.db, other),
+        wallet: other,
+        expiresAt: 0,
+      };
+      expect(await listSales(w, stranger)).toEqual([]);
+      const unknown = { status: 404, code: "unknown_sale" };
+      await expect(startSweepFromSale(w, stranger, id)).rejects.toMatchObject(
+        unknown,
+      );
+      await expect(
+        startSweepFromSale(w, session, "trd_none"),
+      ).rejects.toMatchObject(unknown);
+      await expect(startSweepFromSale(w, session, 7)).rejects.toMatchObject({
+        status: 400,
+      });
+      const bought = await trade("buy", parseUsd(20));
+      await expect(
+        startSweepFromSale(w, session, bought.id),
+      ).rejects.toMatchObject({ status: 409, code: "sale_not_usable" });
+      expect(await w.db.query("SELECT id FROM sweeps")).toEqual([]);
+    });
+
+    it("refuses a sale a cash-out made, also after the USDC was kept", async () => {
+      const own = await sold();
+      const { sell_trade_id: id } = await one<{ sell_trade_id: string }>(
+        w.db,
+        "SELECT sell_trade_id FROM sweeps",
+      );
+      expect(await listSales(w, session)).toEqual([]);
+      await expect(startSweepFromSale(w, session, id)).rejects.toMatchObject({
+        status: 409,
+      });
+      await keepSweep(w, session, own.id);
+      expect(await listSales(w, session)).toEqual([]);
+      await expect(startSweepFromSale(w, session, id)).rejects.toMatchObject({
+        status: 409,
+        code: "sale_not_usable",
+      });
+    });
+
+    it("refuses a sale older than seven days", async () => {
+      const { id } = await sale();
+      w.clock.advance(7 * DAY);
+      expect(await listSales(w, session)).toHaveLength(1);
+      w.clock.advance(MINUTE);
+      expect(await listSales(w, session)).toEqual([]);
+      await expect(startSweepFromSale(w, session, id)).rejects.toMatchObject({
+        status: 409,
+        code: "sale_not_usable",
+      });
+    });
+
+    it("can't load more than the sale brought in", async () => {
+      const { id } = await sale("49.65");
+      const { sweep } = await startSweepFromSale(w, session, id);
+      await expect(pay(sweep.id, 190)).rejects.toMatchObject({
+        code: "bad_amount",
+      });
+    });
+
+    it("on a test Cards key, creates no payment and gives the sale back", async () => {
+      const site = { ...w, config: { ...w.config, sandbox: true } };
+      const { id } = await sale();
+      const { sweep } = await startSweepFromSale(site, session, id);
+      await expect(
+        payForSweep(site, session, {
+          sweepId: sweep.id,
+          loadAmount: parseUsd(100).toString(),
+          phone: PHONE,
+        }),
+      ).rejects.toMatchObject({ status: 409, code: "sandbox_payments" });
+      await keepSweep(site, session, sweep.id);
+      expect(await listSales(site, session)).toHaveLength(1);
+    });
+
+    it("a kept or expired cash-out frees the sale, and a late payment on it scores nothing", async () => {
+      const { id } = await sale();
+      const kept = await startSweepFromSale(w, session, id);
+      await keepSweep(w, session, kept.sweep.id);
+      expect(await listSales(w, session)).toHaveLength(1);
+
+      const old = await startSweepFromSale(w, session, id);
+      await pay(old.sweep.id);
+      const oldPayment = await paymentOf(old.sweep.id);
+      await expect(startSweepFromSale(w, session, id)).rejects.toMatchObject({
+        code: "sale_used",
+      });
+      w.clock.advance(25 * HOUR);
+      expect((await refreshSweep(w, session, old.sweep.id)).state).toBe(
+        "expired",
+      );
+      expect(await listSales(w, session)).toHaveLength(1);
+
+      const next = await startSweepFromSale(w, session, id);
+      const signature = await sendUsdc(w, oldPayment);
+      const late = await w.cards.getPayment(oldPayment);
+      await w.db.transaction((tx) =>
+        applyPayment(
+          tx,
+          w.clock.now(),
+          { ...late, status: "completed" },
+          { state: "verified", signature },
+        ),
+      );
+      expect(await w.db.query("SELECT id FROM loads")).toEqual([]);
+
+      await pay(next.sweep.id);
+      await w.sandbox.payPayment(await paymentOf(next.sweep.id));
+      await w.deliver();
+      expect(await w.db.query("SELECT id FROM loads")).toHaveLength(1);
+      expect((await load()).sweep_id).toBe(next.sweep.id);
+    });
+
+    it("keeps the sale of an expired cash-out when a top-up had reached the card", async () => {
+      const { id } = await sale();
+      const { sweep } = await startSweepFromSale(w, session, id);
+      await pay(sweep.id);
+      await w.db.query("UPDATE sweeps SET topup_event_id = 'evt_topup'");
+      w.clock.advance(25 * HOUR);
+      expect((await refreshSweep(w, session, sweep.id)).state).toBe("expired");
+      expect(await listSales(w, session)).toEqual([]);
+      await expect(startSweepFromSale(w, session, id)).rejects.toMatchObject({
+        code: "sale_used",
+      });
+    });
+
+    it.each([
+      "loading",
+      "loaded",
+      "underpaid",
+      "failed",
+    ])("never frees a sale once money may have moved: %s", async (state) => {
+      const { id } = await sale();
+      const { sweep } = await startSweepFromSale(w, session, id);
+      await pay(sweep.id);
+      const payment = await paymentOf(sweep.id);
+      if (state === "loading") w.vibed.holdPayment(payment);
+      if (state === "loaded") await w.sandbox.payPayment(payment);
+      if (state === "underpaid") w.vibed.underpay(payment, parseUsd(20));
+      if (state === "failed") w.vibed.refusePayment(payment);
+      await w.deliver();
+      expect((await refreshSweep(w, session, sweep.id)).state).toBe(state);
+      expect(await listSales(w, session)).toEqual([]);
+      await expect(startSweepFromSale(w, session, id)).rejects.toMatchObject({
+        status: 409,
+        code: "sale_used",
+      });
+    });
+
+    it.each([
+      {
+        name: "a loss",
+        before: () => w.market.setPrice(WIF.mint, "0.96"),
+        result: -parseUsd("97.339296"),
+      },
+      {
+        name: "tokens of unknown cost",
+        before: () => w.db.query("DELETE FROM positions"),
+        result: null,
+      },
+      {
+        name: "a thin market, even when it is deep again at the load",
+        before: () => w.market.setLiquidity(WIF.mint, "49999"),
+        after: () => w.market.setLiquidity(WIF.mint, "5000000"),
+        result: parseUsd("186.642816"),
+      },
+      {
+        name: "a payment from another wallet",
+        before: () => {},
+        from: "Other11111111111111111111111111111111111111",
+        result: parseUsd("186.642816"),
+      },
+    ])("gives the load no profit after $name", async (scene) => {
+      await scene.before();
+      const { id } = await sale();
+      await scene.after?.();
+      expect((await listSales(w, session))[0].result).toBe(scene.result);
+      const { sweep } = await startSweepFromSale(w, session, id);
+      await pay(sweep.id, 50);
+      const payment = await paymentOf(sweep.id);
+      if (scene.from) {
+        await sendUsdc(w, payment, { from: scene.from });
+        await w.cards.payPayment(payment);
+        await w.deliver();
+        w.clock.advance(3 * MINUTE);
+      } else {
+        await w.sandbox.payPayment(payment);
+        await w.deliver();
+      }
+      expect((await refreshSweep(w, session, sweep.id)).state).toBe("loaded");
+      expect(await load()).toMatchObject({
+        amount: parseUsd(50).toString(),
+        profit: "0",
+      });
     });
   });
 });

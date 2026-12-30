@@ -11,7 +11,7 @@ export default function CashOutPage() {
     <main>
       <PageTitle
         art="chip"
-        lead="Two steps. Sell a token for USDC, then load your virtual card with it. Your wallet signs both."
+        lead="Two steps. Sell a token for USDC, or use a sale you already made. Then load your virtual card with it. Your wallet signs each transaction."
       >
         Cash out
       </PageTitle>
