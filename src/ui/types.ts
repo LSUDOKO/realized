@@ -39,6 +39,12 @@ export type MarketTrade = {
 /** A large holder and their share of the supply, in percent. */
 export type Holder = { wallet: string; percent: number };
 
+export type MarketFeeds = {
+  trades: MarketTrade[];
+  holders: Holder[];
+  unavailable?: ("trades" | "holders")[];
+};
+
 export type Quote = {
   amountIn: string;
   amountOut: string;
@@ -172,6 +178,7 @@ export type Card = {
   type: "standard" | "online";
   last4: string | null;
   balance: string | null;
+  funding?: { amount: string; remaining: string; profit: string }[] | null;
   createdAt: number;
 };
 

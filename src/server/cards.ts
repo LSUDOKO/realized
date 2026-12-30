@@ -30,6 +30,7 @@ export type CardView = {
   last4: string | null;
   /** What Vibed says is on the card. Null while it is not on, or if Vibed is down. */
   balance: Usd | null;
+  funding: { amount: Usd; remaining: Usd; profit: Usd }[] | null;
   createdAt: number;
 };
 
@@ -101,12 +102,36 @@ export async function myCard(
     // The page still shows the card we know about when Vibed is down.
     if (!(error instanceof VibedError)) throw error;
   }
+  let funding: CardView["funding"] = null;
+  if (card.state === "active" && balance !== null && balance > 0n) {
+    const rows = await deps.db.query<{
+      amount: string;
+      remaining: string;
+      profit: string;
+    }>(
+      `SELECT amount, remaining, profit FROM loads WHERE card_id = $1 AND remaining > 0
+       ORDER BY created_at, id COLLATE "C" LIMIT 101`,
+      [card.id],
+    );
+    // Don't project while a webhook is outstanding or if the snapshot is incomplete.
+    if (
+      rows.length <= 100 &&
+      rows.reduce((sum, row) => sum + BigInt(row.remaining), 0n) === balance
+    ) {
+      funding = rows.map((row) => ({
+        amount: BigInt(row.amount) as Usd,
+        remaining: BigInt(row.remaining) as Usd,
+        profit: BigInt(row.profit) as Usd,
+      }));
+    }
+  }
   return {
     id: card.id,
     state: card.state,
     type: card.type,
     last4: card.last4,
     balance,
+    funding,
     createdAt: Number(card.created_at),
   };
 }

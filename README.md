@@ -181,3 +181,9 @@ The [virtual card contract suite](tests/vibed/cards.contract.test.ts) runs again
 4. **Before submission** · Confirm the token mint and positive holder threshold. Verify a real purchase and its public receipt with permission. Update the evidence in [JUDGES.md](JUDGES.md) only with measured production counts and dated evidence. The [owner checklist](docs/OWNER.md) tracks the external steps.
 
 [Product plan](PLAN.md) · [Implementation history](docs/TASKS.md) · [Contributor guidance](AGENTS.md) · [Third-party skill licences](.claude/licenses/)
+
+### Purchase planning and partial market data
+
+Use **Before you spend** on [/replay](https://realized.adoranto737.workers.dev/replay) to preview a purchase and immediate refund with sample funds. On the virtual card page the estimate uses the owner's reconciled funding. Inputs stay in page memory. Only actual processed purchases can change a score. See [the judge walkthrough](JUDGES.md) for the arithmetic and limits.
+
+If one market feed is unavailable, the Trade page identifies it and keeps the successful feed visible. A missing feed is different from a market with no activity.

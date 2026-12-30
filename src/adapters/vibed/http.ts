@@ -8,6 +8,7 @@ export type Call = {
   idempotencyKey?: string;
   /** Send no key. /pricing needs none. */
   anonymous?: boolean;
+  signal?: AbortSignal;
 };
 
 type Options = {
@@ -29,6 +30,7 @@ export function createCaller(options: Options) {
     if (init.idempotencyKey) headers["Idempotency-Key"] = init.idempotencyKey;
     const response = await fetcher(`${baseUrl}${path}`, {
       method: init.method ?? "GET",
+      signal: init.signal,
       headers,
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     });
@@ -61,7 +63,10 @@ function toError(response: Response, json: unknown): VibedError {
       if (typeof inner.message === "string") message = inner.message;
     }
   }
-  const retryAfter = Number(response.headers.get("Retry-After"));
+  const delay = response.headers.get("Retry-After") ?? "";
+  const retryAfter = /^\d+$/.test(delay)
+    ? Number(delay)
+    : Math.ceil((Date.parse(delay) - Date.now()) / 1000);
   return new VibedError(
     response.status,
     code,

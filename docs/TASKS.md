@@ -97,3 +97,6 @@ Read [DESIGN.md](DESIGN.md) and `.claude/skills/frontend-design/SKILL.md` before
 
 - [x] **30. Make a trade and its costs easier to inspect.** Add keyboard-accessible market tabs, watchlists on this device, listing dates, Solscan links and exact cash-out totals.
   Check: filter by market, reload favorites, inspect fee components and run the demo journey on desktop and phone.
+
+- [x] **31. Keep purchase planning and market inspection usable with incomplete provider data.** Preview mixed funds and immediate refunds on the replay and on a reconciled virtual card. Identify missing market feeds independently.
+  Check: verify estimates disappear on a stale balance or invalid input, confirm card activity after a purchase and exercise partial market failures.

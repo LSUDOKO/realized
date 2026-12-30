@@ -115,6 +115,27 @@ export function createVibedTerminal(options: Options): VibedTerminal {
     fetch: options.fetch,
     baseUrl: options.baseUrl,
   });
+  // Bound a single market GET, including reading the body. Never replay a
+  // complete route, a sibling feed that already answered, or a signed POST.
+  async function marketGet(path: string) {
+    for (let attempt = 0; ; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3000);
+      try {
+        return await call(path, { signal: controller.signal });
+      } catch (error) {
+        const transient =
+          error instanceof VibedError
+            ? [502, 503, 504].includes(error.status) &&
+              error.retryAfter === null
+            : controller.signal.aborted || error instanceof TypeError;
+        if (attempt > 0 || !transient) throw error;
+      } finally {
+        clearTimeout(timer);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+  }
   const post = (path: string, body: unknown) =>
     call(path, { method: "POST", body });
   const tokenPath = (mint: string) =>
@@ -132,16 +153,16 @@ export function createVibedTerminal(options: Options): VibedTerminal {
       };
     },
     async tokens() {
-      return parseTokens(await call("/terminal/tokens"));
+      return parseTokens(await marketGet("/terminal/tokens"));
     },
     async search(query: string) {
       return parseTokens(
-        await call(`/terminal/search?q=${encodeURIComponent(query)}`),
+        await marketGet(`/terminal/search?q=${encodeURIComponent(query)}`),
       );
     },
     async token(mint: string) {
       try {
-        return parseToken(await call(tokenPath(mint)));
+        return parseToken(await marketGet(tokenPath(mint)));
       } catch (error) {
         if (error instanceof VibedError && error.status === 404) return null;
         throw error;
@@ -149,10 +170,11 @@ export function createVibedTerminal(options: Options): VibedTerminal {
     },
     async candles(mint: string, timeframe: Timeframe = "5m") {
       const json = asObject(
-        await call(`${tokenPath(mint)}/candles?tf=${timeframe}`),
+        await marketGet(`${tokenPath(mint)}/candles?tf=${timeframe}`),
         "candles",
       );
-      const rows = Array.isArray(json.candles) ? json.candles : [];
+      const rows = json.candles;
+      if (!Array.isArray(rows)) throw new WireError("candles is not a list");
       return rows.flatMap((row): Candle[] => {
         const c = row as Json;
         const [t, o, h, l, close] = [c.t, c.o, c.h, c.l, c.c].map(num);
@@ -169,8 +191,12 @@ export function createVibedTerminal(options: Options): VibedTerminal {
       });
     },
     async trades(mint: string) {
-      const json = asObject(await call(`${tokenPath(mint)}/trades`), "trades");
-      const rows = Array.isArray(json.trades) ? json.trades : [];
+      const json = asObject(
+        await marketGet(`${tokenPath(mint)}/trades`),
+        "trades",
+      );
+      const rows = json.trades;
+      if (!Array.isArray(rows)) throw new WireError("trades is not a list");
       return rows.flatMap((row, index): MarketTrade[] => {
         const trade = row as Json;
         const [usd, amount] = [trade.usd, trade.amount].map(num);
@@ -197,10 +223,11 @@ export function createVibedTerminal(options: Options): VibedTerminal {
     },
     async holders(mint: string) {
       const json = asObject(
-        await call(`${tokenPath(mint)}/holders`),
+        await marketGet(`${tokenPath(mint)}/holders`),
         "holders",
       );
-      const rows = Array.isArray(json.holders) ? json.holders : [];
+      const rows = json.holders;
+      if (!Array.isArray(rows)) throw new WireError("holders is not a list");
       return rows.flatMap((row): Holder[] => {
         const wallet = text((row as Json).wallet);
         const percent = num((row as Json).pct);
