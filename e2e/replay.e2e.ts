@@ -47,3 +47,15 @@ test("estimates mixed funding locally and unwinds the last draw first", async ({
   await planner.getByLabel("Purchase, USD").fill("5");
   await expect(planner).toContainText("Enter a refund");
 });
+
+test("keeps fractional cents visible on narrow phones", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/replay");
+  const planner = page.getByRole("region", { name: "Purchase planner" });
+  await planner.getByLabel("Purchase, USD").fill("20.01");
+  await expect(planner).toContainText("$0.005");
+  await expect(planner).toContainText("$20.005");
+  expect(
+    await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+  ).toBe(true);
+});

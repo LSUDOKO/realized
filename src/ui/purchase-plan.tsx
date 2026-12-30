@@ -4,9 +4,13 @@ import { useState } from "react";
 import { apply, EMPTY_LEDGER, totalSpentProfit } from "@/domain/attribution";
 import { fmtUsd } from "@/domain/format";
 import { loadId } from "@/domain/ids";
-import { parseUsd, parseUsdUnits } from "@/domain/money";
-import { Line, Rule } from "./kit";
+import { formatDecimal, parseUsd, parseUsdUnits } from "@/domain/money";
+import { Rule } from "./kit";
 import type { Card } from "./types";
+
+function exact(value: bigint) {
+  return value % 10000n === 0n ? fmtUsd(value) : formatDecimal(value, 6);
+}
 
 type Funding = NonNullable<Card["funding"]>;
 
@@ -55,13 +59,23 @@ export function PurchasePlan({
     const net = amount - returned;
     return (
       <>
-        <Line label="Balance after purchase and refund">
-          ${fmtUsd(balance - net)}
-        </Line>
-        <Line label="Other funds spent">${fmtUsd(net - credit)}</Line>
-        <Line label="Estimated profit spent" strong accent>
-          ${fmtUsd(credit)}
-        </Line>
+        <dl>
+          {(
+            [
+              ["Balance after", balance - net],
+              ["Other funds spent", net - credit],
+              ["Estimated profit spent", credit],
+            ] as const
+          ).map(([label, value]) => (
+            <div
+              key={label}
+              className="flex flex-wrap justify-between gap-x-3 py-1 last:font-semibold last:text-accent"
+            >
+              <dt>{label}</dt>
+              <dd className="num ml-auto">${exact(value)}</dd>
+            </div>
+          ))}
+        </dl>
         <div
           aria-hidden="true"
           className="my-3 h-2 rounded-full bg-raised overflow-hidden"
@@ -75,13 +89,13 @@ export function PurchasePlan({
         </div>
         <p className="text-sm text-faded">
           {returned > 0n
-            ? `Refund removes $${fmtUsd(totalSpentProfit(purchase) - credit)} of credit. `
+            ? `Refund removes $${exact(totalSpentProfit(purchase) - credit)} of credit. `
             : ""}
           {after.purchases[0].draws
             .filter((d) => d.drawn > 0n)
             .map(
               (d) =>
-                `Load ${loads.findIndex((l) => l.id === d.loadId) + 1} pays $${fmtUsd(d.drawn)}, including $${fmtUsd(d.profit)} profit.`,
+                `Load ${loads.findIndex((l) => l.id === d.loadId) + 1} pays $${exact(d.drawn)}, including $${exact(d.profit)} profit.`,
             )
             .join(" ")}
         </p>
