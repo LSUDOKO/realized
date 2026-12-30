@@ -104,7 +104,7 @@ Realized joins Vibed's two products. The Terminal knows how a profit was made. T
 | Terminal: quote, build, submit | Every buy and sell | [`trading.ts`](src/server/trading.ts) |
 | Cards: payments and pricing | Orders the first virtual card and tops it up, straight from a sale | [`cashout.ts`](src/server/cashout.ts) |
 | Cards: details, codes, freeze, wallet link | The virtual card page. Sensitive parts go to the owner and nowhere else | [`src/app/card`](src/app/card) |
-| Webhooks | Signature checked, stored once, applied in one transaction. A check every minute also finds payments and new virtual cards whose webhook got lost | [`webhook.ts`](src/server/webhook.ts) · [`tick.ts`](src/server/tick.ts) |
+| Webhooks | Signature checked, stored once, applied in one transaction. A check every minute also finds payments, new virtual cards, purchases and refunds whose webhook got lost | [`webhook.ts`](src/server/webhook.ts) · [`tick.ts`](src/server/tick.ts) |
 | Sandbox | A public run of the real test system, not a mock | [`src/app/try`](src/app/try) |
 
 What we learned from the real API, including what its reference does not say, is in [`docs/VIBED.md`](docs/VIBED.md).
@@ -182,7 +182,7 @@ migrations     the database, one file per change
 | A purchase with a real virtual card | Not done. It needs a live Cards key |
 | A real swap signed on the public site | Not recorded yet |
 | How Vibed reports a refund | The format is not documented. [Our reading](docs/VIBED.md#unknowns) is marked as a guess |
-| A purchase whose webhook never arrives | Not recovered. Payments and new virtual cards are polled, purchases are not |
+| A purchase whose webhook never arrives | Found by the minute check in the virtual card's history and counted once, in its own week. [Tested](tests/server/recover.test.ts) on our copy of Vibed's API, not yet against Vibed |
 | Card payments on the public site | Off on purpose. The site has a test key, and nobody should send real USDC for a test card |
 
 Realized gives no investment advice and promises no profit.

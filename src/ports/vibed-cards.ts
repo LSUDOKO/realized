@@ -164,6 +164,7 @@ export interface VibedCards {
   revealCard(id: string): Promise<CardDetails>;
   cardTransactions(
     id: string,
+    signal?: AbortSignal,
   ): Promise<{ rows: CardTransactionRow[]; stale: boolean }>;
   cardCodes(id: string): Promise<CardCode[]>;
   /** A fresh, short-lived Apple Pay / Google Pay link. Never store or log it. */

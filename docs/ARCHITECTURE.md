@@ -34,7 +34,7 @@ sequenceDiagram
     W->>A: Publish receipt by choice
 ```
 
-The diagram follows a successful cash-out after a known buy. The payment may also complete through polling. The purchase requires a webhook. Signing stays in the wallet. The server handles provider credentials and checks the session before accepting money requests.
+The diagram follows a successful cash-out after a known buy. The payment may also complete through polling. A purchase whose webhook is lost is found in the virtual card's history by the tick. Signing stays in the wallet. The server handles provider credentials and checks the session before accepting money requests.
 
 ### What each view proves
 
@@ -74,7 +74,7 @@ Every outside system sits behind an interface in `src/ports/`. Each has a real a
 | `users` | Wallet address, handle, whether the profile is public |
 | `trades` | Every trade we submitted: wallet, mint, side, token amount, USDC amount, fee, signature. Amounts come from the confirmed transaction |
 | `positions` | Per wallet and mint: quantity with known cost, and that cost. Derived from `trades` |
-| `cards` | Our id, the Vibed card id, type, state, last 4 |
+| `cards` | Our id, the Vibed card id, type, state, last 4, and when the tick last read its history |
 | `sweeps` | One cash-out: state, sell trade (one sale funds one cash-out), realized profit, Vibed payment id, loaded amount, and whether the trader's wallet paid (`payer`, `payer_signature`) |
 | `loads` | Money that reached a card: amount, `profit_share`, amount not yet spent. `outside_ref` names what an outside load came from |
 | `card_transactions` | One row per Vibed transaction id: amount, status, merchant, date |
@@ -115,7 +115,18 @@ This section is the single definition of profit and spend. Change it here first,
 
 **Loads.** In storage a load keeps `profit = amount × profit_share` in micro-dollars, never more than the sweep's realized profit.
 
-**Purchases.** An approved purchase draws from the card's loads, oldest first. For each draw, `spent_profit += drawn × profit_share`. A purchase larger than every load pays the rest with money we never saw arrive, which adds `0`. A refund puts the money back on the same loads, newest draw first, and removes that spent profit. That unseen money goes back first. A refund that names a purchase we know reverses that purchase. Any other refund starts at the newest purchase. `card_transactions.refund_match` records which of the two happened. A decline changes nothing.
+**Purchases.** An approved purchase draws from the card's loads, oldest first. For each draw, `spent_profit += drawn × profit_share`. A purchase larger than every load pays the rest with money we never saw arrive, which adds `0`. A refund puts the money back on the same loads, newest draw first, and removes that spent profit. That unseen money goes back first. A decline changes nothing.
+
+**Refunds.** A refund that names a purchase we know reverses that purchase. Any other refund goes to the first of these that exists:
+
+1. the purchase at the same merchant with exactly that amount still outstanding, if there is only one
+2. a purchase at the same merchant with room for it
+3. any purchase with room for it
+4. any purchase, and then the next one, until the refund is used up
+
+When several purchases fit the same line, the refund goes to the one that gives back the most credit, then to the newest. So a wrong choice between them never leaves a trader with too much score. The credit is worked out, not read from the profit share, because unseen money goes back first. `card_transactions.refund_match` says `reference` or `inferred`. Rows from before this rule may still say `newest_purchase`.
+
+**Late rows.** Every new load, purchase or refund replays the virtual card's whole ledger in the order things happened, not the order we heard of them. So a purchase found late lands in its own week and draws what it would have drawn on time, and a refund that arrives before its purchase still takes the credit back. A load's time is when we recorded it, which can be some minutes after the money was there. So a purchase may draw from a load recorded up to 15 minutes after it. A load recorded later than that does not pay for it, which can only give too little credit.
 
 **Leaderboard.** A trader's score is the sum of `spent_profit` over their purchases, for the week and for all time. The week starts on Monday at 00:00 UTC and a purchase belongs to the week it happened in. A refund lowers the score of the week of its purchase. Ties go to the trader whose first counted purchase is older. A trader with a private profile is ranked without a name.
 
@@ -169,7 +180,7 @@ A completion can arrive while the browser still shows `paying`. Both the webhook
 - A fired rule sends one alert with a link to a pre-filled cash-out. The trader signs. Nothing sells on its own.
 - A rule moves `active → fired → done`. It is `done` once its cash-out has sold. The trader can cancel it, or arm a fired rule again.
 - The alert goes to Telegram when the trader has saved a chat, and always shows in the app. A Telegram failure does not stop a rule from firing.
-- The tick also settles trades the chain confirmed late, polls open payments and cards waiting to switch on, and closes cash-outs nobody came back to. Its last step refreshes the token list that pages show. Each step runs even if another fails.
+- The tick also settles trades the chain confirmed late, polls open payments and cards waiting to switch on, closes cash-outs nobody came back to, and finds purchases and refunds whose webhook got lost. Its last step refreshes the token list that pages show. Each step runs even if another fails.
 - "Copy exits" copies a public trader's rule shapes (trigger multiple and share) onto the follower's own positions. It never copies amounts or entries.
 
 ## Sign-in
@@ -180,7 +191,7 @@ Sign-In With Solana: the server issues a one-time nonce, the wallet signs the me
 
 `POST /api/webhooks/vibed` reads the raw body, checks `X-Vibed-Signature` in constant time, rejects test events unless the Vibed key is a `vbd_test_` key, inserts the event id into `webhook_events`, and only then applies it. An event id seen before returns `200` and does nothing. The id and the changes commit in one transaction, so an event that fails to apply is stored nowhere and Vibed's retry applies it.
 
-A cash-out's load is created on `payment.completed` once the payer is known. When it is not known yet, the event is stored, the cash-out moves to `loading` and the tick finishes it. A `topup.completed` that belongs to no cash-out adds outside money. The network is always read before the database transaction opens. `card.otp` is acknowledged and its code is stored nowhere. An event for a card or payment that is not ours returns `200`.
+A cash-out's load is created on `payment.completed` once the payer is known. When it is not known yet, the event is stored, the cash-out moves to `loading` and the tick finishes it. A `topup.completed` that belongs to no cash-out adds outside money. The network is always read before the database transaction opens. A pending charge and a top-up credit are not stored as transactions. `card.otp` is acknowledged and its code is stored nowhere. An event for a card or payment that is not ours returns `200`.
 
 ## Limits and safe answers
 
@@ -226,7 +237,7 @@ When `TOKEN_MINT` is set, wallets holding at least `TOKEN_MIN_HOLD` unlock more 
 | Lost submit response | Recheck the tracked signature on Solana. After three minutes pending, settlement can mark it unconfirmed. Check the chain before asking for another signature. | [Lost answers](../tests/server/lost-answers.test.ts) |
 | Concurrent scheduler runs | Each tick checks pending signatures, open payments and activating virtual cards in batches of up to 100 per category. A failure in one step leaves the other steps running. Inspect the error names in the tick result. | [Overlap](../tests/server/overlap.test.ts) |
 | Webhook delivery | An invalid signature returns 401. A malformed signed event or test event in live mode returns 400. Successful duplicates return 200. A failed transaction rolls back its event ID so delivery can be retried. | [Webhook tests](../tests/server/webhook.test.ts) |
-| Missing purchase | Confirm delivery with Vibed. The transaction list cannot safely backfill purchases until event and list IDs are known to match. | [Unconfirmed provider assumptions](VIBED.md#unknowns) |
+| Missing purchase | Each tick reads the history of up to 5 switched-on virtual cards, the longest unread first, and starts no new read after 20 seconds. It stores final rows with a date under the history row's id, the same id the webhook uses, so each counts once. With more than 10 virtual cards, one is read every few minutes. A failed read sends that virtual card to the back of the line and the rest go on. A `429` ends the step until the next minute. A credit is stored only when it names a purchase or has a purchase's merchant. Tested on the fake, not yet on Vibed. | [Recovery tests](../tests/server/recover.test.ts), [unconfirmed provider assumptions](VIBED.md#unknowns) |
 | Sensitive data | Preserve status, operation and non-sensitive references when investigating errors. Exclude payloads, credentials, verification codes and virtual card links. | [Leak checks](../tests/server/leaks.test.ts) |
 
 The [release probe](../scripts/check-deployment.mjs) reads public pages and endpoints, including anonymous denials on protected routes. It cannot verify signing, private balances, webhook delivery or scheduler health. Validate those separately using [the deployment runbook](DEPLOY.md).
