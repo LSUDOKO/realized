@@ -20,19 +20,20 @@ async function status() {
     const deps = await getDeps();
     return {
       available: deps.sandbox !== null,
+      fakes: deps.config.fakes,
       completed: await completedRuns(deps),
     };
   } catch (error) {
     console.error(`[try] status failed: ${describeError(error)}`);
-    return { available: true, completed: null };
+    return { available: true, fakes: false, completed: null };
   }
 }
 
 async function Run() {
-  const { available, completed } = await status();
+  const { available, fakes, completed } = await status();
   if (!available) {
     return (
-      <div className="space-y-4">
+      <div className="mt-4 space-y-4">
         <Note>
           This site runs on Vibed&rsquo;s live key, so there is no sandbox to
           try here.
@@ -43,6 +44,11 @@ async function Run() {
   }
   return (
     <>
+      <p className="mt-2 mb-5 text-sm text-faded">
+        {fakes
+          ? "Demo mode: a simulator stands in for Vibed’s sandbox here. The steps and the code are the same. No wallet, no money."
+          : "The trade is a sample. The virtual card, its load, the purchase and the signed events come from Vibed’s sandbox. No wallet, no money."}
+      </p>
       <TryView
         cost={SAMPLE.cost.toString()}
         proceeds={SAMPLE.proceeds.toString()}
@@ -64,13 +70,8 @@ export default function TryPage() {
   return (
     <main>
       {/* No tall title: the whole run fits on one screen. */}
-      <header className="mb-5">
+      <header>
         <h1 className="display text-4xl">Run a real sandbox virtual card</h1>
-        <p className="mt-2 max-w-[90ch] text-sm text-faded">
-          The trade is a sample. The virtual card, its load, the purchase and
-          the signed events come from Vibed&rsquo;s sandbox. No wallet, no
-          money.
-        </p>
       </header>
       <Suspense fallback={<p className="text-faded">Loading.</p>}>
         <Run />

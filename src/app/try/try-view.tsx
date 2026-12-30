@@ -1,7 +1,13 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { fmtUsd } from "@/domain/format";
 import { api, messageOf } from "@/ui/api";
 import { Btn, BtnLink, cx, Line, Note, Rule, Sheet } from "@/ui/kit";
@@ -64,9 +70,11 @@ function Step({
         </span>
       </h2>
       {stage === "done" && result ? (
-        <p className="pl-6 text-sm text-faded">{result}</p>
+        <p className="pl-[1.35rem] text-sm text-faded">{result}</p>
       ) : null}
-      {stage === "now" ? <div className="mt-2 pl-6">{children}</div> : null}
+      {stage === "now" ? (
+        <div className="mt-2 pl-[1.35rem]">{children}</div>
+      ) : null}
     </li>
   );
 }
@@ -149,10 +157,32 @@ export function TryView({
   const stage = (done: boolean, ready: boolean) =>
     done ? "done" : ready && !over ? "now" : "todo";
   const answered = (ms: number | null | undefined) =>
-    ms === null || ms === undefined ? "" : ` Vibed answered in ${seconds(ms)}.`;
+    ms === null || ms === undefined ? "" : ` Answered in\u00a0${seconds(ms)}.`;
+
+  // The pressed button goes away with its step, so the keyboard moves to the next.
+  const steps = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  const place = `${traded} ${state} ${refunded}`;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the run gets to a new place
+  useEffect(() => {
+    const next = steps.current?.querySelector<HTMLElement>(
+      "[aria-current=step] button, [data-over] button",
+    );
+    if (!moved.current || !next) return;
+    moved.current = false;
+    next.focus();
+  }, [place]);
 
   const step = (label: string, onClick: () => void) => (
-    <Btn tone="glow" className="w-full" disabled={working} onClick={onClick}>
+    <Btn
+      tone="glow"
+      className="w-full"
+      disabled={working}
+      onClick={() => {
+        moved.current = true;
+        onClick();
+      }}
+    >
       {working ? "Asking Vibed" : label}
     </Btn>
   );
@@ -180,106 +210,110 @@ export function TryView({
 
   return (
     <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-[1.25fr_1fr_.9fr]">
-      <Sheet lit>
-        <ol>
-          <Step
-            number={1}
-            title={traded ? "Sample trade sold" : "Sell a sample trade"}
-            stage={stage(traded, true)}
-            result={`Sample: bought for ${fmtUsd(cost)}, sold for ${fmtUsd(proceeds)} USDC.`}
-          >
-            <p className="mb-3 text-sm text-faded">
-              Sample numbers: bought for {fmtUsd(cost)}, sold for{" "}
-              {fmtUsd(proceeds)} USDC. This trade never happened.
-            </p>
-            {step("Run the sample trade", () => setTraded(true))}
-          </Step>
-          <Step
-            number={2}
-            title={ordered ? "Virtual card ordered" : "Order a virtual card"}
-            stage={stage(ordered, traded)}
-            result={`Vibed asks for ${fmtUsd(run?.price)} USDC, fees included.${answered(run?.calls.order)}`}
-          >
-            {known && !run ? (
-              <p className="text-sm text-faded">Loading your run.</p>
-            ) : (
-              step("Order it on the sandbox", () => press("/api/try"))
-            )}
-          </Step>
-          <Step
-            number={3}
-            title={
-              loaded
-                ? `${fmtUsd(run?.loaded)} USD on the virtual card`
-                : `Load it with ${fmtUsd(load)} USD`
-            }
-            stage={stage(loaded, ordered)}
-            result={`Paid by the sandbox. No USDC moved.${answered(run?.calls.pay)}`}
-          >
-            {state === "paying" ? (
-              wait
-            ) : (
-              <>
-                <p className="mb-3 text-sm text-faded">
-                  The sandbox plays the customer who pays. No USDC moves.
-                </p>
-                {step("Let the sandbox pay", () => press(`/api/try/${id}/pay`))}
-              </>
-            )}
-          </Step>
-          <Step
-            number={4}
-            title={
-              bought
-                ? `${fmtUsd(run?.spent)} USD spent`
-                : `Spend ${fmtUsd(purchase)} USD`
-            }
-            stage={stage(bought, loaded)}
-            result={`At ${merchant}, a sandbox purchase.${answered(run?.calls.buy)}`}
-          >
-            {state === "buying"
-              ? wait
-              : step(`Buy something at ${merchant}`, () =>
-                  press(`/api/try/${id}/buy`),
-                )}
-          </Step>
-          <Step
-            number={5}
-            title={refunded ? "Purchase refunded" : "Refund it"}
-            stage={stage(refunded, bought)}
-            result="Computed by our ledger code. The sandbox can’t send a refund."
-          >
-            <p className="mb-3 text-sm text-faded">
-              The sandbox can&rsquo;t send a refund, so our ledger code computes
-              this step. No event comes from Vibed.
-            </p>
-            {step("Refund the purchase", () => setRefunded(true))}
-          </Step>
-        </ol>
-        {problem ? (
-          <div className="mt-3">
-            <Note tone="error">{problem}</Note>
-          </div>
-        ) : null}
-        {state === "failed" ? (
-          <div className="mt-3">
-            <Note tone="error">
-              Vibed&rsquo;s sandbox ended this run early. No money moved.
-            </Note>
-          </div>
-        ) : null}
-        {over ? (
-          <div className="mt-4 flex flex-wrap gap-2">
-            {/* A full load, so nothing of the old run is left. */}
-            <Btn onClick={() => window.location.assign("/try")}>
-              Start again
-            </Btn>
-            <BtnLink tone="quiet" href="/trade">
-              See real markets
-            </BtnLink>
-          </div>
-        ) : null}
-      </Sheet>
+      <div ref={steps}>
+        <Sheet lit>
+          <ol>
+            <Step
+              number={1}
+              title={traded ? "Sample trade sold" : "Sell a sample trade"}
+              stage={stage(traded, true)}
+              result={`Sample: bought for ${fmtUsd(cost)}, sold for ${fmtUsd(proceeds)} USDC.`}
+            >
+              <p className="mb-3 text-sm text-faded">
+                Sample numbers: bought for {fmtUsd(cost)}, sold for{" "}
+                {fmtUsd(proceeds)} USDC. This trade never happened.
+              </p>
+              {step("Run the sample trade", () => setTraded(true))}
+            </Step>
+            <Step
+              number={2}
+              title={ordered ? "Virtual card ordered" : "Order a virtual card"}
+              stage={stage(ordered, traded)}
+              result={`Vibed asks for ${fmtUsd(run?.price)} USDC, fees included.${answered(run?.calls.order)}`}
+            >
+              {known && !run ? (
+                <p className="text-sm text-faded">Loading your run.</p>
+              ) : (
+                step("Order it on the sandbox", () => press("/api/try"))
+              )}
+            </Step>
+            <Step
+              number={3}
+              title={
+                loaded
+                  ? `${fmtUsd(run?.loaded)} USD on the virtual card`
+                  : `Load it with ${fmtUsd(load)} USD`
+              }
+              stage={stage(loaded, ordered)}
+              result={`Paid by the sandbox. No USDC moved.${answered(run?.calls.pay)}`}
+            >
+              {state === "paying" ? (
+                wait
+              ) : (
+                <>
+                  <p className="mb-3 text-sm text-faded">
+                    The sandbox plays the customer who pays. No USDC moves.
+                  </p>
+                  {step("Let the sandbox pay", () =>
+                    press(`/api/try/${id}/pay`),
+                  )}
+                </>
+              )}
+            </Step>
+            <Step
+              number={4}
+              title={
+                bought
+                  ? `${fmtUsd(run?.spent)} USD spent`
+                  : `Spend ${fmtUsd(purchase)} USD`
+              }
+              stage={stage(bought, loaded)}
+              result={`At ${merchant}, a sandbox purchase.${answered(run?.calls.buy)}`}
+            >
+              {state === "buying"
+                ? wait
+                : step(`Buy something at ${merchant}`, () =>
+                    press(`/api/try/${id}/buy`),
+                  )}
+            </Step>
+            <Step
+              number={5}
+              title={refunded ? "Purchase refunded" : "Refund it"}
+              stage={stage(refunded, bought)}
+              result="Computed by our ledger code. The sandbox can’t send a refund."
+            >
+              <p className="mb-3 text-sm text-faded">
+                The sandbox can&rsquo;t send a refund, so our ledger code
+                computes this step. No event comes from Vibed.
+              </p>
+              {step("Refund the purchase", () => setRefunded(true))}
+            </Step>
+          </ol>
+          {problem ? (
+            <div className="mt-3">
+              <Note tone="error">{problem}</Note>
+            </div>
+          ) : null}
+          {state === "failed" ? (
+            <div className="mt-3">
+              <Note tone="error">
+                Vibed&rsquo;s sandbox ended this run early. No money moved.
+              </Note>
+            </div>
+          ) : null}
+          {over ? (
+            <div data-over className="mt-4 flex flex-wrap gap-2">
+              {/* A full load, so nothing of the old run is left. */}
+              <Btn onClick={() => window.location.assign("/try")}>
+                Start again
+              </Btn>
+              <BtnLink tone="quiet" href="/trade">
+                See real markets
+              </BtnLink>
+            </div>
+          ) : null}
+        </Sheet>
+      </div>
 
       <Sheet>
         <h2 className="text-lg font-semibold">Signed events from Vibed</h2>
@@ -313,10 +347,10 @@ export function TryView({
         )}
       </Sheet>
 
-      <Sheet lit={bought} className="md:max-lg:col-span-2">
-        <h2 className="text-lg font-semibold">Receipt</h2>
-        {bought && run ? (
-          <>
+      {bought && run ? (
+        <div className="slip-wrap feed md:max-lg:col-span-2">
+          <div className="slip px-6 pt-6">
+            <h2 className="text-lg font-semibold">Receipt</h2>
             <p className="text-sm text-faded">Sandbox. It scores nowhere.</p>
             <Rule />
             <Line label={merchant}>{fmtUsd(run.spent)} USD</Line>
@@ -331,14 +365,17 @@ export function TryView({
                 ? "The money went back on the virtual card, so the credit is gone."
                 : "Half of the sale was profit, so half of each dollar spent counts."}
             </p>
-          </>
-        ) : (
+          </div>
+        </div>
+      ) : (
+        <Sheet className="md:max-lg:col-span-2">
+          <h2 className="text-lg font-semibold">Receipt</h2>
           <p className="mt-1 text-sm text-faded">
             It appears when the event for the purchase arrives. Until then the
             profit is on paper and counts for nothing.
           </p>
-        )}
-      </Sheet>
+        </Sheet>
+      )}
     </div>
   );
 }

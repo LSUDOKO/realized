@@ -10,8 +10,12 @@ test("a visitor without a wallet runs the sandbox from sale to refund", async ({
     .click();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole("button", { name: "Run the sample trade" }).click();
   await expect(page.getByText("This trade never happened.")).toBeVisible();
+  await page.getByRole("button", { name: "Run the sample trade" }).click();
+  // The keyboard follows to the next step.
+  await expect(
+    page.getByRole("button", { name: "Order it on the sandbox" }),
+  ).toBeFocused();
   await page.getByRole("button", { name: "Order it on the sandbox" }).click();
   await page.getByRole("button", { name: "Let the sandbox pay" }).click();
   await expect(page.getByText("payment.completed")).toBeVisible();
