@@ -83,16 +83,15 @@ await check(
 );
 await check(
   `${tokenPath}/market`,
-  (data) =>
-    Array.isArray(data.trades) &&
-    Array.isArray(data.holders) &&
-    (list(data.trades) || list(data.holders)),
+  (data) => list(data.trades) && list(data.holders),
 );
 await check("/status", (html) => html.includes("Service status"));
 await check("/api/status", (data) => {
   console.log(
     "Terminal:",
     data.terminal,
+    "WIF feeds:",
+    data.feeds,
     "Cards:",
     data.cards,
     "Sandbox:",
@@ -105,6 +104,9 @@ await check("/api/status", (data) => {
   return (
     (local || data.simulated === false) &&
     data.terminal === true &&
+    data.feeds?.candles === true &&
+    data.feeds.trades === true &&
+    data.feeds.holders === true &&
     data.cards === true &&
     Number.isSafeInteger(data.slot) &&
     data.slot > 0 &&

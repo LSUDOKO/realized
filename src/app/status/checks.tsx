@@ -32,11 +32,26 @@ export function Checks() {
             {(
               [
                 [
-                  "Vibed Terminal",
+                  "Vibed Terminal · token list",
                   data.brand
                     ? `${data.brand.name} · ${data.brand.feePercent}% total trade fee`
                     : "Market list with at least one priced token",
                   data.terminal,
+                ],
+                [
+                  "Price history",
+                  "WIF · five-minute candles",
+                  data.feeds?.candles,
+                ],
+                [
+                  "Recent trades",
+                  "WIF · at least one trade",
+                  data.feeds?.trades,
+                ],
+                [
+                  "Top holders",
+                  "WIF · at least one holder",
+                  data.feeds?.holders,
                 ],
                 [
                   "Vibed Cards API",

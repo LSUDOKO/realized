@@ -100,3 +100,6 @@ Read [DESIGN.md](DESIGN.md) and `.claude/skills/frontend-design/SKILL.md` before
 
 - [x] **31. Keep purchase planning and market inspection usable with incomplete provider data.** Preview mixed funds and immediate refunds on the replay and on a reconciled virtual card. Identify missing market feeds independently.
   Check: verify estimates disappear on a stale balance or invalid input, confirm card activity after a purchase and exercise partial market failures.
+
+- [x] **32. Verify each WIF feed independently.** Keep the token list separate from candle, trade and holder results.
+  Check: a partial failure leaves six successful checks visible. A failed refresh clears them.
