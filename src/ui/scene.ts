@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { openRibbon } from "./ribbon";
 
 /**
  * The brand scene, drawn live: a paper gain that crumples while a virtual card
@@ -201,11 +202,20 @@ function makeProps(font: string) {
       sheet,
       new THREE.MeshPhysicalMaterial({
         map: picture(1296, 800, (pen) => {
-          const wash = pen.createLinearGradient(0, 0, 1296, 800);
-          wash.addColorStop(0, "#5fa0ff");
-          wash.addColorStop(0.45, "#2450ff");
-          wash.addColorStop(1, "#0f1fc4");
-          pen.fillStyle = wash;
+          pen.fillStyle = "#07080d";
+          pen.fillRect(0, 0, 1296, 800);
+          // The brand light runs through the black face, clear of the words.
+          const silk = document.createElement("canvas");
+          silk.width = 1296;
+          silk.height = 800;
+          const ribbon = openRibbon(silk, { seed: 4.9, lift: -0.12 });
+          ribbon?.draw(0);
+          pen.drawImage(silk, 0, 0);
+          ribbon?.dispose();
+          const shade = pen.createLinearGradient(0, 0, 1296, 0);
+          shade.addColorStop(0.1, "#07080dd9");
+          shade.addColorStop(0.62, "#07080d00");
+          pen.fillStyle = shade;
           pen.fillRect(0, 0, 1296, 800);
           pen.fillStyle = "#ffffff";
           pen.font = `600 74px ${font}`;
@@ -216,11 +226,11 @@ function makeProps(font: string) {
           pen.font = `500 54px "JetBrains Mono", monospace`;
           pen.fillText("••••  ••••  ••••  0000", 90, 636);
         }),
-        metalness: 0.2,
-        roughness: 0.16,
-        clearcoat: 1,
-        clearcoatRoughness: 0.05,
-        envMapIntensity: 0.8,
+        metalness: 0,
+        roughness: 0.6,
+        specularIntensity: 0,
+        clearcoat: 0.3,
+        clearcoatRoughness: 0.03,
       }),
     );
     front.position.z = 0.078;

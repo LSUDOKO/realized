@@ -16,6 +16,7 @@ import { HeroScene } from "@/ui/hero-scene";
 import { BtnLink, Line, Rule, Sheet } from "@/ui/kit";
 import { ReceiptSlip } from "@/ui/receipt";
 import { Reveal } from "@/ui/reveal";
+import { RibbonLight } from "@/ui/ribbon-light";
 import { type Step, Story } from "@/ui/story";
 import { Tilt } from "@/ui/tilt";
 import { TokenBadge } from "@/ui/token-badge";
@@ -211,6 +212,7 @@ const nth = (index: number) => ({ "--i": index }) as CSSProperties;
 function Hero() {
   return (
     <section className="hero bleed -mt-6 sm:-mt-8">
+      <RibbonLight seed={1.2} lift={0.02} className="hero-light" />
       <div className="mx-auto w-full max-w-7xl px-4 pt-10 pb-4 sm:px-6 min-[56rem]:py-16">
         <div className="relative z-10 min-[56rem]:max-w-[62%]">
           <h1 className="hero-title metal arrive">
@@ -264,83 +266,89 @@ const TILE = "sheet h-full overflow-hidden p-6 sm:p-8";
 
 function Why() {
   return (
-    <section aria-labelledby="why">
-      <div data-rise className="mb-10 max-w-3xl">
-        <h2 id="why" className="display text-4xl sm:text-6xl">
-          Plan the exit. Trace every purchase.
-        </h2>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div data-rise>
-          <Tilt className="h-full">
-            <div className={TILE}>
-              <div
-                aria-hidden="true"
-                className="dots absolute top-0 right-0 h-28 w-40 [mask-image:linear-gradient(225deg,#000,transparent_70%)]"
-              />
-              <Art name="trigger" className="mx-auto h-52 w-52" />
-              <h3 className="mt-4 text-xl font-semibold">
-                Decide the exit early
-              </h3>
-              <p className="mt-2 text-sm text-faded">
-                Pick a multiple and a share to sell. When the price gets there
-                you get an alert, and the sale waits for your signature.
-              </p>
-            </div>
-          </Tilt>
+    <section
+      aria-labelledby="why"
+      className="day bleed px-4 py-20 sm:px-6 sm:py-28"
+    >
+      <div className="mx-auto max-w-7xl">
+        <div data-rise className="mb-10 max-w-3xl">
+          <h2 id="why" className="display text-4xl sm:text-6xl">
+            Plan the exit. Trace every purchase.
+          </h2>
         </div>
-        <div data-rise className="lg:row-span-2">
-          <Tilt className="h-full">
-            <div className={`${TILE} sheet-lit flex flex-col`}>
-              <h3 className="text-xl font-semibold">
-                One line from trade to purchase
-              </h3>
-              <p className="mt-2 text-sm text-faded">
-                Each load remembers the sale behind it. Each purchase uses up
-                the oldest load first. So a coffee knows which token bought it.
-              </p>
-              <Art name="chip" className="my-auto w-full" />
-              <p className="num text-sm font-semibold">
-                Score = profit you spent
-              </p>
-              <p className="mt-1 text-sm text-faded">
-                A screenshot of a gain scores nothing. A receipt does.
-              </p>
-            </div>
-          </Tilt>
-        </div>
-        <div data-rise>
-          <Tilt className="h-full">
-            <div className={TILE}>
-              <Art name="shield" className="mx-auto h-52 w-52" />
-              <h3 className="mt-4 text-xl font-semibold">
-                Nothing to hand over
-              </h3>
-              <p className="mt-2 text-sm text-faded">
-                No keys, no deposit, no email. Virtual card details go to you
-                and are never stored.
-              </p>
-            </div>
-          </Tilt>
-        </div>
-        <div data-rise>
-          <div className={TILE}>
-            <h3 className="text-xl font-semibold">
-              Trade with your history in view
-            </h3>
-            <p className="mt-2 text-sm text-faded">
-              Candles, volume, averages, your own buys and sells on the chart,
-              and the fee before you sign.
-            </p>
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div data-rise>
+            <Tilt className="h-full">
+              <div className={TILE}>
+                <div
+                  aria-hidden="true"
+                  className="dots absolute top-0 right-0 h-28 w-40 [mask-image:linear-gradient(225deg,#000,transparent_70%)]"
+                />
+                <Art name="trigger" className="mx-auto h-52 w-52" />
+                <h3 className="mt-4 text-xl font-semibold">
+                  Decide the exit early
+                </h3>
+                <p className="mt-2 text-sm text-faded">
+                  Pick a multiple and a share to sell. When the price gets there
+                  you get an alert, and the sale waits for your signature.
+                </p>
+              </div>
+            </Tilt>
           </div>
-        </div>
-        <div data-rise>
-          <div className={TILE}>
-            <h3 className="text-xl font-semibold">Copy an exit rule</h3>
-            <p className="mt-2 text-sm text-faded">
-              See how a public trader takes profit, and use the same rules on
-              the tokens you hold.
-            </p>
+          <div data-rise className="lg:row-span-2">
+            <Tilt className="h-full">
+              <div className={`${TILE} sheet-lit flex flex-col`}>
+                <h3 className="text-xl font-semibold">
+                  One line from trade to purchase
+                </h3>
+                <p className="mt-2 text-sm text-faded">
+                  Each load remembers the sale behind it. Each purchase uses up
+                  the oldest load first. So a coffee knows which token bought
+                  it.
+                </p>
+                <Art name="chip" className="my-auto w-full" />
+                <p className="num text-sm font-semibold">
+                  Score = profit you spent
+                </p>
+                <p className="mt-1 text-sm text-faded">
+                  A screenshot of a gain scores nothing. A receipt does.
+                </p>
+              </div>
+            </Tilt>
+          </div>
+          <div data-rise>
+            <Tilt className="h-full">
+              <div className={TILE}>
+                <Art name="shield" className="mx-auto h-52 w-52" />
+                <h3 className="mt-4 text-xl font-semibold">
+                  Nothing to hand over
+                </h3>
+                <p className="mt-2 text-sm text-faded">
+                  No keys, no deposit, no email. Virtual card details go to you
+                  and are never stored.
+                </p>
+              </div>
+            </Tilt>
+          </div>
+          <div data-rise>
+            <div className={TILE}>
+              <h3 className="text-xl font-semibold">
+                Trade with your history in view
+              </h3>
+              <p className="mt-2 text-sm text-faded">
+                Candles, volume, averages, your own buys and sells on the chart,
+                and the fee before you sign.
+              </p>
+            </div>
+          </div>
+          <div data-rise>
+            <div className={TILE}>
+              <h3 className="text-xl font-semibold">Copy an exit rule</h3>
+              <p className="mt-2 text-sm text-faded">
+                See how a public trader takes profit, and use the same rules on
+                the tokens you hold.
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -356,14 +364,14 @@ export default function Home() {
         <Suspense fallback={null}>
           <Tape />
         </Suspense>
-        <div className="space-y-24 pt-20 sm:space-y-32 sm:pt-28">
-          <section aria-labelledby="counted">
-            <Story
-              steps={STEPS}
-              title="Four steps, and only the last one scores."
-            />
-          </section>
+        <section aria-labelledby="counted">
+          <Story
+            steps={STEPS}
+            title="Four steps, and only the last one scores."
+          />
+        </section>
 
+        <div className="space-y-24 py-20 sm:space-y-32 sm:py-28">
           <ProfitPreview />
 
           <Suspense fallback={<Waiting lines={4} />}>
@@ -391,28 +399,29 @@ export default function Home() {
               </BtnLink>
             </div>
           </section>
-
-          <Why />
-
-          <section aria-labelledby="start" className="finale bleed -mb-24">
-            <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-[1.4fr_.6fr]">
-              <div>
-                <h2 id="start" className="display">
-                  Take one gain off the screen.
-                </h2>
-                <p className="mt-6 max-w-[40ch] text-lg text-white/85">
-                  Find a token, set the exit, and see what the profit buys.
-                </p>
-                <BtnLink href="/trade" className="finale-go mt-8">
-                  Start trading
-                </BtnLink>
-              </div>
-              <div data-drift="60">
-                <Art name="dinner" className="mx-auto w-full max-w-md" />
-              </div>
-            </div>
-          </section>
         </div>
+
+        <Why />
+
+        <section aria-labelledby="start" className="finale bleed -mb-24">
+          <RibbonLight seed={6.1} className="finale-light" />
+          <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-[1.4fr_.6fr]">
+            <div>
+              <h2 id="start" className="display">
+                Take one gain off the screen.
+              </h2>
+              <p className="mt-6 max-w-[40ch] text-lg text-faded">
+                Find a token, set the exit, and see what the profit buys.
+              </p>
+              <BtnLink href="/trade" className="finale-go mt-8">
+                Start trading
+              </BtnLink>
+            </div>
+            <div data-drift="60">
+              <Art name="dinner" className="mx-auto w-full max-w-md" />
+            </div>
+          </div>
+        </section>
       </Reveal>
     </main>
   );

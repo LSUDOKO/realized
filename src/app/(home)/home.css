@@ -14,19 +14,15 @@
   font-weight: 600;
   letter-spacing: -0.05em;
   line-height: 0.94;
+  /* Tight lines: a repeating fill would show in the letter tails. */
+  --metal: linear-gradient(#fff, #fff);
 }
 
 /* The two words that matter are struck like a price that no longer holds. */
 .hero-title em {
   font-style: normal;
   color: var(--accent);
-  background: linear-gradient(
-    180deg,
-    #e6f7ff 10%,
-    #8ed4ff 45%,
-    #3f8bff 72%,
-    #b9e6ff
-  );
+  background: linear-gradient(96deg, #fff, #b9dbff 24%, #6aa6ff 62%, #4d8bff);
   background-clip: text;
   white-space: nowrap;
 }
@@ -53,12 +49,9 @@
   }
 }
 
-.story {
-  background: linear-gradient(180deg, #050d3666, #050d3626);
-  border-block: 1px solid var(--line);
-}
-
 .story-scene {
+  /* White paper needs an edge on a white page. */
+  filter: drop-shadow(0 16px 22px #1a2a6640);
   mask: linear-gradient(90deg, #0000, #000 12% 88%, #0000);
 }
 
@@ -73,7 +66,7 @@
   width: 1.5rem;
   height: 4px;
   border-radius: 4px;
-  background: #ffffff40;
+  background: var(--raised);
   transform: skewX(-24deg);
   transition: background-color 0.3s;
 }
@@ -97,10 +90,33 @@
 .finale {
   position: relative;
   overflow: clip;
-  background:
-    radial-gradient(70% 120% at 100% 20%, #4cc3ff, transparent 70%),
-    linear-gradient(115deg, #1330d6, #2a63ff);
-  color: #fff;
+  background: #050609;
+}
+
+/* Black under the words, whatever the light does. */
+.hero-light {
+  inset: 0 0 -2rem;
+  mask:
+    linear-gradient(#000 70%, #0000),
+    linear-gradient(90deg, #0000 40%, #000 70%);
+  mask-composite: intersect;
+}
+
+.finale-light {
+  inset: 0;
+  mask: linear-gradient(90deg, #0000 38%, #000 76%);
+}
+
+@media (max-width: 55.99rem) {
+  .hero-light {
+    inset: auto 0 0;
+    height: 24rem;
+    mask: linear-gradient(#0000, #000 40% 80%, #0000);
+  }
+  .finale-light {
+    inset: 45% 0 0;
+    mask: linear-gradient(#0000, #000 50%);
+  }
 }
 
 .finale .display {
@@ -108,6 +124,7 @@
   font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 0.96;
+  --metal: linear-gradient(#fff, #fff);
 }
 
 .finale-go {
@@ -118,8 +135,7 @@
 }
 
 .finale-go:hover {
-  background: var(--void);
-  color: #fff;
+  background: var(--accent);
 }
 
 @media (forced-colors: active) {

@@ -62,7 +62,7 @@ export function Story({ steps, title }: { steps: Step[]; title: string }) {
   }
 
   return (
-    <div ref={root} className="story bleed">
+    <div ref={root} className="story day bleed">
       <div className="story-stage">
         <div className="mx-auto grid w-full max-w-7xl items-center gap-x-10 gap-y-4 px-4 sm:px-6 lg:grid-cols-[.92fr_1.08fr]">
           <div>
