@@ -1,4 +1,5 @@
 import { HOUR, MINUTE } from "@/adapters/clock";
+import { sell } from "@/domain/cost-basis";
 import { newCardId, newSweepId } from "@/domain/ids";
 import type { TokenAmount, Usd } from "@/domain/money";
 import { maxLoad, paymentCost } from "@/domain/pricing";
@@ -20,6 +21,10 @@ import {
   type Settlement,
   settleSubmission,
   submitTrade,
+  TRADE_COLUMNS,
+  type Trade,
+  type TradeRow,
+  toTrade,
 } from "./trading";
 import { transitionSweep } from "./transitions";
 import { applyPayment } from "./webhook";
@@ -32,6 +37,8 @@ import { applyPayment } from "./webhook";
 
 const QUOTED_LIFETIME = 30 * MINUTE;
 const SOLD_LIFETIME = 24 * HOUR;
+/** How long a sale from the trade page can still start a cash-out. */
+const SALE_LIFETIME = 7 * 24 * HOUR;
 const PHONE = /^\+[1-9]\d{6,14}$/;
 
 /** Sweeps with the signature of a sale that is still on its way, if any. */
@@ -248,6 +255,99 @@ export async function startSweep(
     ],
   );
   return { sweep: view(await ownSweep(deps.db, session, id)), ...built };
+}
+
+/**
+ * Sales a cash-out can start from: the trader's own confirmed sells, not made
+ * by a cash-out, and recent. Takes user id, wallet and the oldest time allowed.
+ */
+const USABLE_SALE = `user_id = $1 AND wallet = $2 AND created_at >= $3
+  AND side = 'sell' AND usdc_amount > 0
+  AND EXISTS (SELECT 1 FROM submissions
+    WHERE submissions.signature = trades.signature AND submissions.sweep_id IS NULL)`;
+
+/** The predicate of the unique index sweeps_one_per_sale: the sale is taken. */
+const HOLDS_SALE =
+  "(state NOT IN ('kept', 'expired') OR topup_event_id IS NOT NULL)";
+
+export type Sale = Trade & {
+  /** Profit or loss on the part whose cost is known. Null when none is. */
+  result: bigint | null;
+};
+
+/** Sales the trader made on the trade page and can still load. Newest first. */
+export async function listSales(deps: Deps, session: Session): Promise<Sale[]> {
+  const rows = await deps.db.query<TradeRow>(
+    `SELECT ${TRADE_COLUMNS} FROM trades
+     WHERE ${USABLE_SALE} AND NOT EXISTS (
+       SELECT 1 FROM sweeps WHERE sell_trade_id = trades.id AND ${HOLDS_SALE}
+     ) ORDER BY created_at DESC, id DESC LIMIT 50`,
+    [session.userId, session.wallet, deps.clock.now() - SALE_LIFETIME],
+  );
+  return rows.map((row) => {
+    const trade = toTrade(row);
+    // The stored profit stops at zero, so a loss is worked out from the parts.
+    const sold = sell(trade, {
+      tokens: trade.tokenAmount,
+      proceeds: trade.usdcAmount,
+    });
+    return {
+      ...trade,
+      result: trade.knownQty === 0n ? null : sold.knownProceeds - sold.cost,
+    };
+  });
+}
+
+/**
+ * Step 1 for a sale made on the trade page: a sweep that starts at `sold`.
+ * One statement checks the sale and claims it, and the unique index decides
+ * between two requests. Every number is copied from the confirmed trade.
+ */
+export async function startSweepFromSale(
+  deps: Deps,
+  session: Session,
+  tradeId: unknown,
+): Promise<{ sweep: SweepView }> {
+  if (typeof tradeId !== "string")
+    throw badRequest("bad_request", "A sale id is required.");
+  const id = newSweepId();
+  const now = deps.clock.now();
+  // Naming the index's predicate makes this fail, not pass, without the index.
+  const claimed = await deps.db.query(
+    `INSERT INTO sweeps (id, user_id, wallet, mint, symbol, decimals, state, sell_amount,
+       sell_trade_id, sold_proceeds, realized_profit, created_at, updated_at)
+     SELECT $4, user_id, wallet, mint, symbol, decimals, 'sold', token_amount,
+       id, usdc_amount, realized_profit, $5::bigint, $5::bigint
+     FROM trades WHERE id = $6 AND ${USABLE_SALE}
+     ON CONFLICT (sell_trade_id) WHERE ${HOLDS_SALE} DO NOTHING RETURNING id`,
+    [session.userId, session.wallet, now - SALE_LIFETIME, id, now, tradeId],
+  );
+  if (claimed.length === 0) {
+    const [trade] = await deps.db.query<{ used: boolean }>(
+      `SELECT EXISTS (
+         SELECT 1 FROM sweeps WHERE sell_trade_id = trades.id AND ${HOLDS_SALE}
+       ) AS used FROM trades WHERE id = $1 AND user_id = $2`,
+      [tradeId, session.userId],
+    );
+    if (!trade)
+      throw new HttpError(
+        404,
+        "unknown_sale",
+        "We have no sale of yours with that id.",
+      );
+    throw trade.used
+      ? new HttpError(
+          409,
+          "sale_used",
+          "This sale already belongs to a cash-out.",
+        )
+      : new HttpError(
+          409,
+          "sale_not_usable",
+          "Only a sale you made on the trade page in the last 7 days can start a cash-out.",
+        );
+  }
+  return { sweep: view(await ownSweep(deps.db, session, id)) };
 }
 
 /** Step 1 again: a fresh sell to sign, for a sweep that has not sold yet. */

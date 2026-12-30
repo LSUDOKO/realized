@@ -26,6 +26,7 @@ import type {
   Rule as ExitRule,
   Portfolio,
   Quote,
+  Sale,
   Settlement,
   Sweep,
 } from "@/ui/types";
@@ -87,6 +88,77 @@ function Step({
 
 /* ---------- step 1, before a cash-out exists ---------- */
 
+function saleResult({ result, eligible }: Sale) {
+  if (result === null) return "Cost unknown, does not score";
+  const gain = BigInt(result);
+  if (gain < 0n) return `Loss ${fmtUsd(-gain)} USD, does not score`;
+  return `Profit ${fmtUsd(result, { sign: true })} USD${eligible && gain > 0n ? "" : ", does not score"}`;
+}
+
+/** Sales from the trade page. Choosing one goes straight to step 2. */
+function PastSales({
+  sales,
+  onStarted,
+  onProblem,
+}: {
+  sales: Sale[];
+  onStarted: (sweepId: string, problem: string | null) => void;
+  onProblem: (problem: string | null) => void;
+}) {
+  const [working, setWorking] = useState<string | null>(null);
+
+  async function use(sale: Sale) {
+    setWorking(sale.id);
+    onProblem(null);
+    try {
+      const { sweep } = await api<{ sweep: Sweep }>("/api/sweeps", {
+        tradeId: sale.id,
+      });
+      onStarted(sweep.id, null);
+    } catch (cause) {
+      onProblem(messageOf(cause));
+      setWorking(null);
+      refreshAll();
+    }
+  }
+
+  return (
+    <>
+      <h3 className="text-sm font-semibold">Use a sale you already made</h3>
+      <ul className="mt-2 max-h-80 overflow-y-auto">
+        {sales.map((sale) => (
+          <li
+            key={sale.id}
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-3"
+          >
+            <span className="text-sm">
+              <span className="num block">
+                {fmtTokens(sale.tokenAmount, sale.decimals)} {sale.symbol} for{" "}
+                {fmtUsd(sale.usdcAmount)} USDC
+              </span>
+              <span className="block">{saleResult(sale)}</span>
+              <span className="block text-xs text-faded">
+                {fmtDate(sale.createdAt, "time")}
+              </span>
+            </span>
+            <Btn
+              tone="quiet"
+              disabled={working !== null}
+              onClick={() => use(sale)}
+            >
+              {working === sale.id ? "Opening" : "Use this sale"}
+              <span className="sr-only">
+                {" "}
+                of {fmtTokens(sale.tokenAmount, sale.decimals)} {sale.symbol}
+              </span>
+            </Btn>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function StartForm({
   wallet,
   onStarted,
@@ -100,6 +172,10 @@ function StartForm({
   const portfolio = useLoad(`portfolio:${wallet}`, () =>
     api<Portfolio>("/api/portfolio"),
   );
+  const past = useLoad(`sales:${wallet}`, () =>
+    api<{ sales: Sale[] }>("/api/sweeps"),
+  );
+  const [pastProblem, setPastProblem] = useState<string | null>(null);
   const rules = useLoad(ruleId ? `rules:${wallet}` : null, () =>
     api<{ rules: ExitRule[] }>("/api/rules"),
   );
@@ -186,11 +262,46 @@ function StartForm({
   }
 
   if (portfolio.error) return <Note tone="error">{portfolio.error}</Note>;
-  if (!portfolio.data)
+  if (!portfolio.data || past.loading)
     return <p className="text-faded">Loading your positions.</p>;
+  const sales = past.data?.sales ?? [];
+  // Without this, a trader who sold everything reads that there is nothing here.
+  const pastSales = past.data ? (
+    sales.length > 0 && (
+      <PastSales
+        sales={sales}
+        onStarted={onStarted}
+        onProblem={setPastProblem}
+      />
+    )
+  ) : (
+    <Note tone="error">
+      We could not load the sales you already made. {past.error}
+    </Note>
+  );
+  // Kept here, because the sale it is about may leave the list.
+  const pastNote = pastProblem ? (
+    <div className="mb-4">
+      <Note tone="error">{pastProblem}</Note>
+    </div>
+  ) : null;
+  if (positions.length === 0 && pastSales) {
+    return (
+      <Sheet lit>
+        <ol>
+          <Step number={1} title="Sell a token" stage="now">
+            {pastNote}
+            {pastSales}
+          </Step>
+          <Step number={2} title="Load your virtual card" stage="todo" />
+        </ol>
+      </Sheet>
+    );
+  }
   if (positions.length === 0) {
     return (
       <Sheet className="max-w-md">
+        {pastNote}
         <p className="mb-4">You hold no tokens to cash out. Buy one first.</p>
         <BtnLink href="/trade">Find a token</BtnLink>
       </Sheet>
@@ -201,6 +312,13 @@ function StartForm({
     <Sheet lit>
       <ol>
         <Step number={1} title="Sell a token" stage="now">
+          {pastNote}
+          {pastSales ? (
+            <div className="mb-5 border-b border-line pb-5">{pastSales}</div>
+          ) : null}
+          {sales.length > 0 ? (
+            <h3 className="mb-3 text-sm font-semibold">Or sell now</h3>
+          ) : null}
           {rule ? (
             <div className="mb-3">
               <Note>

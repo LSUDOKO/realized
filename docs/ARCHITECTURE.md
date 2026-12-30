@@ -75,7 +75,7 @@ Every outside system sits behind an interface in `src/ports/`. Each has a real a
 | `trades` | Every trade we submitted: wallet, mint, side, token amount, USDC amount, fee, signature. Amounts come from the confirmed transaction |
 | `positions` | Per wallet and mint: quantity with known cost, and that cost. Derived from `trades` |
 | `cards` | Our id, the Vibed card id, type, state, last 4 |
-| `sweeps` | One cash-out: state, sell trade, realized profit, Vibed payment id, loaded amount, and whether the trader's wallet paid (`payer`, `payer_signature`) |
+| `sweeps` | One cash-out: state, sell trade (one sale funds one cash-out), realized profit, Vibed payment id, loaded amount, and whether the trader's wallet paid (`payer`, `payer_signature`) |
 | `loads` | Money that reached a card: amount, `profit_share`, amount not yet spent. `outside_ref` names what an outside load came from |
 | `card_transactions` | One row per Vibed transaction id: amount, status, merchant, date |
 | `attributions` | Which load paid for which purchase, and how much of it was profit |
@@ -105,6 +105,8 @@ This section is the single definition of profit and spend. Change it here first,
 
 **Eligibility.** Profit counts only for a token whose liquidity at the time of the sell was at least `MIN_LIQUIDITY_USD` (default 50,000), read from the terminal's token data. This limits scoring from thin pools. It cannot establish who controls a pool. Ineligible sells can still load the card.
 
+**A sale from the trade page.** A cash-out can also start from a sale the trader already made. It has to be the signed-in trader's own confirmed sell, bring in USDC, be at most 7 days old, and not come from a cash-out. The proceeds, the profit and the eligibility are the ones recorded at the time of the sale, so a loss, an unknown cost or a thin pool still gives zero. The payer rule below stays the same. One sale funds at most one cash-out, however little of it was loaded. Seven days keeps an old gain from being counted long after its USDC went elsewhere, and leaves room to try again after a payment expired, which takes a day.
+
 **Loads.** When a sweep's payment completes, add a load of the amount that reached the card with `profit_share = realized_profit / sold_proceeds`, between 0 and 1. A load that did not come from a sweep has `profit_share = 0`. So does a load from a sweep whose sell was not eligible.
 
 **Outside money.** A `topup.completed` event that belongs to no cash-out adds a load with no profit, at the time of the event. It takes its turn in the queue like any other load, so later purchases are not credited to profit too early. Vibed may also send that event for a cash-out's own payment. A cash-out of the same amount on the same virtual card, on its way or landed in the last 10 minutes, takes one such event as its own. If that cash-out then fails, the event becomes outside money after all.
@@ -128,6 +130,7 @@ This section is the single definition of profit and spend. Change it here first,
 ```mermaid
 stateDiagram-v2
     [*] --> quoted
+    [*] --> sold : sale from the trade page
     quoted --> abandoned : abandon
     quoted --> sold : sell_confirmed
     sold --> kept : keep
@@ -148,6 +151,8 @@ stateDiagram-v2
 A completion can arrive while the browser still shows `paying`. Both the webhook and the poll use [the same transition handler](../src/server/webhook.ts). It locks the sweep and creates a load only when the state moves. A unique sweep ID on the load protects against duplicate credit.
 
 - Every transition is a single database update guarded by the current state, so a retry or a duplicate webhook lands in the same end state.
+- A cash-out from an earlier sale starts at `sold`. One `INSERT` reads the trade, checks it and copies its numbers. The unique index `sweeps_one_per_sale` decides when two requests race, and the statement names that index, so it fails when the index is missing.
+- A sale is free again when its cash-out ended `kept` or `expired`. No payment was recorded in either, and nothing leaves those states, so a payment that arrives late on the old cash-out creates no load. An expired cash-out that had taken a top-up event as its own keeps the sale. Every other state holds the sale for good, because money moved or may have moved. A sale made inside a cash-out can't start another one.
 - After `sold`, the USDC is in the trader's wallet. Nothing is lost if they stop there.
 - `paying` holds a Vibed payment with a 24 hour life. The trader signs one USDC transfer of exactly `pay_amount` to `pay_address`.
 - The first sweep for a user creates the card: payment `type: "card"`. Later sweeps use `type: "topup"`.

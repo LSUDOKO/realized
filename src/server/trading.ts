@@ -322,7 +322,7 @@ type SubmissionRow = {
   created_at: string;
 };
 
-type TradeRow = {
+export type TradeRow = {
   id: string;
   side: "buy" | "sell";
   mint: string;
@@ -359,7 +359,7 @@ export function toTrade(row: TradeRow): Trade {
   };
 }
 
-const TRADE_COLUMNS =
+export const TRADE_COLUMNS =
   "id, side, mint, symbol, decimals, token_amount, usdc_amount, known_qty, known_cost, realized_profit, liquidity_usd, eligible, signature, created_at";
 
 async function fail(
