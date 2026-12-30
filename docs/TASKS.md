@@ -118,3 +118,9 @@ Read [DESIGN.md](DESIGN.md) and `.claude/skills/frontend-design/SKILL.md` before
 
 - [x] **37. README and judge's guide by judging point.** Every claim names its code and a check, and what is not proven is listed.
   Check: every link in both files resolves.
+
+- [x] **38. Recover lost purchases and place unnamed refunds safely.** The minute check reads card histories, and each new row replays the ledger in time order.
+  Check: `tests/server/recover.test.ts` and the random histories pass in every delivery order.
+
+- [x] **39. Load a virtual card from a sale already made.**
+  Check: two requests for one sale make one cash-out, and the score equals a sale inside the flow.

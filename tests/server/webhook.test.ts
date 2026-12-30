@@ -746,7 +746,7 @@ describe("a refund and its purchase", () => {
   it.each([
     undefined,
     "tx_unknown",
-  ])("falls back to the newest purchase and says so (reference: %s)", async (of) => {
+  ])("finds the purchase by merchant and amount and says so (reference: %s)", async (of) => {
     const w = await world();
     const { vibedCardId } = await twoPurchases(w);
     w.vibed.refund(vibedCardId, {
@@ -756,8 +756,8 @@ describe("a refund and its purchase", () => {
     });
     await w.deliver();
     expect(await state(w)).toEqual({
-      profit: { OLDER: parseUsd(12), NEWER: 0n },
-      refund: { refund_of: of ?? null, refund_match: "newest_purchase" },
+      profit: { OLDER: 0n, NEWER: parseUsd(30) },
+      refund: { refund_of: of ?? null, refund_match: "inferred" },
     });
   });
 

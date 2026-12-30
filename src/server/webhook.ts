@@ -11,7 +11,7 @@ import type { Clock } from "@/ports/clock";
 import type { Db } from "@/ports/db";
 import type { Payment, VibedCards, VibedEvent } from "@/ports/vibed-cards";
 import type { Config } from "./config";
-import { applyCardTransaction } from "./ledger-store";
+import { applyCardTransaction, isTopup, settleLedger } from "./ledger-store";
 import { checkPayer, type Payer } from "./payer";
 import { recordRunEvent } from "./sandbox-run";
 import { transitionCard, transitionSweep, tryTransition } from "./transitions";
@@ -80,9 +80,7 @@ export async function handleVibedWebhook(
       [notice.cardId, notice.clientRef],
     );
     // Payment completion owns the load. Its matching credit must not undo a purchase.
-    const topup =
-      notice.amount > 0n && /^top[ -]?up$/i.test(notice.merchant.trim());
-    if (topup || !linked) {
+    if (isTopup(notice.amount, notice.merchant) || !linked) {
       event = { ...notice, type: "unknown", rawType: "card.transaction" };
     } else {
       // Resolve the issuer's row ID before opening a database transaction.
@@ -356,9 +354,9 @@ async function addLoad(
   load: Load,
   outsideRef: string | null,
 ) {
-  await tx.query(
+  const added = await tx.query(
     `INSERT INTO loads (id, card_id, sweep_id, amount, profit, remaining, created_at, outside_ref)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING`,
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING RETURNING id`,
     [
       load.id,
       cardId,
@@ -370,6 +368,8 @@ async function addLoad(
       outsideRef,
     ],
   );
+  // A purchase can be recorded before the load that paid for it.
+  if (added.length > 0) await settleLedger(tx, cardId);
 }
 
 /** A cash-out's own notice arrives with its payment, not long after it. */

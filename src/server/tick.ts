@@ -1,8 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
+import { SECOND } from "@/adapters/clock";
+import { VibedError } from "@/ports/vibed-cards";
 import { syncCard } from "./cards";
 import { closeStaleSweeps, syncSweepPayment } from "./cashout";
 import type { Deps } from "./deps";
 import { HttpError } from "./http";
+import { type HistoryCard, recoverTransactions } from "./ledger-store";
 import { deleteOldLimits } from "./limits";
 import { describeError } from "./log";
 import { refreshTokenList } from "./market";
@@ -15,15 +18,26 @@ export type TickResult = {
   cards: number;
   closed: number;
   fired: number;
+  /** Purchases and refunds found in a history that no webhook brought. */
+  purchases: number;
   /** The names of steps that failed. Details go to the server log only. */
   errors: string[];
 };
 
 /**
+ * Vibed documents no rate limit, and every read is also a request that the
+ * host may count, so one run reads at most this many histories and starts no
+ * new read after this long.
+ */
+const HISTORY_CARDS = 5;
+const HISTORY_TIME = 20 * SECOND;
+
+/**
  * Everything that has to happen without a browser open: settle trades the
  * chain confirmed late, poll open payments and cards waiting to switch on,
- * close cash-outs nobody came back to, check exit rules, and keep the token
- * list that pages show when the live feed is slow.
+ * close cash-outs nobody came back to, check exit rules, find purchases whose
+ * webhook got lost, and keep the token list that pages show when the live feed
+ * is slow.
  * Each step runs even if another fails.
  */
 export async function runTick(deps: Deps): Promise<TickResult> {
@@ -33,6 +47,7 @@ export async function runTick(deps: Deps): Promise<TickResult> {
     cards: 0,
     closed: 0,
     fired: 0,
+    purchases: 0,
     errors: [],
   };
 
@@ -113,6 +128,28 @@ export async function runTick(deps: Deps): Promise<TickResult> {
 
   await step("rules", async () => {
     result.fired = await checkRules(deps);
+  });
+
+  // After the payments, so a purchase finds its load, and after the rules, so a
+  // slow history never delays an alert.
+  await step("purchases", async () => {
+    const until = deps.clock.now() + HISTORY_TIME;
+    const oldest = await deps.db.query<HistoryCard>(
+      `SELECT id, user_id, vibed_card_id, history_checked_at FROM cards
+       WHERE vibed_card_id IS NOT NULL AND state IN ('active', 'frozen')
+       ORDER BY history_checked_at, id LIMIT $1`,
+      [HISTORY_CARDS],
+    );
+    let stop = false;
+    await each("purchases", oldest, async (card) => {
+      if (stop || deps.clock.now() >= until) return;
+      try {
+        result.purchases += await recoverTransactions(deps, card);
+      } catch (error) {
+        stop = error instanceof VibedError && error.status === 429;
+        throw error;
+      }
+    });
   });
 
   // Last, so a slow feed never delays a step that moves money.

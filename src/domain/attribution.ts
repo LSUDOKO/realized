@@ -31,6 +31,7 @@ export type Purchase = {
   readonly id: string;
   readonly amount: Usd;
   readonly at: number;
+  readonly merchant?: string | null;
   readonly refunded: Usd;
   /** In the order they were drawn, oldest load first. */
   readonly draws: readonly Draw[];
@@ -47,8 +48,22 @@ export const EMPTY_LEDGER: Ledger = { loads: [], purchases: [], refundIds: [] };
 
 export type LedgerEvent =
   | { kind: "load"; load: Load }
-  | { kind: "purchase"; id: string; amount: Usd; at: number }
-  | { kind: "refund"; id: string; amount: Usd; purchaseId?: string }
+  | {
+      kind: "purchase";
+      id: string;
+      amount: Usd;
+      at: number;
+      merchant?: string | null;
+    }
+  | {
+      kind: "refund";
+      id: string;
+      amount: Usd;
+      purchaseId?: string | null;
+      merchant?: string | null;
+      /** Read by replay() only. */
+      at?: number;
+    }
   | { kind: "decline"; id: string };
 
 /** A load from a sweep. profit_share = realized_profit / sold_proceeds, from 0 to 1. */
@@ -136,10 +151,55 @@ export function apply(ledger: Ledger, event: LedgerEvent): Ledger {
   }
 }
 
+/**
+ * A load's time is when we recorded it. The money can be on the card before
+ * that: the minute check finds a lost payment, and the payer check may wait
+ * 10 minutes. So a purchase may draw from a load recorded this much after it.
+ */
+export const LOAD_LAG = 15 * 60_000;
+
+const TURN = { load: 0, purchase: 1, refund: 2, decline: 3 };
+
+function placeOf(
+  event: LedgerEvent,
+  bought: ReadonlyMap<string, number>,
+): [number, number, string] {
+  if (event.kind === "load") {
+    return [event.load.at - LOAD_LAG, TURN.load, event.load.id];
+  }
+  let at = event.kind === "decline" ? 0 : (event.at ?? Infinity);
+  // A refund never comes before the purchase it names, whatever its date says.
+  if (event.kind === "refund") {
+    at = Math.max(at, bought.get(event.purchaseId ?? "") ?? at);
+  }
+  return [at, TURN[event.kind], event.id];
+}
+
+/**
+ * The ledger after all of these events, applied in the order they happened.
+ * A webhook can be late, lost or overtaken by the minute check, so the order
+ * of delivery must not change who spent what.
+ */
+export function replay(events: readonly LedgerEvent[]): Ledger {
+  const bought = new Map(
+    events.flatMap((event) =>
+      event.kind === "purchase" ? [[event.id, event.at] as const] : [],
+    ),
+  );
+  return events
+    .map((event) => ({ event, place: placeOf(event, bought) }))
+    .sort((a, b) => {
+      const differs = a.place.findIndex((part, i) => part !== b.place[i]);
+      if (differs < 0) return 0;
+      return a.place[differs] < b.place[differs] ? -1 : 1;
+    })
+    .reduce((ledger, { event }) => apply(ledger, event), EMPTY_LEDGER);
+}
+
 /** An approved purchase draws from the card's loads, oldest first. */
 function applyPurchase(
   ledger: Ledger,
-  event: { id: string; amount: Usd; at: number },
+  event: LedgerEvent & { kind: "purchase" },
 ): Ledger {
   if (ledger.purchases.some((purchase) => purchase.id === event.id)) {
     return ledger;
@@ -169,6 +229,7 @@ function applyPurchase(
         id: event.id,
         amount: event.amount,
         at: event.at,
+        merchant: event.merchant,
         refunded: ZERO_USD,
         draws,
       },
@@ -176,75 +237,128 @@ function applyPurchase(
   };
 }
 
+function outstanding(purchase: Purchase): Usd {
+  return (purchase.amount - purchase.refunded) as Usd;
+}
+
+/** One purchase with up to `amount` given back, newest draw first. */
+function reverse(
+  purchase: Purchase,
+  amount: Usd,
+  loads: readonly Load[],
+): { purchase: Purchase; given: Usd; back: Map<LoadId, Usd> } {
+  const open = outstanding(purchase);
+  const given = amount < open ? amount : open;
+  // Money from outside the loads was drawn last, so it goes back first.
+  const outside = (open - drawnTotal(purchase)) as Usd;
+  let toLoads = (given > outside ? given - outside : 0n) as Usd;
+  const back = new Map<LoadId, Usd>();
+  const draws: Draw[] = [];
+  for (const draw of [...purchase.draws].reverse()) {
+    const load = loads.find((one) => one.id === draw.loadId);
+    const returned = toLoads < draw.drawn ? toLoads : draw.drawn;
+    toLoads = (toLoads - returned) as Usd;
+    if (returned > 0n) back.set(draw.loadId, returned);
+    const drawn = (draw.drawn - returned) as Usd;
+    if (drawn > 0n && load) {
+      draws.unshift({
+        loadId: draw.loadId,
+        drawn,
+        profit: profitOf(load, drawn),
+      });
+    }
+  }
+  return {
+    purchase: {
+      ...purchase,
+      refunded: (purchase.refunded + given) as Usd,
+      draws,
+    },
+    given,
+    back,
+  };
+}
+
+const merchantKey = (name?: string | null) =>
+  name?.trim().toLowerCase() || null;
+
+/** A missing name matches nothing. */
+export function sameMerchant(a?: string | null, b?: string | null): boolean {
+  return merchantKey(a) !== null && merchantKey(a) === merchantKey(b);
+}
+
 /**
- * A refund puts the money back on the same loads, newest draw first, and
- * removes that spent profit. With no purchase named, it starts at the newest
- * purchase that still has money out.
+ * The purchase a refund belongs to when it names none we know: the one
+ * purchase of the same merchant with exactly that amount outstanding, else one
+ * of the same merchant with room for it, else any with room for it, else any at
+ * all. Where several fit, the one that gives back the most credit, then the
+ * newest. So a wrong guess between them never leaves too much score.
+ */
+function refundTarget(
+  { purchases, loads }: Ledger,
+  amount: Usd,
+  merchant?: string | null,
+): Purchase | undefined {
+  const open = purchases.filter((purchase) => outstanding(purchase) > 0n);
+  const fits = open.filter((purchase) => outstanding(purchase) >= amount);
+  const same = fits.filter((purchase) =>
+    sameMerchant(purchase.merchant, merchant),
+  );
+  const exact = same.filter((purchase) => outstanding(purchase) === amount);
+  const pool =
+    exact.length === 1
+      ? exact
+      : ([same, fits, open].find((some) => some.length > 0) ?? []);
+  const credit = (purchase: Purchase) =>
+    spentProfit(purchase) -
+    spentProfit(reverse(purchase, amount, loads).purchase);
+  return pool
+    .map((purchase) => ({ purchase, credit: credit(purchase) }))
+    .sort((a, b) => {
+      if (a.credit !== b.credit) return a.credit > b.credit ? -1 : 1;
+      if (a.purchase.at !== b.purchase.at) return b.purchase.at - a.purchase.at;
+      return a.purchase.id > b.purchase.id ? -1 : 1;
+    })[0]?.purchase;
+}
+
+/**
+ * A refund puts the money back on the same loads and removes that spent
+ * profit. One that names a purchase we know reverses that purchase only. Any
+ * other goes to refundTarget(), and on to the next one if money is left.
  */
 function applyRefund(
   ledger: Ledger,
-  event: { id: string; amount: Usd; purchaseId?: string },
+  event: LedgerEvent & { kind: "refund" },
 ): Ledger {
   if (ledger.refundIds.includes(event.id)) return ledger;
-  const targets = event.purchaseId
-    ? ledger.purchases.filter((purchase) => purchase.id === event.purchaseId)
-    : [...ledger.purchases].sort((a, b) => b.at - a.at);
-
-  let left = event.amount;
-  const back = new Map<LoadId, Usd>();
-  const changed = new Map<string, Purchase>();
-  const loads = new Map(ledger.loads.map((load) => [load.id, load]));
-
-  for (const purchase of targets) {
-    if (left <= 0n) break;
-    const open = (purchase.amount - purchase.refunded) as Usd;
-    if (open <= 0n) continue;
-    const giving = left < open ? left : open;
-    // Money from outside the loads was drawn last, so it goes back first.
-    const outside = (open - drawnTotal(purchase)) as Usd;
-    let toLoads = (giving > outside ? giving - outside : 0n) as Usd;
-    const draws: Draw[] = [];
-    for (const draw of [...purchase.draws].reverse()) {
-      const load = loads.get(draw.loadId);
-      const returned = toLoads < draw.drawn ? toLoads : draw.drawn;
-      toLoads = (toLoads - returned) as Usd;
-      if (returned > 0n) {
-        back.set(
-          draw.loadId,
-          ((back.get(draw.loadId) ?? 0n) + returned) as Usd,
-        );
-      }
-      const drawn = (draw.drawn - returned) as Usd;
-      if (drawn > 0n && load) {
-        draws.unshift({
-          loadId: draw.loadId,
-          drawn,
-          profit: profitOf(load, drawn),
-        });
-      }
-    }
-    changed.set(purchase.id, {
-      ...purchase,
-      refunded: (purchase.refunded + giving) as Usd,
-      draws,
-    });
-    left = (left - giving) as Usd;
-  }
-
-  return {
-    loads: ledger.loads.map((load) =>
-      back.has(load.id)
-        ? {
-            ...load,
-            remaining: (load.remaining + (back.get(load.id) as Usd)) as Usd,
-          }
-        : load,
-    ),
-    purchases: ledger.purchases.map(
-      (purchase) => changed.get(purchase.id) ?? purchase,
-    ),
+  const named = ledger.purchases.find(
+    (purchase) => purchase.id === event.purchaseId,
+  );
+  let after: Ledger = {
+    ...ledger,
     refundIds: [...ledger.refundIds, event.id],
   };
+  let left = event.amount;
+  while (left > 0n) {
+    const target = named ?? refundTarget(after, left, event.merchant);
+    if (!target) break;
+    const { purchase, given, back } = reverse(target, left, after.loads);
+    after = {
+      ...after,
+      loads: after.loads.map((load) => {
+        const returned = back.get(load.id);
+        return returned
+          ? { ...load, remaining: (load.remaining + returned) as Usd }
+          : load;
+      }),
+      purchases: after.purchases.map((one) =>
+        one.id === purchase.id ? purchase : one,
+      ),
+    };
+    left = (left - given) as Usd;
+    if (named) break;
+  }
+  return after;
 }
 
 /**

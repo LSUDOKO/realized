@@ -40,7 +40,7 @@ You buy a token for **$100** and sell it for **$200**. You load **$80** on a vir
 <td width="50%"><img src="docs/media/rules.webp" alt="Exit rules page with templates and a rule that has fired" /><br /><b>2. Decide the exit early.</b> Pick a multiple and a share. When the price gets there you get an alert, and selling is still your signature.</td>
 </tr>
 <tr>
-<td><img src="docs/media/card.webp" alt="Virtual card page with balance, details and freeze button" /><br /><b>3. Load the virtual card.</b> The sale's USDC orders or tops up a Vibed virtual card. Each load remembers the sale behind it.</td>
+<td><img src="docs/media/card.webp" alt="Virtual card page with balance, details and freeze button" /><br /><b>3. Load the virtual card.</b> The sale's USDC orders or tops up a Vibed virtual card. A sale you already made on the trade page works too. Each load remembers the sale behind it.</td>
 <td><img src="docs/media/receipts.webp" alt="A white till receipt: spent 30.00, paid by WIF, profit spent" /><br /><b>4. Spend it.</b> The purchase prints a receipt that names the trade that paid for it.</td>
 </tr>
 <tr>
@@ -89,10 +89,10 @@ Sharing is part of the product, so each use can bring the next one: receipts wit
 | A slow price feed shows the last good prices with their time | [`src/server/market.ts`](src/server/market.ts) | "Prices as of" on [`/trade`](https://realized.adoranto737.workers.dev/trade) |
 | No random history of loads, purchases and refunds creates profit | [`src/domain/attribution.ts`](src/domain/attribution.ts) | [`attribution.test.ts`](tests/domain/attribution.test.ts), 300 histories |
 | Card numbers and codes never reach the database or a log | [`src/app/card`](src/app/card) | A test plants fake ones and searches every table and log line |
-| It works on a phone, with a keyboard and with less motion | [`e2e`](e2e) | 86 page tests at two sizes with axe. Text contrast was measured on rendered pixels, because axe cannot judge text on a gradient |
+| It works on a phone, with a keyboard and with less motion | [`e2e`](e2e) | 90 page tests at two sizes with axe. Text contrast was measured on rendered pixels, because axe cannot judge text on a gradient |
 | The state of every service is public | [`src/server/status.ts`](src/server/status.ts) | [`/status`](https://realized.adoranto737.workers.dev/status) |
 
-`npm run check` runs lint, types, 602 unit tests and the production build.
+`npm run check` runs lint, types, 672 unit tests and the production build.
 
 ## How deeply it uses Vibed
 
@@ -104,7 +104,7 @@ Realized joins Vibed's two products. The Terminal knows how a profit was made. T
 | Terminal: quote, build, submit | Every buy and sell | [`trading.ts`](src/server/trading.ts) |
 | Cards: payments and pricing | Orders the first virtual card and tops it up, straight from a sale | [`cashout.ts`](src/server/cashout.ts) |
 | Cards: details, codes, freeze, wallet link | The virtual card page. Sensitive parts go to the owner and nowhere else | [`src/app/card`](src/app/card) |
-| Webhooks | Signature checked, stored once, applied in one transaction. A check every minute also finds payments and new virtual cards whose webhook got lost | [`webhook.ts`](src/server/webhook.ts) · [`tick.ts`](src/server/tick.ts) |
+| Webhooks | Signature checked, stored once, applied in one transaction. A check every minute also finds payments, new virtual cards, purchases and refunds whose webhook got lost | [`webhook.ts`](src/server/webhook.ts) · [`tick.ts`](src/server/tick.ts) |
 | Sandbox | A public run of the real test system, not a mock | [`src/app/try`](src/app/try) |
 
 What we learned from the real API, including what its reference does not say, is in [`docs/VIBED.md`](docs/VIBED.md).
@@ -182,7 +182,7 @@ migrations     the database, one file per change
 | A purchase with a real virtual card | Not done. It needs a live Cards key |
 | A real swap signed on the public site | Not recorded yet |
 | How Vibed reports a refund | The format is not documented. [Our reading](docs/VIBED.md#unknowns) is marked as a guess |
-| A purchase whose webhook never arrives | Not recovered. Payments and new virtual cards are polled, purchases are not |
+| A purchase whose webhook never arrives | Found by the minute check in the virtual card's history and counted once, in its own week. [Tested](tests/server/recover.test.ts) on our copy of Vibed's API, not yet against Vibed |
 | Card payments on the public site | Off on purpose. The site has a test key, and nobody should send real USDC for a test card |
 
 Realized gives no investment advice and promises no profit.

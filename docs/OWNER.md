@@ -4,7 +4,7 @@ In order. Each line names what the app needs back.
 
 ## Now
 
-1. **Apply** at https://vibed.cards/hackathon by 31 December 2026. Choose the trading terminal and the Cards API.
+1. **Apply** at https://vibed.cards/hackathon by 31 December 2026. Choose the trading terminal and the Cards API. The form also asks for your token: launch one on Vibed, which has a fee, or bring an existing one. When you submit, the token is optional.
 2. **Make one real trade** on the live site with your own wallet: a small buy, then a sale. Send yourself the two Solscan links. They are the first proof of real use.
 3. **Submit** the live link by **7 January 2027, end of day UTC**, with the repo link and the film. Ask users to vote.
 

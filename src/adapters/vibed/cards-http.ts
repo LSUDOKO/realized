@@ -117,8 +117,10 @@ export function createVibedCards(options: Options): VibedCards & VibedSandbox {
     async revealCard(id: string) {
       return parseCardDetails(await call(`${card(id)}?reveal=true`));
     },
-    async cardTransactions(id: string) {
-      return parseTransactions(await call(`${card(id)}/transactions`));
+    async cardTransactions(id: string, signal?: AbortSignal) {
+      return parseTransactions(
+        await call(`${card(id)}/transactions`, { signal }),
+      );
     },
     async cardCodes(id: string) {
       return parseCodes(await call(`${card(id)}/codes`));

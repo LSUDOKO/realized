@@ -4,9 +4,11 @@ import {
   EMPTY_LEDGER,
   type Ledger,
   type LedgerEvent,
+  LOAD_LAG,
   loadFromSweep,
   outsideLoad,
   paidBy,
+  replay,
   spentProfit,
   totalSpentProfit,
 } from "@/domain/attribution";
@@ -38,17 +40,28 @@ const purchase = (
   id: string,
   amount: number | string,
   at = 100,
+  merchant?: string,
 ): LedgerEvent => ({
   kind: "purchase",
   id,
   amount: usd(amount),
   at,
+  merchant,
 });
 const refund = (
   id: string,
   amount: number | string,
   purchaseId?: string,
-): LedgerEvent => ({ kind: "refund", id, amount: usd(amount), purchaseId });
+  merchant?: string,
+  at?: number,
+): LedgerEvent => ({
+  kind: "refund",
+  id,
+  amount: usd(amount),
+  purchaseId,
+  merchant,
+  at,
+});
 
 function run(events: LedgerEvent[], from: Ledger = EMPTY_LEDGER): Ledger {
   return events.reduce(apply, from);
@@ -185,7 +198,7 @@ describe("refunds", () => {
     expect(totalSpentProfit(ledger)).toBe(usd(100));
   });
 
-  it("finds the newest purchase when the refund names none", () => {
+  it("takes the newest purchase when nothing else tells two apart", () => {
     const ledger = run([
       { kind: "load", load: sweepLoad(1, 100, 100, 100) },
       purchase("tx_1", 30, 100),
@@ -230,11 +243,161 @@ describe("refunds", () => {
     expect(apply(once, refund("rf_1", 50, "tx_1"))).toEqual(once);
   });
 
-  it("ignores a refund of a purchase it has never seen", () => {
+  it("treats a refund of a purchase it has never seen as one that names none", () => {
     const before = run(start);
-    const after = apply(before, refund("rf_1", 10, "tx_unknown"));
-    expect(remaining(after)).toEqual(remaining(before));
-    expect(totalSpentProfit(after)).toBe(totalSpentProfit(before));
+    expect(apply(before, refund("rf_1", 10, "tx_unknown"))).toEqual(
+      apply(before, refund("rf_1", 10)),
+    );
+  });
+});
+
+describe("a refund that names no purchase", () => {
+  // tx_zero spends money with no profit, tx_half 50% and tx_full 100%.
+  const loads: LedgerEvent[] = [
+    { kind: "load", load: sweepLoad(1, 30, 0, 30) },
+    { kind: "load", load: sweepLoad(2, 30, 15, 30) },
+    { kind: "load", load: sweepLoad(3, 30, 30, 30) },
+  ];
+  const bought = (zero: string, half: string, full: string) =>
+    run([
+      ...loads,
+      purchase("tx_zero", 30, 100, zero),
+      purchase("tx_half", 30, 200, half),
+      purchase("tx_full", 30, 300, full),
+    ]);
+  const refundedOf = (ledger: Ledger) =>
+    Object.fromEntries(
+      ledger.purchases
+        .filter((p) => p.refunded > 0n)
+        .map((p) => [p.id, Number(p.refunded) / 1e6]),
+    );
+
+  it("takes the one purchase of the same merchant and the exact amount", () => {
+    const ledger = apply(
+      bought("CAFE", "SHOP", "BOOKS"),
+      refund("rf_1", 30, undefined, " cafe "),
+    );
+    expect(refundedOf(ledger)).toEqual({ tx_zero: 30 });
+  });
+
+  it("prefers the exact amount still outstanding to a larger purchase", () => {
+    const before = apply(
+      bought("CAFE", "CAFE", "CAFE"),
+      refund("rf_0", 20, "tx_zero"),
+    );
+    const ledger = apply(before, refund("rf_1", 10, undefined, "CAFE"));
+    expect(refundedOf(ledger)).toEqual({ tx_zero: 30 });
+  });
+
+  it("takes the one purchase of the same merchant that can hold it", () => {
+    const ledger = apply(
+      bought("CAFE", "SHOP", "BOOKS"),
+      refund("rf_1", 10, undefined, "SHOP"),
+    );
+    expect(refundedOf(ledger)).toEqual({ tx_half: 10 });
+  });
+
+  it("takes back the most credit when several of that merchant fit", () => {
+    const ledger = bought("CAFE", "CAFE", "BOOKS");
+    for (const amount of [30, 10]) {
+      expect(
+        refundedOf(apply(ledger, refund("rf_1", amount, undefined, "CAFE"))),
+      ).toEqual({ tx_half: amount });
+    }
+  });
+
+  it("does not trust the exact amount when two purchases have it", () => {
+    const ledger = run([
+      { kind: "load", load: sweepLoad(1, 60, 0, 60) },
+      { kind: "load", load: sweepLoad(2, 50, 50, 50) },
+      purchase("tx_1", 30, 100, "CAFE"),
+      purchase("tx_2", 30, 200, "CAFE"),
+      purchase("tx_large", 50, 300, "CAFE"),
+      refund("rf_1", 30, undefined, "CAFE"),
+    ]);
+    expect(refundedOf(ledger)).toEqual({ tx_large: 30 });
+  });
+
+  it("takes back the most credit when no purchase of that merchant fits", () => {
+    const ledger = bought("CAFE", "SHOP", "BOOKS");
+    for (const merchant of ["ELSEWHERE", undefined]) {
+      expect(
+        refundedOf(apply(ledger, refund("rf_1", 30, undefined, merchant))),
+      ).toEqual({ tx_full: 30 });
+    }
+  });
+
+  it("compares the credit that would come back, not the profit share", () => {
+    // tx_mixed: 10 at 100% profit and 20 of unknown money, which goes back first.
+    const ledger = run([
+      { kind: "load", load: sweepLoad(1, 30, 6, 30) },
+      { kind: "load", load: sweepLoad(2, 10, 10, 10) },
+      purchase("tx_low", 30, 100, "CAFE"),
+      purchase("tx_mixed", 30, 200, "CAFE"),
+      refund("rf_1", 20, undefined, "CAFE"),
+    ]);
+    expect(refundedOf(ledger)).toEqual({ tx_low: 20 });
+    expect(totalSpentProfit(ledger)).toBe(usd(12));
+  });
+
+  it("spreads one that no purchase can hold, most credit first", () => {
+    const ledger = apply(
+      bought("CAFE", "CAFE", "CAFE"),
+      refund("rf_1", 45, undefined, "CAFE"),
+    );
+    expect(refundedOf(ledger)).toEqual({ tx_full: 30, tx_half: 15 });
+  });
+
+  it("does not depend on the order the purchases are listed in", () => {
+    const ledger = bought("CAFE", "CAFE", "CAFE");
+    const turned = { ...ledger, purchases: [...ledger.purchases].reverse() };
+    const event = refund("rf_1", 10, undefined, "CAFE");
+    expect(refundedOf(apply(turned, event))).toEqual(
+      refundedOf(apply(ledger, event)),
+    );
+  });
+});
+
+describe("replay", () => {
+  const history: LedgerEvent[] = [
+    { kind: "load", load: sweepLoad(1, 30, 30, 30) },
+    purchase("tx_1", 30, 100, "CAFE"),
+    refund("rf_1", 30, undefined, "CAFE", 200),
+    purchase("tx_2", 30, 300, "SHOP"),
+  ];
+
+  it("gives the same ledger for every order of delivery", () => {
+    const inOrder = replay(history);
+    expect(inOrder).toEqual(run(history));
+    for (const first of history) {
+      const rest = history.filter((event) => event !== first);
+      expect(replay([...rest.reverse(), first])).toEqual(inOrder);
+    }
+  });
+
+  it("keeps a refund with the purchase it names, even one dated before it", () => {
+    const ledger = replay([
+      { kind: "load", load: sweepLoad(1, 60, 60, 60) },
+      purchase("tx_1", 30, 100),
+      purchase("tx_2", 30, 300),
+      refund("rf_1", 30, "tx_2", undefined, 200),
+    ]);
+    expect(ledger.purchases.map((p) => [p.id, p.refunded])).toEqual([
+      ["tx_1", 0n],
+      ["tx_2", usd(30)],
+    ]);
+  });
+
+  it("never pays an old purchase with a load that came long after it", () => {
+    const at = 2 * LOAD_LAG;
+    const load = { ...sweepLoad(1, 30, 30, 30), at };
+    const spent = (when: number) =>
+      totalSpentProfit(
+        replay([{ kind: "load", load }, purchase("tx", 30, when)]),
+      );
+    expect(spent(at - LOAD_LAG - 1)).toBe(0n);
+    // We may record a load some minutes after the money was on the card.
+    expect(spent(at - LOAD_LAG)).toBe(usd(30));
   });
 });
 
@@ -343,6 +506,7 @@ describe("property: spent profit stays between zero and realized profit", () => 
       const random = prng(seed);
       const micro = (max: number) =>
         BigInt(1 + Math.floor(random() * max)) as Usd;
+      const shop = () => ["CAFE", "SHOP", null][Math.floor(random() * 3)];
       let ledger = EMPTY_LEDGER;
       let realized = 0n as Usd;
       const done: LedgerEvent[] = [];
@@ -375,6 +539,7 @@ describe("property: spent profit stays between zero and realized profit", () => 
             id: `tx_${step}`,
             amount: micro(300_000_000),
             at: step,
+            merchant: shop(),
           };
         } else if (roll < 0.95) {
           const named = ledger.purchases.length > 0 && random() < 0.6;
@@ -386,6 +551,8 @@ describe("property: spent profit stays between zero and realized profit", () => 
               ? ledger.purchases[Math.floor(random() * ledger.purchases.length)]
                   .id
               : undefined,
+            merchant: shop(),
+            at: step,
           };
         } else {
           event = { kind: "decline", id: `dc_${step}` };
@@ -400,6 +567,14 @@ describe("property: spent profit stays between zero and realized profit", () => 
           );
         }
       }
+      // Whatever order the same events are delivered in, the result is one.
+      const settled = replay(done);
+      check(settled, realized, seed, 60);
+      const shuffled = done
+        .map((event) => ({ event, key: random() }))
+        .sort((a, b) => a.key - b.key)
+        .map(({ event }) => event);
+      expect(replay(shuffled), `seed ${seed}, shuffled`).toEqual(settled);
     }
   });
 });

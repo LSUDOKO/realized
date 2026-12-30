@@ -25,4 +25,4 @@ Five minutes, no wallet needed for the first three. The [README](README.md#for-t
 - No purchase with a real virtual card. The public site has a Vibed test key, so card payments are off there.
 - No swap signed on the public site is recorded yet.
 - How Vibed reports a refund is not documented. [Our reading is marked as a guess](docs/VIBED.md#unknowns).
-- A purchase needs its webhook. If that one never arrives, no receipt is printed.
+- A purchase whose webhook never arrives is found by a check of the virtual card's history. That is tested on our copy of Vibed's API, not yet against Vibed.
