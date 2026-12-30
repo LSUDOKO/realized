@@ -13,10 +13,14 @@ test("shows trades when holders are unavailable and labels the outage", async ({
     });
   });
   await page.goto("/trade");
+  const market = page.waitForResponse("**/api/tokens/*/market");
   await page.getByRole("link", { name: /^WIF/ }).click();
+  expect((await market).status()).toBe(200);
   await expect(
     page.getByText("Top holders are temporarily unavailable."),
   ).toBeVisible();
-  await expect(page.getByRole("table").getByRole("row").nth(1)).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: /^(Buy|Sell)$/ }).first(),
+  ).toBeVisible();
   await expect(page.getByText("No holders to show yet.")).toHaveCount(0);
 });
