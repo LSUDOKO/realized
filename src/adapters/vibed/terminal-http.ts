@@ -125,6 +125,8 @@ export function createVibedTerminal(options: Options): VibedTerminal {
       try {
         return await call(path, { signal: controller.signal });
       } catch (error) {
+        // An unknown token is an answer, not an outage.
+        if (error instanceof VibedError && error.status === 404) throw error;
         const why =
           error instanceof VibedError
             ? `HTTP ${error.status}`
