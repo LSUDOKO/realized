@@ -119,5 +119,9 @@ test.describe("receipts", () => {
     await expect(
       page.getByText(/^Spent by @/).filter({ visible: true }),
     ).toHaveCount(1);
+    // The picture has one more line when the trader is named.
+    const picture = await page.request.get(`${page.url()}/opengraph-image`);
+    expect(picture.status()).toBe(200);
+    expect(picture.headers()["content-type"]).toBe("image/png");
   });
 });

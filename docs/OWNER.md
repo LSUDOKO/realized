@@ -17,7 +17,7 @@ In order. Each line names what the app needs back.
 ## Optional
 
 7. **Telegram.** Two bots from BotFather. Paste the first token into the Vibed partner panel for the branded card bot. Keep the second for alerts → `TELEGRAM_BOT_TOKEN`.
-8. **Token.** Launch one on the Vibed launchpad or bring an existing one → `TOKEN_MINT`, `TOKEN_MIN_HOLD`.
+8. **Token in the app.** Once you have chosen the token for the application in step 1, holders can get more exit rules → `TOKEN_MINT`, `TOKEN_MIN_HOLD`.
 9. **Real users.** See the launch list in [IDEAS.md](IDEAS.md#getting-real-users). Then put the counts from [`scripts/usage.sql`](../scripts/usage.sql) in the README.
 
 ## Done
