@@ -99,23 +99,24 @@ function saleResult({ result, eligible }: Sale) {
 function PastSales({
   sales,
   onStarted,
+  onProblem,
 }: {
   sales: Sale[];
   onStarted: (sweepId: string, problem: string | null) => void;
+  onProblem: (problem: string | null) => void;
 }) {
   const [working, setWorking] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
 
   async function use(sale: Sale) {
     setWorking(sale.id);
-    setProblem(null);
+    onProblem(null);
     try {
       const { sweep } = await api<{ sweep: Sweep }>("/api/sweeps", {
         tradeId: sale.id,
       });
       onStarted(sweep.id, null);
     } catch (cause) {
-      setProblem(`${messageOf(cause)} No money moved.`);
+      onProblem(messageOf(cause));
       setWorking(null);
       refreshAll();
     }
@@ -154,11 +155,6 @@ function PastSales({
           </li>
         ))}
       </ul>
-      {problem ? (
-        <div className="mt-2">
-          <Note tone="error">{problem}</Note>
-        </div>
-      ) : null}
     </>
   );
 }
@@ -179,6 +175,7 @@ function StartForm({
   const past = useLoad(`sales:${wallet}`, () =>
     api<{ sales: Sale[] }>("/api/sweeps"),
   );
+  const [pastProblem, setPastProblem] = useState<string | null>(null);
   const rules = useLoad(ruleId ? `rules:${wallet}` : null, () =>
     api<{ rules: ExitRule[] }>("/api/rules"),
   );
@@ -270,17 +267,30 @@ function StartForm({
   const sales = past.data?.sales ?? [];
   // Without this, a trader who sold everything reads that there is nothing here.
   const pastSales = past.data ? (
-    sales.length > 0 && <PastSales sales={sales} onStarted={onStarted} />
+    sales.length > 0 && (
+      <PastSales
+        sales={sales}
+        onStarted={onStarted}
+        onProblem={setPastProblem}
+      />
+    )
   ) : (
     <Note tone="error">
       We could not load the sales you already made. {past.error}
     </Note>
   );
+  // Kept here, because the sale it is about may leave the list.
+  const pastNote = pastProblem ? (
+    <div className="mb-4">
+      <Note tone="error">{pastProblem}</Note>
+    </div>
+  ) : null;
   if (positions.length === 0 && pastSales) {
     return (
       <Sheet lit>
         <ol>
           <Step number={1} title="Sell a token" stage="now">
+            {pastNote}
             {pastSales}
           </Step>
           <Step number={2} title="Load your virtual card" stage="todo" />
@@ -291,6 +301,7 @@ function StartForm({
   if (positions.length === 0) {
     return (
       <Sheet className="max-w-md">
+        {pastNote}
         <p className="mb-4">You hold no tokens to cash out. Buy one first.</p>
         <BtnLink href="/trade">Find a token</BtnLink>
       </Sheet>
@@ -301,6 +312,7 @@ function StartForm({
     <Sheet lit>
       <ol>
         <Step number={1} title="Sell a token" stage="now">
+          {pastNote}
           {pastSales ? (
             <div className="mb-5 border-b border-line pb-5">{pastSales}</div>
           ) : null}

@@ -125,6 +125,29 @@ test.describe("positions and cash-out", () => {
     const choose = page.getByRole("button", {
       name: /^Use this sale of .*WIF/,
     });
+
+    // Another tab took the sale first: the reason stays on the page.
+    const headers = { origin: new URL(page.url()).origin };
+    const { sales } = await (await page.request.get("/api/sweeps")).json();
+    const taken = await page.request.post("/api/sweeps", {
+      data: { tradeId: sales[0].id },
+      headers,
+    });
+    const { sweep } = await taken.json();
+    await choose.click();
+    await expect(
+      page.getByText("You hold no tokens to cash out. Buy one first."),
+    ).toBeVisible();
+    await expect(
+      page.getByText("This sale already belongs to a cash-out."),
+    ).toBeVisible();
+    // Keeping the USDC gives the sale back.
+    await page.request.post(`/api/sweeps/${sweep.id}/keep`, {
+      data: {},
+      headers,
+    });
+    await page.reload();
+
     await choose.focus();
     await page.keyboard.press("Enter");
 
