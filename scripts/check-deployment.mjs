@@ -83,10 +83,7 @@ await check(
 );
 await check(
   `${tokenPath}/market`,
-  (data) =>
-    Array.isArray(data.trades) &&
-    Array.isArray(data.holders) &&
-    (list(data.trades) || list(data.holders)),
+  (data) => list(data.trades) && list(data.holders),
 );
 await check("/status", (html) => html.includes("Service status"));
 await check("/api/status", (data) => {
