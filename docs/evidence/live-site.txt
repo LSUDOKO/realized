@@ -1,0 +1,27 @@
+$ node scripts/check-deployment.mjs
+31 December 2026, 20:16 UTC
+
+Checking https://realized.adoranto737.workers.dev
+Simulation: false Test Cards key: true Telegram configured: false Token gate: false
+PASS /api/config HTTP 200
+PASS / HTTP 200
+PASS /replay HTTP 200
+PASS /trade HTTP 200
+PASS /api/leaderboard HTTP 200
+PASS /api/public/receipts HTTP 200
+PASS /api/auth/me HTTP 200
+PASS /api/card HTTP 401
+PASS /api/portfolio HTTP 401
+Token list age: 12 s Live feed failed: false
+PASS /api/tokens HTTP 200
+PASS /api/tokens/search?q=WIF HTTP 200
+PASS /api/tokens/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm HTTP 200
+PASS /api/tokens/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm/candles?tf=5m HTTP 200
+PASS /api/tokens/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm/market HTTP 200
+PASS /status HTTP 200
+Terminal: true WIF feeds: { candles: true, trades: true, holders: true } Cards: true Sandbox: true Solana: true Database: true
+PASS /api/status HTTP 200
+exit 0
+
+$ curl https://realized.adoranto737.workers.dev/api/status
+{"checkedAt":1798748221101,"simulated":false,"sandbox":true,"terminal":true,"feeds":{"candles":true,"trades":true,"holders":true},"brand":{"name":"Realized","feePercent":0.2,"hostedUrl":"https://vibed.cards/t/realized"},"cards":true,"slot":488323665,"database":true}
