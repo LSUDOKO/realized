@@ -1,6 +1,6 @@
 # Judge's guide
 
-Start with [the film, 93 seconds](https://youtu.be/EUwrqubKqHM). Then five minutes, no wallet needed. The [README](README.md#for-the-judges) answers each judging point with its code and a check.
+The film is [on YouTube, 93 seconds](https://youtu.be/EUwrqubKqHM). The table below takes about five minutes and needs no wallet. The [README](README.md#for-the-judges) answers each judging point with its code and a check.
 
 | Minute | Open | Look for |
 |---|---|---|
