@@ -61,8 +61,9 @@ test("a visitor without a wallet runs the sandbox from sale to refund", async ({
   await expect(
     page.getByRole("button", { name: "Run the sample trade" }),
   ).toBeVisible();
+  // Only the page itself: streamed HTML waits in a hidden copy for a moment.
   await expect(
-    page.getByText(/^Completed sandbox runs so far: \d+\./),
+    page.locator("#main").getByText(/^Completed sandbox runs so far: \d+\./),
   ).toBeVisible();
 });
 
